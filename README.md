@@ -105,6 +105,7 @@ These are continuation options, not promises of multiple papers.
 
 - [`PROJECT_DECISION_AND_ROADMAP.md`](PROJECT_DECISION_AND_ROADMAP.md): canonical locked decision, gates, controls, baselines, and execution order.
 - [`configs/benchmark/pooled_reference_ablation_r6.yaml`](configs/benchmark/pooled_reference_ablation_r6.yaml): frozen parent data-lineage and experiment protocol contract.
+- [`configs/benchmark/fresh_final_test_reservation.yaml`](configs/benchmark/fresh_final_test_reservation.yaml): unopened seed-1729 final-test reservation; it does not contain test data.
 - [`reference_aware_multi_objective_training_plan.md`](reference_aware_multi_objective_training_plan.md): detailed mathematical and experimental plan.
 - [`sources/a.md`](sources/a.md): first temporary-chat critique, preserved as source material.
 - [`sources/b.md`](sources/b.md): second temporary-chat critique, preserved as source material.
@@ -184,3 +185,15 @@ split and normalization hashes, FNO/loss/AdamW/checkpoint settings, equal-update
 and same-epoch budgets, and the fact that the existing parent test pool is prior
 evidence rather than a fresh final-test pool for this repository. Add
 `--verify-rows` for the slower full pooled-shard pairing check.
+
+Validate the separate final-test reservation without opening or generating it:
+
+```bash
+python scripts/validate_fresh_test_reservation.py --parent-root ../tsunami-surrogate
+```
+
+The reservation is currently `reserved_not_generated`: the parent seed-911
+`data/test` root is absent, while the existing processed pooled test remains
+prior-test evidence. The reserved candidate uses seed 1729 and isolated output
+roots; generation is blocked until Gates A/B, the baseline list, preprocessing,
+and any candidate method are frozen.

@@ -1,0 +1,63 @@
+schema_version: reference-aware.fresh-final-test-reservation.v1
+benchmark_id: tsunami-surrogate.pooled_reference_ablation_r6
+
+status: reserved_not_generated
+claim_boundary: >-
+  The existing pooled-reference test split is prior-test evidence. The
+  candidate split below is reserved for a one-time final evaluation only after
+  model, baseline, preprocessing, and analysis choices are frozen. No fresh
+  split currently exists and no test evaluation is authorized by this record.
+
+source:
+  repository_name: tsunami-surrogate
+  parent_commit: 6ecaa2ae160ea4dcd0b23ef39f643891843e8290
+  candidate_seed: 1729
+  num_scenarios: 2500
+  generation_mode: parent_template_with_explicit_overrides
+  generation_config: configs/data/dataset_test.yaml
+  generation_config_sha256: 3e24411e39e95eb0b1412edd604c97718701e0e0a8fd47dbaf979cf2f64506f8
+  generation_overrides:
+    dataset.seed: 1729
+    dataset.bathymetry_dir: data/reference_aware_final_test_1729/bathymetry
+    dataset.source_dir: data/reference_aware_final_test_1729/sources
+    dataset.output_dir: data/reference_aware_final_test_1729/raw
+    dataset.manifest_path: data/reference_aware_final_test_1729/synthetic/scenario_manifest.jsonl
+    paired_inputs.inventory_path: data/reference_aware_final_test_1729/synthetic/native_input_inventory.jsonl
+  preprocess_config: configs/data/preprocess_test.yaml
+  preprocess_config_sha256: f4a2b3a0bb38eadaf728ce93d9f6c6d66238a942ba7f32589138b98b4ece9e45
+  preprocess_overrides:
+    raw.scenario_manifest: data/reference_aware_final_test_1729/synthetic/scenario_manifest.jsonl
+    raw.fde_manifests.hydrostatic: data/reference_aware_final_test_1729/synthetic/hydrostatic_manifest.jsonl
+    raw.fde_manifests.muscl_hr: data/reference_aware_final_test_1729/synthetic/muscl_hr_manifest.jsonl
+    raw.fde_manifests.boussinesq: data/reference_aware_final_test_1729/synthetic/boussinesq_manifest.jsonl
+    raw.raw_dirs.hydrostatic: data/reference_aware_final_test_1729/raw/hydrostatic/samples
+    raw.raw_dirs.muscl_hr: data/reference_aware_final_test_1729/raw/muscl_hr/samples
+    raw.raw_dirs.boussinesq: data/reference_aware_final_test_1729/raw/boussinesq/samples
+    processed_dir: data/processed/reference_aware_final_test_1729
+  pooled_anonymous_preprocess_config: configs/data/pooled_reference_ablation/preprocess_test_anonymous.yaml
+  pooled_anonymous_preprocess_config_sha256: 3a32a03e06c5b8e85f6932776882f75001919b26973b58f4b4a271024afd56d8
+  pooled_conditioned_preprocess_config: configs/data/pooled_reference_ablation/preprocess_test_conditioned.yaml
+  pooled_conditioned_preprocess_config_sha256: 7ce7c83f317db5196aa441cbe976387f1c1aeaa69879c0dc18e0f761bcc3acf3
+  pooled_preprocess_overrides:
+    saving.publication_mode: replace
+    processed_dir: data/processed/reference_aware_final_test_1729/pooled
+  evaluation_protocol: configs/eval/pooled_reference_ablation.yaml
+  evaluation_protocol_sha256: 3fe41c4e9b352e5f618d3ef532bcf14bef3ae2901fba77e0b9626aa71505ecd3
+
+outputs:
+  raw_root: data/reference_aware_final_test_1729
+  processed_root: data/processed/reference_aware_final_test_1729
+  forbidden_existing_test_root: data/test
+  forbidden_existing_processed_root: data/processed/pooled_reference_ablation
+
+generation_gate:
+  required_before_generation:
+    - gate_a_comparison_frozen
+    - gate_b_analysis_and_shuffled_control_frozen
+    - baseline_list_frozen
+    - preprocessing_and_normalization_frozen
+    - candidate_method_selection_complete
+  require_new_scenario_identity: true
+  require_manifest_and_shard_hashes: true
+  require_no_overlap_with_train_val_test: true
+  test_access: one_time_after_all_choices_frozen

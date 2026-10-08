@@ -302,5 +302,13 @@ source of truth rather than an inferred summary of the working tree.
   parent commit, common-time lineage and split hashes, normalization lineage,
   input/target shapes, solver roster, FNO architecture, horizon loss, AdamW
   schedule, checkpoint rule, seed list, update budgets, and prior-test status.
-- [ ] Reserve or verify a fresh final-test pool before making new method claims;
+
+### 2026-10-08
+
+- [x] Reserve a separate fresh-test namespace and fail-closed generation
+  contract: candidate seed 1729, exact parent generation/preprocess/evaluation
+  config hashes, isolated raw/processed roots, and explicit Gate A/B and
+  baseline-freeze prerequisites. No fresh split has been generated.
+- [ ] Generate and independently verify the reserved fresh final-test pool only
+  after all model, baseline, preprocessing, and analysis choices are frozen;
   until then, treat the existing parent test pool as prior-test evidence only.
