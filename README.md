@@ -104,6 +104,7 @@ These are continuation options, not promises of multiple papers.
 ## Repository contents
 
 - [`PROJECT_DECISION_AND_ROADMAP.md`](PROJECT_DECISION_AND_ROADMAP.md): canonical locked decision, gates, controls, baselines, and execution order.
+- [`configs/benchmark/pooled_reference_ablation_r6.yaml`](configs/benchmark/pooled_reference_ablation_r6.yaml): frozen parent data-lineage and experiment protocol contract.
 - [`reference_aware_multi_objective_training_plan.md`](reference_aware_multi_objective_training_plan.md): detailed mathematical and experimental plan.
 - [`sources/a.md`](sources/a.md): first temporary-chat critique, preserved as source material.
 - [`sources/b.md`](sources/b.md): second temporary-chat critique, preserved as source material.
@@ -114,4 +115,72 @@ The temporary-chat files and shared archives are historical planning inputs. The
 
 ## Current status
 
-The research direction is locked at the planning level. No optimizer result is claimed, no parent benchmark artifact is copied, and no commit, remote, dataset, checkpoint, or secret is created by this planning repository.
+The research direction is locked at the planning level. The first implementation
+slice now provides a runnable Stage 1 diagnostic scaffold; it does not claim a
+scientific result and does not implement ReGRO-C.
+
+## Implementation scaffold
+
+The code follows the parent project layout:
+
+- `src/data`: matched-reference `.npz` loading, validation, and a synthetic smoke dataset;
+- `src/models`: a solver-conditioned FNO, shared-trunk/reference-head control, and independent reference control;
+- `src/training`: equal-reference AdamW training and validation metrics;
+- `src/evaluation`: target disagreement, shared-parameter gradient geometry, and directed finite-step update effects;
+- `configs/` and `scripts/`: YAML-driven entrypoints matching the sibling project style.
+
+The portable dataset contract is:
+
+```text
+inputs          [N, C, H, W]
+targets         [N, R, O, H, W]
+reference_names [R]
+scenario_id     [N]
+```
+
+`targets[:, r]` remains matched to the same scenario across references. The
+diagnostic logger records absolute and normalized disagreement, per-reference
+losses, shared-parameter gradient norms/cosines, directed finite-step loss
+changes, parameter count, hardware, configuration, and checkpoint metadata.
+
+## Smoke run
+
+The smoke path uses generated synthetic fields only. It is an integration check
+for pairing, model shapes, training, and logging; it is not parent-benchmark
+evidence.
+
+```bash
+./scripts/quickstart.sh
+```
+
+To run the three Gate A controls separately after generating the data:
+
+```bash
+python scripts/train.py --config configs/experiment/smoke.yaml --device cpu
+python scripts/train.py --config configs/experiment/shared_trunk_heads_smoke.yaml --device cpu
+python scripts/train.py --config configs/experiment/independent_smoke.yaml --device cpu
+```
+
+Runs refuse to overwrite a non-empty output directory. The parent benchmark
+integration is being built from explicitly vendored loader/utilities and
+configuration snapshots under this repository; it never imports the sibling
+checkout at runtime. No parent data, checkpoints, or credentials are copied
+into this repo.
+
+The local pooled adapter validates parent processed-v2 shard hashes, solver
+roster/counts, matched scenario IDs, input identity, and anonymous versus
+conditioned channel contracts before writing a portable matched-reference NPZ.
+Use `scripts/convert_pooled_dataset.py` with an externally mounted parent data
+root; generated data stays outside this repository.
+
+Validate the frozen parent contract before using a live parent data root:
+
+```bash
+python scripts/validate_benchmark_contract.py --parent-root ../tsunami-surrogate
+```
+
+The contract records the observed parent commit, common-time lineage hashes,
+split and normalization hashes, FNO/loss/AdamW/checkpoint settings, equal-update
+and same-epoch budgets, and the fact that the existing parent test pool is prior
+evidence rather than a fresh final-test pool for this repository. Add
+`--verify-rows` for the slower full pooled-shard pairing check.

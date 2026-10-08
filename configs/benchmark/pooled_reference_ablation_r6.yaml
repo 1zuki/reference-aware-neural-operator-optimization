@@ -1,0 +1,199 @@
+schema_version: reference-aware.benchmark-contract.v1
+benchmark_id: tsunami-surrogate.pooled_reference_ablation_r6
+
+source:
+  repository_name: tsunami-surrogate
+  repository_path: /home/izu/Projects/tsunami-surrogate
+  parent_commit: 6ecaa2ae160ea4dcd0b23ef39f643891843e8290
+  data_lineage_contract_hash: 288d19af5e8f5fe1658c098bf972ada97292a08fe35ed99c086406a291576d2f
+  data_lineage_code_state_hash: 1f3bcac9fcae0e40776b78d300c063327ed187caf2110bf54f92bfa8dfb746c8
+  vendored_snapshot_commit: 0ad85318dae8f2508027472b63ba31f834170650
+  runtime_policy: local copies only; no sibling-checkout imports
+
+references:
+  canonical_names: [hydrostatic, muscl_hr, boussinesq]
+  source_lineage_names: [boussinesq, hydrostatic, muscl_hr]
+  solver_id_values:
+    hydrostatic: 0
+    muscl_hr: 1
+    boussinesq: 2
+  count: 3
+
+data:
+  relative_root: data/processed/pooled_reference_ablation
+  schema_id: tsunami-surrogate.processed-dataset.v2
+  input_physical_order: [bathymetry, source, initial_depth]
+  target_shape: [50, 64, 64]
+  spatial_shape: [64, 64]
+  target_mode: multi_step
+  target_variable: eta
+  normalized_targets: true
+  target_statistics:
+    mean: 0.001102345260034239
+    std: 0.009740308388056097
+    min: -0.2953653037548065
+    max: 0.29229170083999634
+  modes:
+    anonymous:
+      input_order: [bathymetry, source, initial_depth]
+      input_channels: 3
+      normalization:
+        relative_path: anonymous/normalization_stats.json
+        sha256: 88afe2a19bed31583e890edc01581e276895e69dbd78ac3470c22d8243b0c334
+        schema_id: tsunami-surrogate.normalization-stats.v2
+        method: standardize
+        source_mode: fit_training_records
+        source_split: train
+      splits:
+        train:
+          relative_path: anonymous/train
+          manifest_sha256: 949cadd9f87424407617b980f514f911de5bc64f4961c373639b84bbc23cfc21
+          preprocess_config_sha256: 69b4dddbe5e06ebefb24f75d6cbdb3b4dc6585a722270aea2d82d80c4f2c5060
+          num_samples: 30000
+          scenario_count: 10000
+          shard_count: 235
+          shard_size: 128
+        val:
+          relative_path: anonymous/val
+          manifest_sha256: 0ba4ab223e57081b179b87b4443694af2481fcc16faf0afd34d594f833b4f210
+          preprocess_config_sha256: a6d56dfb13f31428306d06a4f4e32dfa29a276f8a6cbd2b77354237849ca37c1
+          num_samples: 3000
+          scenario_count: 1000
+          shard_count: 24
+          shard_size: 128
+        test:
+          relative_path: anonymous/test
+          manifest_sha256: c1ef57a40efecce1572b5b178e9025129f3a445ba4a16a59bedb07d2dab9173e
+          preprocess_config_sha256: ad97698785e6cae11f335c14740f37ae0da3495847f0656f85bffef4bd27363e
+          num_samples: 7500
+          scenario_count: 2500
+          shard_count: 59
+          shard_size: 128
+    conditioned:
+      input_order: [bathymetry, source, initial_depth, solver_id]
+      input_channels: 4
+      normalization:
+        relative_path: conditioned/normalization_stats.json
+        sha256: 92dec0f37ead9eaa51ecc218c96e40f8bd6eb340c971e0cb21ff91cd89929fdc
+        schema_id: tsunami-surrogate.normalization-stats.v2
+        method: standardize
+        source_mode: fit_training_records
+        source_split: train
+      splits:
+        train:
+          relative_path: conditioned/train
+          manifest_sha256: a5546a82879a8ca4ba15253c618eab7a7868cdbe1d4efb83cce82f7181554643
+          preprocess_config_sha256: 50cd3d591996e5860e638f6ffb92530bc7e5b339325e64b4897acf554de2689c
+          num_samples: 30000
+          scenario_count: 10000
+          shard_count: 235
+          shard_size: 128
+        val:
+          relative_path: conditioned/val
+          manifest_sha256: 8c15ce13b4a5d4bb2c068dda153092c10b69598639171d31401ae58a9b7853bd
+          preprocess_config_sha256: b2ec901f9c9a8dc5ebccbfaae08f173c2a6699a866610b330044d6af0f62604a
+          num_samples: 3000
+          scenario_count: 1000
+          shard_count: 24
+          shard_size: 128
+        test:
+          relative_path: conditioned/test
+          manifest_sha256: 2d8222124e12310ba5dcf1f52d602c0e62aa76fad86c263809f852d06c14031e
+          preprocess_config_sha256: 0f0d63d7eb4c0572eb7abf370508f081fcec829eee1c7cb72d783a48d901d90c
+          num_samples: 7500
+          scenario_count: 2500
+          shard_count: 59
+          shard_size: 128
+
+lineage:
+  status: bound_common_time_v2
+  contract_hash: 288d19af5e8f5fe1658c098bf972ada97292a08fe35ed99c086406a291576d2f
+  code_state_hash: 1f3bcac9fcae0e40776b78d300c063327ed187caf2110bf54f92bfa8dfb746c8
+  solver_names: [boussinesq, hydrostatic, muscl_hr]
+  splits:
+    train:
+      sample_count: 30000
+      sample_identity_sha256: f5b610a592650d2620fb4fa914fa3f07f440855569be35f106da99ce11e4f873
+      source_manifests:
+        boussinesq: {path: data/train/synthetic/boussinesq_manifest.jsonl, sha256: 75401fa99917942523bc0569deded68165745a9ed35232ce8f43fab5ae50a14f}
+        hydrostatic: {path: data/train/synthetic/hydrostatic_manifest.jsonl, sha256: 841dcd7551de681efecfe1194ae2f7c1116d57a6fb0d40dd96878dd679834744}
+        muscl_hr: {path: data/train/synthetic/muscl_hr_manifest.jsonl, sha256: 9ee82a9b1693c376ebfa9f6d3ecd9d566bf222bd281c397177b0919ba37c0e8d}
+      resolved_config_hashes:
+        boussinesq: a93704d77cc3dc2dbd9aebd886f607115cae0be130ffbd7ceb20b61a1d4d2064
+        hydrostatic: 42c816db7308eccf1252881d009bcef2a9beb09d38f63dec9c7a1a979ef41591
+        muscl_hr: ab85d647a8abbe96bae847b436b1903563e60ce979b2d660b7916e74c56990d3
+    val:
+      sample_count: 3000
+      sample_identity_sha256: 4242cfc0ef6cb4cb9eae4e2181daf63b26c9abc5f83eaf1880da8193e167638a
+      source_manifests:
+        boussinesq: {path: data/eval/synthetic/boussinesq_manifest.jsonl, sha256: 262bea858bca5d10e62fee39c0a44b53ef64f9e3c5f5458b35be863e68154c6a}
+        hydrostatic: {path: data/eval/synthetic/hydrostatic_manifest.jsonl, sha256: c7e006b8e9368239f89d28841f7d75ffc9eb20bc86544fe1d53cb5b4b4f1257a}
+        muscl_hr: {path: data/eval/synthetic/muscl_hr_manifest.jsonl, sha256: 3be5bff185c58dc68af6454d961a45d2b63305e0beed90f676c3513fbbb5f8b2}
+      resolved_config_hashes:
+        boussinesq: 6f5103f0cbaa22200b9712f7359b533bfc361b4dded9b2b4e6b5c68b2da54e8e
+        hydrostatic: 2ea8cbf06ae674e2b2f8aa430864117cec50fd7ed82b0bc2b3714fb7da926be3
+        muscl_hr: c20aa845bbbf08af063f2fed0488636fba85c5f817826723f8700805f1b8d39a
+    test:
+      sample_count: 7500
+      sample_identity_sha256: 6017afbc21ece1750d03c734be99893f23ee5321679fcd5a8a4ec379afa5e2ea
+      source_manifests:
+        boussinesq: {path: data/test/synthetic/boussinesq_manifest.jsonl, sha256: 29c39411f07300956620c576f51382eb4912f74854a5d42bdde22e93e66e5f6a}
+        hydrostatic: {path: data/test/synthetic/hydrostatic_manifest.jsonl, sha256: 4fac021dc51e5dc012dbea93b2a24741de41e5c2dd4c8b6e61034242659a704b}
+        muscl_hr: {path: data/test/synthetic/muscl_hr_manifest.jsonl, sha256: f993ed38e80dec364a905e7a92bf3c0ec333594ceb71cd041d2511ae8414f84c}
+      resolved_config_hashes:
+        boussinesq: 23077c357121660f66caf1335199f8dcd8e5a42e4e3eafd196a281ffeca90487
+        hydrostatic: 40e0a4ef2381031da5ca58c5487e9a71aa5446f914506a2aaf4656788c602447
+        muscl_hr: 6dd7aee2c1a0d9c9b9d1d0bd719dfe7489c9f93a41fc4a58689bb1d8c41c2154
+
+protocol:
+  model:
+    name: fno2d
+    out_channels: 50
+    modes1: 14
+    modes2: 14
+    width: 48
+    depth: 6
+    padding: 6
+    use_grid: true
+    input_channels: {anonymous: 3, conditioned: 4}
+  loss:
+    name: horizon_weighted_mse
+    horizon_min_weight: 0.8
+    horizon_max_weight: 2.0
+    horizon_power: 1.7
+  optimizer:
+    name: adamw
+    lr: 0.0005
+    weight_decay: 1.0e-6
+    grad_clip: 1.0
+    scheduler: cosine
+    min_lr: 0.00005
+  checkpoint:
+    metric: val_rel_l2
+    mode: min
+    min_delta: 0.0001
+    early_stopping: {patience: 20, mode: min, min_delta: 0.0001}
+  seeds: [18, 36, 67]
+  batch_construction:
+    pooled_sampler: balanced_solver_sampling
+    solver_roster: [hydrostatic, muscl_hr, boussinesq]
+    equal_solver_counts: true
+    pooled_batch_size: 63
+    pooled_per_solver_batch_size: 21
+    matched_conversion: scenario_id_pairing_with_physical_input_identity
+    gradient_protocol: separate_reference_losses_on_genuinely_shared_parameters
+  update_budgets:
+    equal_updates: {epochs: 256, batch_size: 63, batches_per_epoch: 157, max_train_batches: 157}
+    same_epoch: {epochs: 256, batch_size: 63, batches_per_epoch: 476, max_train_batches: 476}
+  evaluation:
+    validation_role: checkpoint_and_method_selection_only
+    test_role: existing_parent_test_pool_not_fresh_for_this_repository
+    test_batch_size: 64
+  configuration_sha256:
+    configs/model/pooled_reference_ablation/fno_anonymous.yaml: a0a3034b6dbdded68b935dc2de0bb445770ce2eab4623abe6698b5326d330150
+    configs/model/pooled_reference_ablation/fno_conditioned.yaml: a9ebd484dd1e922ffd41c322c9b8bd94c769987e933e0e1ba5e0258bd8ac26c9
+    configs/model/pooled_reference_ablation/fno_anonymous_same_epoch.yaml: e228042abbbc2a6d76182828a4513809138ab8068dad5fcc3b78e82a9faba769
+    configs/model/pooled_reference_ablation/fno_conditioned_same_epoch.yaml: f83f3db1b2f2f739bb3051673699ba4aa2c00a1f1d89d3ef21c12ee83a358da4
+    configs/cluster/pooled_reference_ablation_suite.yaml: 57022f2aa2d8b9a4c7f307d2cad1452e2ac78f09e9ec568285c9232fa08adbeb
+    configs/cluster/pooled_reference_ablation_smoke.yaml: ea3df9d44488b6d3b4d9ff1d0ab3b126a5d72e1bd6edb2a9e420bc86490edbc5
+    configs/cluster/pooled_reference_ablation_smoke_conditioned.yaml: 58b3024c6b50aac8dc1f18cc037d81809086e10df62984fe79e73ef595714ef8

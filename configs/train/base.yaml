@@ -1,0 +1,28 @@
+seed: 42
+device: auto
+output_dir: experiments/conditioned_fno_smoke
+
+data:
+  train_path: data/synthetic/train.npz
+  val_path: data/synthetic/val.npz
+  batch_size: 8
+  diagnostic_batch_size: 8
+  num_workers: 0
+
+model:
+  name: conditioned_fno2d
+  width: 16
+  modes1: 6
+  modes2: 6
+  depth: 2
+  padding: 2
+  reference_embedding_dim: 8
+  use_grid: true
+
+train:
+  epochs: 3
+  lr: 0.001
+  weight_decay: 1.0e-6
+  loss: mse
+  grad_clip: null
+  diagnostic_step_size: 0.001

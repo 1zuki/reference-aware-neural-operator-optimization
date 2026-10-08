@@ -276,5 +276,31 @@ They remain continuation options if the core evidence is strong.
 - [`sources/shared_chatgpt_response.md`](sources/shared_chatgpt_response.md) archives the later shared discussion.
 - [`sources/shared_chatgpt_response_earlier.md`](sources/shared_chatgpt_response_earlier.md) archives the earlier shared discussion.
 - [`reference_aware_multi_objective_training_plan.md`](reference_aware_multi_objective_training_plan.md) contains the detailed mathematical exploration and extension ideas.
-- The parent benchmark is `/home/izu/Projects/tsunami-surrogate`; this repository does not copy its private data, checkpoints, or credentials.
+- The parent benchmark is `/home/izu/Projects/tsunami-surrogate`; this repository does not copy its private data, checkpoints, or credentials. Required loader/utilities and pooled-reference configuration snapshots are vendored locally with provenance; runtime code never imports from the sibling checkout.
 - Literature and venue claims from shared chats are historical until verified against primary sources.
+
+## 15. Implementation status
+
+Status is updated after every implementation slice so the roadmap remains the
+source of truth rather than an inferred summary of the working tree.
+
+### 2026-10-03
+
+- [x] Stage 1 synthetic matched-reference diagnostic scaffold: data contract,
+  conditioned FNO, shared-trunk/reference-head and independent controls, AdamW
+  training, diagnostics, smoke scripts, tests, and Ruff validation.
+- [x] Runtime boundary: use a self-contained repository; do not import source
+  code, configuration, data, checkpoints, or credentials from `../tsunami-surrogate`.
+- [x] Vendor the parent loader/utilities and pooled-reference configuration
+  snapshots with source commit and copied-file hashes in `vendor_provenance.json`.
+- [x] Add and validate the local pooled-shard to matched-reference adapter;
+  anonymous and conditioned source channels are normalized to physical inputs.
+- [x] Add parent-contract tests for manifest/hash integrity, roster/pairing,
+  channel mode, balanced sampling, and duplicate/missing scenarios.
+- [x] Reconcile the benchmark-specific data lineage and experiment protocol
+  before any real parent-data training run: the frozen contract records the
+  parent commit, common-time lineage and split hashes, normalization lineage,
+  input/target shapes, solver roster, FNO architecture, horizon loss, AdamW
+  schedule, checkpoint rule, seed list, update budgets, and prior-test status.
+- [ ] Reserve or verify a fresh final-test pool before making new method claims;
+  until then, treat the existing parent test pool as prior-test evidence only.

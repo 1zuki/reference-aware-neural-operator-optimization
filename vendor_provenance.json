@@ -1,0 +1,47 @@
+{
+  "source_repository": "/home/izu/Projects/tsunami-surrogate",
+  "source_commit": "0ad85318dae8f2508027472b63ba31f834170650",
+  "runtime_policy": "local copies only; no sibling-checkout imports",
+  "copied_files": {
+    "src/vendor/tsunami_surrogate/data/dataset.py": {
+      "source": "src/data/dataset.py",
+      "source_sha256": "def03a79812b92cb12f210bc61f6d2a3512c5c65d9fbd7ebc6e3271247d6c4d0",
+      "copied_sha256": "77a83095167c30ca46b05b6b725becc1dceed83602732edaf4c40cc6e1a12145"
+    },
+    "src/vendor/tsunami_surrogate/utils/hashing.py": {
+      "source": "src/utils/hashing.py",
+      "source_sha256": "4480b9f0a3bc42977032d84dce2f008c82b4ede49379ad171f35eca4df700ec7",
+      "copied_sha256": "4480b9f0a3bc42977032d84dce2f008c82b4ede49379ad171f35eca4df700ec7"
+    },
+    "src/vendor/tsunami_surrogate/utils/seed.py": {
+      "source": "src/utils/seed.py",
+      "source_sha256": "3750cb6b4ca8da50498463e1d3447c4421823adff2e4bd1aeb5ad4a4f96eac19",
+      "copied_sha256": "879a1fed0a0edc2b697803467a4f535eae1cefa58ec3ab461bf7bf5b78b7a149"
+    },
+    "configs/vendor/tsunami_surrogate/pooled_reference_ablation/": {
+      "source": "configs/data/pooled_reference_ablation/*.yaml and configs/model/pooled_reference_ablation/*.yaml",
+      "copied_sha256": {
+        "fno_anonymous.yaml": "a0a3034b6dbdded68b935dc2de0bb445770ce2eab4623abe6698b5326d330150",
+        "fno_anonymous_same_epoch.yaml": "e228042abbbc2a6d76182828a4513809138ab8068dad5fcc3b78e82a9faba769",
+        "fno_conditioned.yaml": "a9ebd484dd1e922ffd41c322c9b8bd94c769987e933e0e1ba5e0258bd8ac26c9",
+        "fno_conditioned_same_epoch.yaml": "f83f3db1b2f2f739bb3051673699ba4aa2c00a1f1d89d3ef21c12ee83a358da4",
+        "preprocess_base.yaml": "c22837cf914898bf2438321814e8d2e5e8c179b6b14deef7848f52ac78517007",
+        "preprocess_eval_anonymous.yaml": "f8c5ee689ee1af7df6114d3554056e944eabada4b4c5a7f906208a65b00c9863",
+        "preprocess_eval_conditioned.yaml": "50db5ec2b600ac31ac703834a1c95c30ef9282db0e91b4a4f62fd9f60179b032",
+        "preprocess_test_anonymous.yaml": "3a32a03e06c5b8e85f6932776882f75001919b26973b58f4b4a271024afd56d8",
+        "preprocess_test_conditioned.yaml": "7ce7c83f317db5196aa441cbe976387f1c1aeaa69879c0dc18e0f761bcc3acf3",
+        "preprocess_train_anonymous.yaml": "060c1f4a4bff1019ecd802593a5a0b802e6c64b921fe488a9d4baa1d213e246f",
+        "preprocess_train_conditioned.yaml": "d8cf0f41b33f27a331a648b57f709e1249f92a22947ed81e7aa54fffa6564c24"
+      }
+    },
+    "configs/vendor/tsunami_surrogate/cluster/": {
+      "source": "configs/cluster/pooled_reference_ablation_{suite,smoke,smoke_conditioned}.yaml",
+      "copied_sha256": {
+        "pooled_reference_ablation_smoke.yaml": "ea3df9d44488b6d3b4d9ff1d0ab3b126a5d72e1bd6edb2a9e420bc86490edbc5",
+        "pooled_reference_ablation_smoke_conditioned.yaml": "58b3024c6b50aac8dc1f18cc037d81809086e10df62984fe79e73ef595714ef8",
+        "pooled_reference_ablation_suite.yaml": "57022f2aa2d8b9a4c7f307d2cad1452e2ac78f09e9ec568285c9232fa08adbeb"
+      }
+    }
+  },
+  "data_policy": "Do not copy parent datasets, checkpoints, credentials, or generated experiment outputs."
+}

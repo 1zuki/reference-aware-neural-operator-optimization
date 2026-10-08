@@ -1,8 +1,17 @@
 sources/*
 ref/*
 notes/*
-references-notes/*
 nts.*
+references-note*/
+/data/
+/experiments/
+/artifacts/
+
+# The vendored parent loader is source, not generated data.
+!src/vendor/
+!src/vendor/tsunami_surrogate/
+!src/vendor/tsunami_surrogate/data/
+!src/vendor/tsunami_surrogate/data/dataset.py
 
 
 # Byte-compiled / optimized / DLL files

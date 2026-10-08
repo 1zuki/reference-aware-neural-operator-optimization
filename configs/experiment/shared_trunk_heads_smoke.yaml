@@ -1,0 +1,6 @@
+defaults:
+  - ../train/base.yaml
+
+output_dir: experiments/shared_trunk_heads_smoke
+model:
+  name: shared_trunk_heads
