@@ -329,6 +329,9 @@ source of truth rather than an inferred summary of the working tree.
   `checkpoints/last.pt`, patience/min-delta early stopping, and config capture;
   the lifecycle is covered by a synthetic regression and no real-data pilot
   was run.
-- [ ] Complete separate-reference diagnostic parity, then run the
+- [x] Made separate-reference gradient norms, shared-parameter cosine geometry,
+  directed finite-step effects, and matched disagreement explicit in the probe
+  diagnostics; no real-data pilot was run.
+- [ ] Complete any remaining diagnostic parity, then run the
   train/validation-only Gate A control protocol before any test access or
   method claim.

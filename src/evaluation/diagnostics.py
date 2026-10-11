@@ -86,6 +86,7 @@ def collect_gradient_diagnostics(
     if shared_parameter_names is None and hasattr(model, "shared_parameter_names"):
         shared_parameter_names = model.shared_parameter_names()
     gradients: list[torch.Tensor] = []
+    parameter_gradients: list[dict[str, torch.Tensor]] = []
     losses: list[float] = []
     for reference in range(num_references):
         model.zero_grad(set_to_none=True)
@@ -96,6 +97,13 @@ def collect_gradient_diagnostics(
         loss = loss_fn(prediction, targets[:, reference])
         loss.backward()
         gradients.append(_gradient_vector(model, shared_parameter_names))
+        parameter_gradients.append(
+            {
+                name: parameter.grad.detach().clone()
+                for name, parameter in model.named_parameters()
+                if parameter.grad is not None
+            }
+        )
         losses.append(float(loss.detach().cpu()))
     if any(gradient.numel() == 0 for gradient in gradients):
         raise ValueError(
@@ -109,6 +117,19 @@ def collect_gradient_diagnostics(
         "losses": losses,
         "gradient_norms": norms.detach().cpu().tolist(),
         "pairwise_cosine": cosine.detach().cpu().tolist(),
+        "per_reference_parameter_norms": [
+            float(
+                torch.sqrt(
+                    sum(
+                        value.abs().square().sum()
+                        for value in gradients_for_reference.values()
+                    )
+                )
+                .detach()
+                .cpu()
+            )
+            for gradients_for_reference in parameter_gradients
+        ],
     }
 
 
