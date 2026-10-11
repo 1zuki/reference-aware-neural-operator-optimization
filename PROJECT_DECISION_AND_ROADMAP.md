@@ -325,6 +325,10 @@ source of truth rather than an inferred summary of the working tree.
 - [x] Added parent-compatible anonymous and solver-ID-conditioned FNO variants,
   the frozen 48/14/6 architecture configuration, horizon-weighted MSE, and
   streaming validation metrics; no real-data pilot was run.
-- [ ] Complete scheduler, checkpoint, early-stopping, and diagnostic parity,
-  then run the train/validation-only Gate A control protocol before any test
-  access or method claim.
+- [x] Added cosine scheduler, validation-metric `best.pt`, resumable
+  `checkpoints/last.pt`, patience/min-delta early stopping, and config capture;
+  the lifecycle is covered by a synthetic regression and no real-data pilot
+  was run.
+- [ ] Complete separate-reference diagnostic parity, then run the
+  train/validation-only Gate A control protocol before any test access or
+  method claim.

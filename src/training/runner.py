@@ -77,8 +77,23 @@ def run_training(cfg: dict[str, Any], device: torch.device) -> Path:
         lr=float(train_cfg.get("lr", 1e-3)),
         weight_decay=float(train_cfg.get("weight_decay", 1e-6)),
     )
+    scheduler = None
+    if str(train_cfg.get("scheduler", "none")).lower() == "cosine":
+        scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(
+            optimizer,
+            T_max=max(1, int(train_cfg.get("epochs", 5))),
+            eta_min=float(train_cfg.get("min_lr", 1e-5)),
+        )
     loss_fn = build_loss(str(train_cfg.get("loss", "mse")), train_cfg)
     history: list[dict[str, Any]] = []
+    checkpoint_metric = str(train_cfg.get("checkpoint_metric", "val_rel_l2"))
+    early_cfg = train_cfg.get("early_stopping", {})
+    patience = int(early_cfg.get("patience", 10))
+    min_delta = float(early_cfg.get("min_delta", 0.0))
+    best_value = float("inf")
+    stale_epochs = 0
+    checkpoint_dir = output_dir / "checkpoints"
+    checkpoint_dir.mkdir(exist_ok=True)
     diagnostics_path = output_dir / "diagnostics.jsonl"
     with diagnostics_path.open("w", encoding="utf-8") as diagnostics:
         diagnostics.write(
@@ -118,7 +133,12 @@ def run_training(cfg: dict[str, Any], device: torch.device) -> Path:
                 max_batches=train_cfg.get("max_train_batches"),
             )
             val_metrics = evaluate(model, val_loader, loss_fn, device)
-            row = {"epoch": epoch, "train": train_metrics, "val": val_metrics}
+            row = {
+                "epoch": epoch,
+                "train": train_metrics,
+                "val": val_metrics,
+                "lr": float(optimizer.param_groups[0]["lr"]),
+            }
             history.append(row)
             batch = next(iter(probe_loader))
             x = batch["x"].to(device)
@@ -154,15 +174,26 @@ def run_training(cfg: dict[str, Any], device: torch.device) -> Path:
             if isinstance(diag.get("gradient"), dict):
                 diag["gradient"].pop("gradients", None)
             diagnostics.write(json.dumps(_jsonable(diag), sort_keys=True) + "\n")
-            torch.save(
-                {
-                    "epoch": epoch,
-                    "model": model.state_dict(),
-                    "optimizer": optimizer.state_dict(),
-                    "metrics": row,
-                },
-                output_dir / "last.pt",
-            )
+            checkpoint = {
+                "epoch": epoch,
+                "model": model.state_dict(),
+                "optimizer": optimizer.state_dict(),
+                "scheduler": scheduler.state_dict() if scheduler else None,
+                "metrics": row,
+                "config": cfg,
+            }
+            torch.save(checkpoint, checkpoint_dir / "last.pt")
+            metric_value = float(val_metrics[checkpoint_metric.removeprefix("val_")])
+            if metric_value < best_value - min_delta:
+                best_value = metric_value
+                stale_epochs = 0
+                torch.save(checkpoint, output_dir / "best.pt")
+            else:
+                stale_epochs += 1
+            if scheduler is not None:
+                scheduler.step()
+            if stale_epochs >= patience:
+                break
 
     (output_dir / "history.json").write_text(
         json.dumps(_jsonable(history), indent=2) + "\n", encoding="utf-8"
