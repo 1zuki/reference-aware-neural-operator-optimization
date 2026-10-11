@@ -1,0 +1,40 @@
+defaults:
+  - ../train/base.yaml
+
+seed: 18
+device: auto
+output_dir: experiments/gate_a/anonymous_equal_updates/seed_18
+
+data:
+  train_path: ../tsunami-surrogate/data/processed/pooled_reference_ablation/anonymous/train
+  val_path: ../tsunami-surrogate/data/processed/pooled_reference_ablation/anonymous/val
+  batch_size: 21
+  diagnostic_batch_size: 6
+  num_workers: 0
+
+model:
+  name: fno2d
+  width: 48
+  modes1: 14
+  modes2: 14
+  depth: 6
+  padding: 6
+  use_grid: true
+
+train:
+  epochs: 256
+  max_train_batches: 157
+  lr: 0.0005
+  min_lr: 0.00005
+  scheduler: cosine
+  weight_decay: 1.0e-6
+  grad_clip: 1.0
+  loss: horizon_weighted_mse
+  horizon_min_weight: 0.8
+  horizon_max_weight: 2.0
+  horizon_power: 1.7
+  checkpoint_metric: val_rel_l2
+  early_stopping:
+    patience: 20
+    mode: min
+    min_delta: 1.0e-4

@@ -1,0 +1,6 @@
+defaults:
+  - gate_a_parent_anonymous_trainval.yaml
+
+output_dir: experiments/gate_a/independent/seed_18
+model:
+  name: independent

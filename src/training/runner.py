@@ -6,7 +6,7 @@ from typing import Any
 
 import torch
 
-from src.data import MatchedReferenceDataset, create_reference_loader
+from src.data import create_reference_loader, load_reference_dataset
 from src.evaluation.diagnostics import (
     collect_gradient_diagnostics,
     directed_update_effects,
@@ -41,8 +41,8 @@ def run_training(cfg: dict[str, Any], device: torch.device) -> Path:
     output_dir.mkdir(parents=True, exist_ok=True)
     save_config(cfg, output_dir / "config.yaml")
 
-    train_dataset = MatchedReferenceDataset(data_cfg["train_path"])
-    val_dataset = MatchedReferenceDataset(data_cfg["val_path"])
+    train_dataset = load_reference_dataset(data_cfg["train_path"])
+    val_dataset = load_reference_dataset(data_cfg["val_path"])
     if train_dataset.reference_names != val_dataset.reference_names:
         raise ValueError("Train and validation reference rosters differ")
     train_loader = create_reference_loader(
@@ -77,7 +77,7 @@ def run_training(cfg: dict[str, Any], device: torch.device) -> Path:
         lr=float(train_cfg.get("lr", 1e-3)),
         weight_decay=float(train_cfg.get("weight_decay", 1e-6)),
     )
-    loss_fn = build_loss(str(train_cfg.get("loss", "mse")))
+    loss_fn = build_loss(str(train_cfg.get("loss", "mse")), train_cfg)
     history: list[dict[str, Any]] = []
     diagnostics_path = output_dir / "diagnostics.jsonl"
     with diagnostics_path.open("w", encoding="utf-8") as diagnostics:

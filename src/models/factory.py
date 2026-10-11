@@ -3,9 +3,11 @@ from __future__ import annotations
 from typing import Any
 
 from .conditioned_fno import (
+    FNO2D,
     ConditionedFNO2D,
     IndependentReferenceModels,
     SharedTrunkReferenceHeads,
+    SolverConditionedFNO2D,
 )
 
 
@@ -26,6 +28,15 @@ def build_model(
         "use_grid": bool(model_cfg.get("use_grid", True)),
     }
     name = str(model_cfg.get("name", "conditioned_fno2d")).lower()
+    if name in {"fno2d", "fno"}:
+        return FNO2D(input_channels, output_channels, **common)
+    if name in {"solver_conditioned_fno2d", "parent_conditioned_fno2d"}:
+        return SolverConditionedFNO2D(
+            input_channels,
+            output_channels,
+            num_references=num_references,
+            **common,
+        )
     if name in {"conditioned_fno2d", "conditioned_fno"}:
         return ConditionedFNO2D(
             input_channels,

@@ -312,3 +312,19 @@ source of truth rather than an inferred summary of the working tree.
 - [ ] Generate and independently verify the reserved fresh final-test pool only
   after all model, baseline, preprocessing, and analysis choices are frozen;
   until then, treat the existing parent test pool as prior-test evidence only.
+
+### 2026-10-12
+
+- [x] Reconciled the live parent checkout pointer to commit
+  `23864a006d0655192f9e878537502b7cb778c612`; the parent changes since the
+  frozen data contract are paper-only, and all bound data/config hashes remain
+  unchanged.
+- [x] Added a train/validation-only lazy pooled adapter with scenario pairing,
+  physical-input identity checks, external-shard indexing, shard-local batching,
+  and test-split rejection. No parent data was copied or materialized.
+- [x] Added parent-compatible anonymous and solver-ID-conditioned FNO variants,
+  the frozen 48/14/6 architecture configuration, horizon-weighted MSE, and
+  streaming validation metrics; no real-data pilot was run.
+- [ ] Complete scheduler, checkpoint, early-stopping, and diagnostic parity,
+  then run the train/validation-only Gate A control protocol before any test
+  access or method claim.

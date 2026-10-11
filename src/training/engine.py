@@ -6,7 +6,7 @@ from typing import Any
 import torch
 from torch import nn
 
-from .metrics import compute_metrics
+from .metrics import MetricAccumulator
 
 
 def _forward(model: nn.Module, batch: dict[str, Any]) -> torch.Tensor:
@@ -83,8 +83,8 @@ def evaluate(
     model.eval()
     total_loss = 0.0
     examples = 0
-    predictions_by_reference: list[list[torch.Tensor]] | None = None
-    targets_by_reference: list[list[torch.Tensor]] | None = None
+    global_metrics = MetricAccumulator()
+    metrics_by_reference: list[MetricAccumulator] | None = None
     references = 0
     for raw_batch in loader:
         x = raw_batch["x"].to(device)
@@ -93,10 +93,9 @@ def evaluate(
             raise ValueError(
                 f"Matched targets must be [B,R,O,H,W], got {tuple(y.shape)}"
             )
-        if predictions_by_reference is None:
+        if metrics_by_reference is None:
             references = int(y.shape[1])
-            predictions_by_reference = [[] for _ in range(references)]
-            targets_by_reference = [[] for _ in range(references)]
+            metrics_by_reference = [MetricAccumulator() for _ in range(references)]
         if y.shape[1] != references:
             raise ValueError("Reference count changed between evaluation batches")
         for reference in range(references):
@@ -111,25 +110,14 @@ def evaluate(
                 )
             loss = loss_fn(prediction, target)
             total_loss += float(loss.detach().cpu()) * x.shape[0]
-            predictions_by_reference[reference].append(prediction.detach().cpu())
-            targets_by_reference[reference].append(target.detach().cpu())
+            global_metrics.update(prediction, target)
+            metrics_by_reference[reference].update(prediction, target)
         examples += int(x.shape[0]) * references
-    if not predictions_by_reference or not targets_by_reference:
+    if metrics_by_reference is None:
         return {"loss": float("nan")}
-    all_predictions = torch.cat(
-        [value for group in predictions_by_reference for value in group]
-    )
-    all_targets = torch.cat(
-        [value for group in targets_by_reference for value in group]
-    )
-    metrics = compute_metrics(all_predictions, all_targets)
-    for reference, (predictions, target_values) in enumerate(
-        zip(predictions_by_reference, targets_by_reference)
-    ):
-        reference_metrics = compute_metrics(
-            torch.cat(predictions), torch.cat(target_values)
-        )
-        for name, value in reference_metrics.items():
+    metrics = global_metrics.compute()
+    for reference, accumulator in enumerate(metrics_by_reference):
+        for name, value in accumulator.compute().items():
             metrics[f"reference_{reference}_{name}"] = value
     metrics["loss"] = total_loss / max(1, examples)
     return metrics

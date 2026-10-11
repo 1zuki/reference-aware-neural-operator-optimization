@@ -237,8 +237,22 @@ def create_reference_loader(
 ):
     from torch.utils.data import DataLoader
 
+    batch_sampler = None
+    from .pooled_adapter import PooledReferenceBatchSampler, PooledReferenceDataset
+
+    if shuffle and isinstance(dataset, PooledReferenceDataset):
+        batch_sampler = PooledReferenceBatchSampler(dataset, batch_size, seed)
+
     generator = torch.Generator()
     generator.manual_seed(int(seed))
+    if batch_sampler is not None:
+        return DataLoader(
+            dataset,
+            batch_sampler=batch_sampler,
+            num_workers=int(num_workers),
+            generator=generator,
+            pin_memory=torch.cuda.is_available(),
+        )
     return DataLoader(
         dataset,
         batch_size=int(batch_size),
@@ -250,4 +264,9 @@ def create_reference_loader(
 
 
 def load_reference_dataset(path: str | Path) -> MatchedReferenceDataset:
+    candidate = Path(path)
+    if candidate.is_dir() and (candidate / "shards_manifest.json").is_file():
+        from .pooled_adapter import PooledReferenceDataset
+
+        return PooledReferenceDataset(candidate)
     return MatchedReferenceDataset(path)

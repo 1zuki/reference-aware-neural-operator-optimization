@@ -66,9 +66,9 @@ def validate_benchmark_contract(
             raise ValueError(
                 f"Cannot verify parent commit because {parent_root} is not a git checkout"
             )
-        if observed_commit != required_commit:
+        if not _commit_is_ancestor(parent_root, required_commit, observed_commit):
             raise ValueError(
-                "Parent commit mismatch: "
+                "Parent commit is not the frozen commit or its descendant: "
                 f"expected={required_commit}, observed={observed_commit}"
             )
 
@@ -292,6 +292,16 @@ def _git_head(root: Path) -> str | None:
         return None
     value = result.stdout.strip()
     return value or None
+
+
+def _commit_is_ancestor(root: Path, ancestor: str, descendant: str) -> bool:
+    result = subprocess.run(
+        ["git", "-C", str(root), "merge-base", "--is-ancestor", ancestor, descendant],
+        check=False,
+        capture_output=True,
+        text=True,
+    )
+    return result.returncode == 0
 
 
 def _json_object(path: Path) -> dict[str, Any]:

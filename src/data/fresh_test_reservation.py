@@ -57,9 +57,11 @@ def validate_fresh_test_reservation(
     outputs = reservation["outputs"]
     observed_commit = _git_head(parent_root)
     required_commit = str(source.get("parent_commit", "")).strip()
-    if expected_parent_commit and observed_commit != required_commit:
+    if expected_parent_commit and not _commit_is_ancestor(
+        parent_root, required_commit, observed_commit or ""
+    ):
         raise ValueError(
-            "Parent commit mismatch: "
+            "Parent commit is not the frozen commit or its descendant: "
             f"expected={required_commit}, observed={observed_commit}"
         )
     if observed_commit is None:
@@ -200,3 +202,13 @@ def _git_head(root: Path) -> str | None:
         return None
     value = result.stdout.strip()
     return value or None
+
+
+def _commit_is_ancestor(root: Path, ancestor: str, descendant: str) -> bool:
+    result = subprocess.run(
+        ["git", "-C", str(root), "merge-base", "--is-ancestor", ancestor, descendant],
+        check=False,
+        capture_output=True,
+        text=True,
+    )
+    return result.returncode == 0

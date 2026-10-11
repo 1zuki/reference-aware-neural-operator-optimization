@@ -109,6 +109,77 @@ class FNOBackbone(nn.Module):
         return x
 
 
+class FNO2D(nn.Module):
+    """Parent-compatible fully shared FNO with no reference conditioning."""
+
+    def __init__(
+        self,
+        in_channels: int,
+        out_channels: int,
+        modes1: int = 12,
+        modes2: int = 12,
+        width: int = 32,
+        depth: int = 4,
+        padding: int = 6,
+        use_grid: bool = True,
+    ):
+        super().__init__()
+        self.backbone = FNOBackbone(
+            in_channels,
+            width=width,
+            modes1=modes1,
+            modes2=modes2,
+            depth=depth,
+            padding=padding,
+            use_grid=use_grid,
+        )
+        self.projection = nn.Sequential(
+            nn.Conv2d(width, width * 2, kernel_size=1),
+            nn.GELU(),
+            nn.Conv2d(width * 2, out_channels, kernel_size=1),
+        )
+
+    def shared_parameter_names(self) -> tuple[str, ...]:
+        return tuple(name for name, _ in self.named_parameters())
+
+    def forward(
+        self, x: torch.Tensor, reference_index: torch.Tensor | int | None = None
+    ) -> torch.Tensor:
+        del reference_index
+        return self.projection(self.backbone(x))
+
+
+class SolverConditionedFNO2D(FNO2D):
+    """Parent-compatible FNO conditioned by a constant solver-ID channel."""
+
+    def __init__(self, in_channels: int, *args, num_references: int = 3, **kwargs):
+        super().__init__(in_channels + 1, *args, **kwargs)
+        self.num_references = int(num_references)
+
+    def forward(
+        self, x: torch.Tensor, reference_index: torch.Tensor | int
+    ) -> torch.Tensor:
+        if isinstance(reference_index, int):
+            reference_index = torch.full(
+                (x.shape[0],), reference_index, device=x.device, dtype=x.dtype
+            )
+        reference_index = torch.as_tensor(
+            reference_index, device=x.device, dtype=x.dtype
+        ).reshape(-1)
+        if reference_index.numel() == 1 and x.shape[0] != 1:
+            reference_index = reference_index.expand(x.shape[0])
+        if reference_index.shape[0] != x.shape[0]:
+            raise ValueError("reference_index length must match batch size")
+        if bool(
+            ((reference_index < 0) | (reference_index >= self.num_references)).any()
+        ):
+            raise ValueError("reference_index contains an unknown reference")
+        solver_id = reference_index[:, None, None, None].expand(
+            -1, 1, x.shape[-2], x.shape[-1]
+        )
+        return self.projection(self.backbone(torch.cat((x, solver_id), dim=1)))
+
+
 class ConditionedFNO2D(nn.Module):
     """Fully shared FNO conditioned on a discrete numerical reference id."""
 

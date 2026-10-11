@@ -53,12 +53,13 @@ def test_live_parent_matches_frozen_contract() -> None:
 def test_parent_commit_tamper_is_rejected(tmp_path: Path) -> None:
     tampered = tmp_path / "tampered.yaml"
     text = CONTRACT.read_text(encoding="utf-8")
+    parent_commit = load_benchmark_contract(CONTRACT)["source"]["parent_commit"]
     tampered.write_text(
         text.replace(
-            "parent_commit: 6ecaa2ae160ea4dcd0b23ef39f643891843e8290",
+            f"parent_commit: {parent_commit}",
             "parent_commit: " + "0" * 40,
         ),
         encoding="utf-8",
     )
-    with pytest.raises(ValueError, match="Parent commit mismatch"):
+    with pytest.raises(ValueError, match="Parent commit is not the frozen commit"):
         validate_benchmark_contract(tampered, PARENT)

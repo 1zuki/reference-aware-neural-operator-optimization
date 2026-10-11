@@ -7,7 +7,12 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from src.data.pooled_adapter import convert_pooled_root, validate_pooled_root
+from src.data.pooled_adapter import (
+    PooledReferenceBatchSampler,
+    PooledReferenceDataset,
+    convert_pooled_root,
+    validate_pooled_root,
+)
 from src.vendor.tsunami_surrogate.data.dataset import BalancedSolverBatchSampler
 
 SOLVERS = ("hydrostatic", "muscl_hr", "boussinesq")
@@ -97,6 +102,21 @@ def test_validate_and_convert_pooled_rows(tmp_path: Path):
         assert payload["targets"].shape == (2, 3, 3, 2, 2)
         assert payload["reference_names"].tolist() == list(SOLVERS)
         assert payload["scenario_id"].tolist() == ["a", "b"]
+
+
+def test_lazy_matched_dataset_reads_external_shards(tmp_path: Path):
+    root = tmp_path / "train"
+    _write_pooled_root(root)
+    dataset = PooledReferenceDataset(root)
+    assert len(dataset) == 2
+    assert dataset.reference_names == SOLVERS
+    first = dataset[0]
+    assert first["x"].shape == (3, 2, 2)
+    assert first["y"].shape == (3, 3, 2, 2)
+    assert first["scenario_id"] == "a"
+    assert dataset[-1]["scenario_id"] == "b"
+    sampler = PooledReferenceBatchSampler(dataset, batch_size=1, seed=4)
+    assert sorted(sampler) == [[0], [1]]
 
 
 def test_conditioned_channel_contract_is_explicit(tmp_path: Path):

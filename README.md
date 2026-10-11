@@ -174,6 +174,17 @@ conditioned channel contracts before writing a portable matched-reference NPZ.
 Use `scripts/convert_pooled_dataset.py` with an externally mounted parent data
 root; generated data stays outside this repository.
 
+For train/validation-only Gate A work, `load_reference_dataset` also accepts an
+external pooled shard directory directly. It indexes only shard metadata and
+streams matched reference rows lazily; no parent train/validation data is copied
+or materialized here. The adapter rejects the parent test split.
+
+Parent-contract Gate A configs are provided for anonymous, solver-conditioned,
+shared-trunk/head, and independent controls under
+`configs/experiment/gate_a_parent_*_trainval.yaml`. They reference external
+parent train/validation roots only; do not point them at the prior parent test
+pool.
+
 Validate the frozen parent contract before using a live parent data root:
 
 ```bash

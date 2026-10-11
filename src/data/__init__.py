@@ -13,6 +13,8 @@ from .fresh_test_reservation import (
 from .pooled_adapter import (
     DEFAULT_SOLVERS,
     PooledContract,
+    PooledReferenceBatchSampler,
+    PooledReferenceDataset,
     convert_pooled_root,
     validate_pooled_root,
 )
@@ -33,6 +35,8 @@ __all__ = [
     "FreshTestReservationReport",
     "MatchedReferenceDataset",
     "PooledContract",
+    "PooledReferenceBatchSampler",
+    "PooledReferenceDataset",
     "ReferenceViewDataset",
     "convert_pooled_root",
     "create_reference_loader",
