@@ -332,6 +332,11 @@ source of truth rather than an inferred summary of the working tree.
 - [x] Made separate-reference gradient norms, shared-parameter cosine geometry,
   directed finite-step effects, and matched disagreement explicit in the probe
   diagnostics; no real-data pilot was run.
+- [x] Ran a one-epoch, one-batch train/validation-only integration smoke for
+  anonymous, solver-conditioned, shared-trunk/head, and independent controls
+  against the external parent shards. Checkpoints, validation metrics, and
+  diagnostics were written under `/tmp`; this is an integration check, not
+  Gate A evidence, and the parent test pool was not opened.
 - [ ] Complete any remaining diagnostic parity, then run the
   train/validation-only Gate A control protocol before any test access or
   method claim.
