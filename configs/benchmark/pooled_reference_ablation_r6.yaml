@@ -3,12 +3,12 @@ benchmark_id: tsunami-surrogate.pooled_reference_ablation_r6
 
 source:
   repository_name: tsunami-surrogate
-  repository_path: /home/izu/Projects/tsunami-surrogate
+  repository_path: tsunami-surrogate
   parent_commit: 23864a006d0655192f9e878537502b7cb778c612
   data_lineage_contract_hash: 288d19af5e8f5fe1658c098bf972ada97292a08fe35ed99c086406a291576d2f
   data_lineage_code_state_hash: 1f3bcac9fcae0e40776b78d300c063327ed187caf2110bf54f92bfa8dfb746c8
   vendored_snapshot_commit: 0ad85318dae8f2508027472b63ba31f834170650
-  runtime_policy: local copies only; no sibling-checkout imports
+  runtime_policy: nested tsunami-surrogate source imports; no parent data/checkpoints committed
 
 references:
   canonical_names: [hydrostatic, muscl_hr, boussinesq]

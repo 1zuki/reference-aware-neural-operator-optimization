@@ -8,11 +8,13 @@ from src.data.fresh_test_reservation import validate_fresh_test_reservation
 
 ROOT = Path(__file__).resolve().parents[1]
 RESERVATION = ROOT / "configs/benchmark/fresh_final_test_reservation.yaml"
-PARENT = ROOT.parent / "tsunami-surrogate"
+PARENT = ROOT / "tsunami-surrogate"
+PARENT_DATA = PARENT / "data/processed/pooled_reference_ablation"
 
 
 @pytest.mark.skipif(
-    not (PARENT / ".git").exists(), reason="live parent checkout is unavailable"
+    not (PARENT / ".git").exists() or not PARENT_DATA.exists(),
+    reason="live parent checkout/data is unavailable",
 )
 def test_reserved_fresh_test_pool_is_unopened() -> None:
     report = validate_fresh_test_reservation(RESERVATION, PARENT)
@@ -23,7 +25,8 @@ def test_reserved_fresh_test_pool_is_unopened() -> None:
 
 
 @pytest.mark.skipif(
-    not (PARENT / ".git").exists(), reason="live parent checkout is unavailable"
+    not (PARENT / ".git").exists() or not PARENT_DATA.exists(),
+    reason="live parent checkout/data is unavailable",
 )
 def test_template_seed_collision_is_rejected(tmp_path: Path) -> None:
     tampered = tmp_path / "reservation.yaml"
@@ -38,7 +41,8 @@ def test_template_seed_collision_is_rejected(tmp_path: Path) -> None:
 
 
 @pytest.mark.skipif(
-    not (PARENT / ".git").exists(), reason="live parent checkout is unavailable"
+    not (PARENT / ".git").exists() or not PARENT_DATA.exists(),
+    reason="live parent checkout/data is unavailable",
 )
 def test_existing_raw_test_root_is_rejected(tmp_path: Path) -> None:
     tampered = tmp_path / "reservation.yaml"

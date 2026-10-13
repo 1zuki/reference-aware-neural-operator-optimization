@@ -276,7 +276,7 @@ They remain continuation options if the core evidence is strong.
 - [`sources/shared_chatgpt_response.md`](sources/shared_chatgpt_response.md) archives the later shared discussion.
 - [`sources/shared_chatgpt_response_earlier.md`](sources/shared_chatgpt_response_earlier.md) archives the earlier shared discussion.
 - [`reference_aware_multi_objective_training_plan.md`](reference_aware_multi_objective_training_plan.md) contains the detailed mathematical exploration and extension ideas.
-- The parent benchmark is `/home/izu/Projects/tsunami-surrogate`; this repository does not copy its private data, checkpoints, or credentials. Required loader/utilities and pooled-reference configuration snapshots are vendored locally with provenance; runtime code never imports from the sibling checkout.
+- The parent benchmark is the ignored `tsunami-surrogate/` checkout; this repository does not copy its private data, checkpoints, or credentials. Required loader/utilities and pooled-reference configuration snapshots remain vendored locally with provenance, while runtime parent imports use the `tsunami_surrogate` namespace.
 - Literature and venue claims from shared chats are historical until verified against primary sources.
 
 ## 15. Implementation status
@@ -290,7 +290,8 @@ source of truth rather than an inferred summary of the working tree.
   conditioned FNO, shared-trunk/reference-head and independent controls, AdamW
   training, diagnostics, smoke scripts, tests, and Ruff validation.
 - [x] Runtime boundary: use a self-contained repository; do not import source
-  code, configuration, data, checkpoints, or credentials from `../tsunami-surrogate`.
+  code, configuration, data, checkpoints, or credentials from an external parent
+  checkout.
 - [x] Vendor the parent loader/utilities and pooled-reference configuration
   snapshots with source commit and copied-file hashes in `vendor_provenance.json`.
 - [x] Add and validate the local pooled-shard to matched-reference adapter;

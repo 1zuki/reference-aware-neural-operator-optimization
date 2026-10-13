@@ -560,5 +560,5 @@ The project does not require a large percentage improvement. It requires a defen
 - [`sources/a.md`](sources/a.md) and [`sources/b.md`](sources/b.md) are temporary-chat critiques preserved as planning material.
 - [`sources/shared_chatgpt_response.md`](sources/shared_chatgpt_response.md) archives the later shared discussion.
 - [`sources/shared_chatgpt_response_earlier.md`](sources/shared_chatgpt_response_earlier.md) archives the earlier shared discussion.
-- The parent benchmark is `/home/izu/Projects/tsunami-surrogate`.
+- The parent benchmark is the ignored `tsunami-surrogate/` checkout.
 - Shared-chat literature and venue claims are historical until verified against primary sources.

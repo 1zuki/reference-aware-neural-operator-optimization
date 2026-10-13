@@ -6,6 +6,7 @@ from pathlib import Path
 
 import numpy as np
 import pytest
+from tsunami_surrogate.data.dataset import BalancedSolverBatchSampler
 
 from src.data.pooled_adapter import (
     PooledReferenceBatchSampler,
@@ -13,7 +14,6 @@ from src.data.pooled_adapter import (
     convert_pooled_root,
     validate_pooled_root,
 )
-from src.vendor.tsunami_surrogate.data.dataset import BalancedSolverBatchSampler
 
 SOLVERS = ("hydrostatic", "muscl_hr", "boussinesq")
 

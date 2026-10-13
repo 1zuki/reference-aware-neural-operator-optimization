@@ -36,7 +36,7 @@ The title is deliberately phenomenon-first. The project does not claim that the 
 
 ## Why this benchmark
 
-The parent project, [`tsunami-surrogate`](../tsunami-surrogate), provides a useful scientific-ML setting:
+The parent project, [`tsunami-surrogate`](tsunami-surrogate/README.md), provides a useful scientific-ML setting:
 
 - identical scenarios evaluated by Hydrostatic, MUSCL-HR, and Boussinesq numerical references;
 - matched trajectories sampled at common requested times;
@@ -163,10 +163,20 @@ python scripts/train.py --config configs/experiment/independent_smoke.yaml --dev
 ```
 
 Runs refuse to overwrite a non-empty output directory. The parent benchmark
-integration is being built from explicitly vendored loader/utilities and
-configuration snapshots under this repository; it never imports the sibling
-checkout at runtime. No parent data, checkpoints, or credentials are copied
-into this repo.
+integration uses the ignored `tsunami-surrogate/` checkout for source imports
+through the `tsunami_surrogate` namespace. Parent data, checkpoints, and
+credentials remain external and are never committed here.
+
+Set up the pinned parent source checkout with:
+
+```bash
+./scripts/bootstrap_parent_checkout.sh
+```
+
+This clones commit `23864a006d0655192f9e878537502b7cb778c612`, rewrites the
+parent's internal imports to `tsunami_surrogate.*`, and optionally links
+external `data/` and `experiments/` directories. The nested checkout is ignored
+by this repository; its data and checkpoints are never staged or pushed.
 
 The local pooled adapter validates parent processed-v2 shard hashes, solver
 roster/counts, matched scenario IDs, input identity, and anonymous versus
@@ -188,7 +198,7 @@ pool.
 Validate the frozen parent contract before using a live parent data root:
 
 ```bash
-python scripts/validate_benchmark_contract.py --parent-root ../tsunami-surrogate
+python scripts/validate_benchmark_contract.py --parent-root tsunami-surrogate
 ```
 
 The contract records the observed parent commit, common-time lineage hashes,
@@ -200,7 +210,7 @@ evidence rather than a fresh final-test pool for this repository. Add
 Validate the separate final-test reservation without opening or generating it:
 
 ```bash
-python scripts/validate_fresh_test_reservation.py --parent-root ../tsunami-surrogate
+python scripts/validate_fresh_test_reservation.py --parent-root tsunami-surrogate
 ```
 
 The reservation is currently `reserved_not_generated`: the parent seed-911

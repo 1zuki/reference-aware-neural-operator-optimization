@@ -6,6 +6,7 @@ references-note*/
 /data/
 /experiments/
 /artifacts/
+/tsunami-surrogate/
 
 # The vendored parent loader is source, not generated data.
 !src/vendor/

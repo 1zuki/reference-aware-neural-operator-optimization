@@ -4,8 +4,8 @@ defaults:
 output_dir: experiments/gate_a/conditioned_equal_updates/seed_18
 
 data:
-  train_path: ../tsunami-surrogate/data/processed/pooled_reference_ablation/conditioned/train
-  val_path: ../tsunami-surrogate/data/processed/pooled_reference_ablation/conditioned/val
+  train_path: tsunami-surrogate/data/processed/pooled_reference_ablation/conditioned/train
+  val_path: tsunami-surrogate/data/processed/pooled_reference_ablation/conditioned/val
 
 model:
   name: solver_conditioned_fno2d

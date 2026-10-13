@@ -1,9 +1,9 @@
 # Vendored parent snapshots
 
-These files are static snapshots from the adjacent `tsunami-surrogate` repo at
+These files are static snapshots from the ignored `tsunami-surrogate` checkout at
 the source commit recorded in `vendor_provenance.json`. They are reference
-material only; runtime code imports only the local Python package under
-`src/vendor/`. Parent data, normalization artifacts, checkpoints, and outputs
+material only; runtime code imports the ignored parent checkout through the
+`tsunami_surrogate` namespace. Parent data, normalization artifacts, checkpoints, and outputs
 are intentionally not included.
 
 Preprocessing YAML files retain parent-relative data/config paths and require

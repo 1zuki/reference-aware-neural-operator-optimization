@@ -8,8 +8,7 @@ from pathlib import Path
 from typing import Any
 
 import yaml
-
-from src.vendor.tsunami_surrogate.utils.hashing import sha256_file
+from tsunami_surrogate.utils.hashing import sha256_file
 
 from .pooled_adapter import DEFAULT_SOLVERS, validate_pooled_root
 

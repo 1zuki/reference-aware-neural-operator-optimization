@@ -1,7 +1,7 @@
 {
-  "source_repository": "/home/izu/Projects/tsunami-surrogate",
+  "source_repository": "tsunami-surrogate",
   "source_commit": "0ad85318dae8f2508027472b63ba31f834170650",
-  "runtime_policy": "local copies only; no sibling-checkout imports",
+  "runtime_policy": "nested tsunami-surrogate source imports; local snapshots retained for provenance",
   "copied_files": {
     "src/vendor/tsunami_surrogate/data/dataset.py": {
       "source": "src/data/dataset.py",

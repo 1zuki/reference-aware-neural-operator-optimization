@@ -11,14 +11,14 @@ from typing import Any
 import numpy as np
 import torch
 from torch.utils.data import Dataset, Sampler
-
-from src.data.reference_dataset import save_reference_dataset
-from src.vendor.tsunami_surrogate.data.dataset import (
+from tsunami_surrogate.data.dataset import (
     PROCESSED_MANIFEST_SCHEMA_ID,
     ShardedTsunamiDataset,
     _canonical_solver_name,
 )
-from src.vendor.tsunami_surrogate.utils.hashing import sha256_file
+from tsunami_surrogate.utils.hashing import sha256_file
+
+from src.data.reference_dataset import save_reference_dataset
 
 DEFAULT_SOLVERS = ("hydrostatic", "muscl_hr", "boussinesq")
 ADAPTER_SCHEMA_ID = "reference-aware.pooled-shard-adapter.v1"

@@ -6,8 +6,8 @@ device: auto
 output_dir: experiments/gate_a/anonymous_equal_updates/seed_18
 
 data:
-  train_path: ../tsunami-surrogate/data/processed/pooled_reference_ablation/anonymous/train
-  val_path: ../tsunami-surrogate/data/processed/pooled_reference_ablation/anonymous/val
+  train_path: tsunami-surrogate/data/processed/pooled_reference_ablation/anonymous/train
+  val_path: tsunami-surrogate/data/processed/pooled_reference_ablation/anonymous/val
   batch_size: 21
   diagnostic_batch_size: 6
   num_workers: 0

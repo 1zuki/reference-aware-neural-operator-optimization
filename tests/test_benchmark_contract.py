@@ -12,7 +12,8 @@ from src.data.benchmark_contract import (
 
 ROOT = Path(__file__).resolve().parents[1]
 CONTRACT = ROOT / "configs/benchmark/pooled_reference_ablation_r6.yaml"
-PARENT = ROOT.parent / "tsunami-surrogate"
+PARENT = ROOT / "tsunami-surrogate"
+PARENT_DATA = PARENT / "data/processed/pooled_reference_ablation"
 
 
 def test_frozen_contract_has_required_protocol_and_lineage() -> None:
@@ -38,7 +39,8 @@ def test_invalid_contract_schema_is_rejected(tmp_path: Path) -> None:
 
 
 @pytest.mark.skipif(
-    not (PARENT / ".git").exists(), reason="live parent checkout is unavailable"
+    not (PARENT / ".git").exists() or not PARENT_DATA.exists(),
+    reason="live parent checkout/data is unavailable",
 )
 def test_live_parent_matches_frozen_contract() -> None:
     report = validate_benchmark_contract(CONTRACT, PARENT)
@@ -48,7 +50,8 @@ def test_live_parent_matches_frozen_contract() -> None:
 
 
 @pytest.mark.skipif(
-    not (PARENT / ".git").exists(), reason="live parent checkout is unavailable"
+    not (PARENT / ".git").exists() or not PARENT_DATA.exists(),
+    reason="live parent checkout/data is unavailable",
 )
 def test_parent_commit_tamper_is_rejected(tmp_path: Path) -> None:
     tampered = tmp_path / "tampered.yaml"
