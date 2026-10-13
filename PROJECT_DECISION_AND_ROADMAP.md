@@ -341,3 +341,13 @@ source of truth rather than an inferred summary of the working tree.
 - [ ] Complete any remaining diagnostic parity, then run the
   train/validation-only Gate A control protocol before any test access or
   method claim.
+
+### 2026-10-14
+
+- [x] Added the ignored `tsunami-surrogate/` checkout at the repository root,
+  pinned to parent commit `23864a006d0655192f9e878537502b7cb778c612`.
+- [x] Added reproducible bootstrap and namespace-preparation scripts; parent
+  modules import through `tsunami_surrogate.*`, while parent data and
+  experiments remain external symlinks and are never staged by this repo.
+- [x] Verified 23 tests, Ruff formatting/checks, and parent namespace imports
+  after the migration.
