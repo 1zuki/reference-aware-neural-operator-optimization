@@ -10,7 +10,7 @@ claim_boundary: >-
 
 source:
   repository_name: tsunami-surrogate
-  parent_commit: 23864a006d0655192f9e878537502b7cb778c612
+  parent_commit: fe862751f26d4eeb918e7922c75ddab3831a9b44
   candidate_seed: 1729
   num_scenarios: 2500
   generation_mode: parent_template_with_explicit_overrides

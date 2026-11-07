@@ -9,12 +9,13 @@ PARENT = ROOT / "tsunami-surrogate"
 
 
 @pytest.mark.skipif(
-    not (PARENT / ".git").exists(), reason="nested parent checkout is unavailable"
+    not (PARENT / "tsunami_surrogate").exists(),
+    reason="nested parent checkout is unavailable",
 )
-def test_parent_namespace_resolves_nested_source() -> None:
-    from tsunami_surrogate.data.dataset import PROCESSED_MANIFEST_SCHEMA_ID
-    from tsunami_surrogate.models import FNO2D
-    from tsunami_surrogate.utils.hashing import sha256_file
+def test_parent_source_bridge_resolves_nested_source() -> None:
+    from src.parent_surrogate.data.dataset import PROCESSED_MANIFEST_SCHEMA_ID
+    from src.parent_surrogate.models import FNO2D
+    from src.parent_surrogate.utils.hashing import sha256_file
 
     assert PROCESSED_MANIFEST_SCHEMA_ID == "tsunami-surrogate.processed-dataset.v2"
     assert FNO2D is not None

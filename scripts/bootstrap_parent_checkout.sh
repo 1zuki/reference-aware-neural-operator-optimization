@@ -4,13 +4,20 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 TARGET="$ROOT/tsunami-surrogate"
 REMOTE="https://github.com/1zuki/tsunami-surrogate.git"
-COMMIT="23864a006d0655192f9e878537502b7cb778c612"
+COMMIT="${PARENT_CHECKOUT_COMMIT:-fe862751f26d4eeb918e7922c75ddab3831a9b44}"
 
 if [[ ! -d "$TARGET/.git" ]]; then
   git clone "$REMOTE" "$TARGET"
 fi
 
-git -C "$TARGET" fetch --quiet origin
+if ! git -C "$TARGET" cat-file -e "$COMMIT^{commit}" 2>/dev/null; then
+  LOCAL_PARENT="$ROOT/../tsunami-surrogate"
+  if [[ -d "$LOCAL_PARENT/.git" ]]; then
+    git -C "$TARGET" fetch --quiet "$LOCAL_PARENT" main
+  else
+    git -C "$TARGET" fetch --quiet origin
+  fi
+fi
 CURRENT="$(git -C "$TARGET" rev-parse HEAD 2>/dev/null || true)"
 if [[ "$CURRENT" != "$COMMIT" ]]; then
   if [[ -n "$(git -C "$TARGET" status --short)" ]]; then
@@ -20,10 +27,8 @@ if [[ "$CURRENT" != "$COMMIT" ]]; then
   git -C "$TARGET" checkout --detach "$COMMIT"
 fi
 
-"$ROOT/scripts/prepare_parent_namespace.sh"
-
 if [[ ! -e "$TARGET/tsunami_surrogate" ]]; then
-  ln -s "$ROOT/tsunami_surrogate" "$TARGET/tsunami_surrogate"
+  ln -s "$TARGET/src" "$TARGET/tsunami_surrogate"
 fi
 
 for directory in data experiments; do
@@ -35,9 +40,11 @@ for directory in data experiments; do
 done
 
 for directory in data experiments; do
-  grep -qxF "$directory/" "$TARGET/.git/info/exclude" 2>/dev/null || \
-    printf '%s\n' "$directory/" >> "$TARGET/.git/info/exclude"
+  grep -qxF "$directory" "$TARGET/.git/info/exclude" 2>/dev/null || \
+    printf '%s\n' "$directory" >> "$TARGET/.git/info/exclude"
 done
+grep -qxF "tsunami_surrogate" "$TARGET/.git/info/exclude" 2>/dev/null || \
+  printf '%s\n' "tsunami_surrogate" >> "$TARGET/.git/info/exclude"
 
 git -C "$TARGET" config --local advice.detachedHead false
 printf 'Parent checkout ready at %s (%s)\n' "$TARGET" "$(git -C "$TARGET" rev-parse HEAD)"

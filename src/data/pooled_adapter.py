@@ -11,12 +11,12 @@ from typing import Any
 import numpy as np
 import torch
 from torch.utils.data import Dataset, Sampler
-from tsunami_surrogate.data.dataset import (
+from src.parent_surrogate.data.dataset import (
     PROCESSED_MANIFEST_SCHEMA_ID,
     ShardedTsunamiDataset,
     _canonical_solver_name,
 )
-from tsunami_surrogate.utils.hashing import sha256_file
+from src.parent_surrogate.utils.hashing import sha256_file
 
 from src.data.reference_dataset import save_reference_dataset
 

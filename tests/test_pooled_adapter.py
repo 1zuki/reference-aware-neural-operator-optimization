@@ -6,7 +6,7 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-from tsunami_surrogate.data.dataset import BalancedSolverBatchSampler
+from src.parent_surrogate.data.dataset import BalancedSolverBatchSampler
 
 from src.data.pooled_adapter import (
     PooledReferenceBatchSampler,
