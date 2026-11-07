@@ -1,6 +1,9 @@
 from __future__ import annotations
 
 import json
+from collections.abc import Mapping
+from copy import deepcopy
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
@@ -8,10 +11,15 @@ import torch
 
 from src.data import create_reference_loader, load_reference_dataset
 from src.evaluation.diagnostics import (
+    adamw_step_with_diagnostics,
     collect_gradient_diagnostics,
     directed_update_effects,
     disagreement_metrics,
+    memory_metrics,
+    optimizer_state_memory_bytes,
     parameter_count,
+    parameter_memory_bytes,
+    reset_peak_memory_stats,
 )
 from src.models import build_model
 from src.training.engine import evaluate, train_one_epoch
@@ -30,15 +38,136 @@ def _jsonable(value: Any) -> Any:
     return value
 
 
-def run_training(cfg: dict[str, Any], device: torch.device) -> Path:
+def _load_json_history(path: Path) -> list[dict[str, Any]]:
+    if not path.is_file():
+        return []
+    value = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(value, list) or any(not isinstance(row, dict) for row in value):
+        raise ValueError(f"Training history must be a list of mappings: {path}")
+    return value
+
+
+def _checkpoint_metric_value(row: Mapping[str, Any], metric: str) -> float:
+    metric_name = metric.removeprefix("val_")
+    value = row.get("val", {}).get(metric_name)
+    if value is None:
+        raise KeyError(f"Checkpoint metric {metric!r} is missing from training row")
+    return float(value)
+
+
+def _recover_history_from_diagnostics(
+    diagnostics_path: Path,
+    checkpoint: Mapping[str, Any],
+    best_checkpoint: Mapping[str, Any] | None,
+) -> list[dict[str, Any]]:
+    if not diagnostics_path.is_file():
+        return []
+    rows: list[dict[str, Any]] = []
+    last_metrics = checkpoint.get("metrics")
+    best_metrics = best_checkpoint.get("metrics") if best_checkpoint else None
+    last_epoch = int(checkpoint.get("epoch", -1))
+    best_epoch = int(best_checkpoint.get("epoch", -1)) if best_checkpoint else -1
+    for line in diagnostics_path.read_text(encoding="utf-8").splitlines():
+        if not line.strip():
+            continue
+        value = json.loads(line)
+        if value.get("kind") == "run_metadata" or "epoch" not in value:
+            continue
+        epoch = int(value["epoch"])
+        metrics = best_metrics if epoch == best_epoch else None
+        if epoch == last_epoch:
+            metrics = last_metrics
+        if not isinstance(metrics, Mapping):
+            metrics = {}
+        rows.append(
+            {
+                "epoch": epoch,
+                "train": value.get("train", {}),
+                "val": value.get("val", {}),
+                "resources": value.get("resources", {}),
+                "lr": float(metrics.get("lr", 0.0)),
+            }
+        )
+    rows.sort(key=lambda row: int(row["epoch"]))
+    return rows
+
+
+def _resume_config(cfg: dict[str, Any], saved: Any) -> None:
+    if not isinstance(saved, Mapping):
+        return
+    current = deepcopy(cfg)
+    previous = deepcopy(dict(saved))
+    for value in (current, previous):
+        value.pop("device", None)
+        value.pop("output_dir", None)
+        value.get("train", {}).pop("epochs", None)
+        value.get("data", {}).pop("num_workers", None)
+    if current != previous:
+        raise ValueError(
+            "Resume configuration differs from the checkpoint scientific contract"
+        )
+
+
+def _set_loader_epoch(loader: Any, epoch: int) -> None:
+    for sampler in (
+        getattr(loader, "batch_sampler", None),
+        getattr(loader, "sampler", None),
+    ):
+        if sampler is not None and hasattr(sampler, "set_epoch"):
+            sampler.set_epoch(int(epoch))
+
+
+def _write_history(path: Path, history: list[dict[str, Any]]) -> None:
+    path.write_text(json.dumps(_jsonable(history), indent=2) + "\n", encoding="utf-8")
+
+
+def _write_run_status(path: Path, status: str, **extra: Any) -> None:
+    payload = {
+        "status": status,
+        "updated_at": datetime.now(timezone.utc).isoformat(),
+        **extra,
+    }
+    path.write_text(json.dumps(_jsonable(payload), sort_keys=True) + "\n")
+
+
+def run_training(
+    cfg: dict[str, Any],
+    device: torch.device,
+    resume_path: str | Path | None = None,
+) -> Path:
     train_cfg = cfg.get("train", {})
     data_cfg = cfg.get("data", {})
     output_dir = Path(cfg.get("output_dir", "experiments/default"))
-    if output_dir.exists() and any(output_dir.iterdir()):
+    resume = resume_path is not None
+    if output_dir.exists() and any(output_dir.iterdir()) and not resume:
         raise FileExistsError(
             f"Refusing to overwrite non-empty run directory: {output_dir}"
         )
     output_dir.mkdir(parents=True, exist_ok=True)
+    status_path = output_dir / "run_status.json"
+    checkpoint_path = output_dir / "checkpoints/last.pt"
+    if resume:
+        requested_checkpoint = Path(resume_path)
+        if requested_checkpoint.resolve() != checkpoint_path.resolve():
+            raise ValueError(
+                f"Resume must use this run's checkpoints/last.pt: {checkpoint_path}"
+            )
+        if not checkpoint_path.is_file():
+            raise FileNotFoundError(checkpoint_path)
+        checkpoint = torch.load(
+            checkpoint_path, map_location=device, weights_only=False
+        )
+        if not isinstance(checkpoint, Mapping):
+            raise TypeError(f"Invalid training checkpoint: {checkpoint_path}")
+        _resume_config(cfg, checkpoint.get("config"))
+    else:
+        checkpoint = None
+    _write_run_status(
+        status_path,
+        "running",
+        resumed=resume,
+        resume_checkpoint=str(checkpoint_path) if resume else None,
+    )
     save_config(cfg, output_dir / "config.yaml")
 
     train_dataset = load_reference_dataset(data_cfg["train_path"])
@@ -84,45 +213,118 @@ def run_training(cfg: dict[str, Any], device: torch.device) -> Path:
             T_max=max(1, int(train_cfg.get("epochs", 5))),
             eta_min=float(train_cfg.get("min_lr", 1e-5)),
         )
+    if checkpoint is not None:
+        model.load_state_dict(checkpoint["model"])
+        optimizer.load_state_dict(checkpoint["optimizer"])
+        if scheduler is not None and checkpoint.get("scheduler") is not None:
+            scheduler.load_state_dict(checkpoint["scheduler"])
     loss_fn = build_loss(str(train_cfg.get("loss", "mse")), train_cfg)
-    history: list[dict[str, Any]] = []
     checkpoint_metric = str(train_cfg.get("checkpoint_metric", "val_rel_l2"))
     early_cfg = train_cfg.get("early_stopping", {})
     patience = int(early_cfg.get("patience", 10))
     min_delta = float(early_cfg.get("min_delta", 0.0))
-    best_value = float("inf")
-    stale_epochs = 0
+    history_path = output_dir / "history.json"
+    diagnostics_path = output_dir / "diagnostics.jsonl"
+    best_checkpoint_path = output_dir / "best.pt"
+    if checkpoint is None:
+        history: list[dict[str, Any]] = []
+        best_value = float("inf")
+        stale_epochs = 0
+        start_epoch = 1
+    else:
+        best_checkpoint = None
+        if best_checkpoint_path.is_file():
+            best_checkpoint = torch.load(
+                best_checkpoint_path, map_location="cpu", weights_only=False
+            )
+        history = checkpoint.get("history", [])
+        if not isinstance(history, list) or any(
+            not isinstance(row, dict) for row in history
+        ):
+            history = []
+        if not history:
+            history = _load_json_history(history_path)
+        if not history:
+            history = _recover_history_from_diagnostics(
+                diagnostics_path, checkpoint, best_checkpoint
+            )
+        if not history:
+            raise ValueError(
+                "Resume requires recoverable history alongside checkpoints/last.pt"
+            )
+        start_epoch = int(checkpoint.get("epoch", 0)) + 1
+        observed_epochs = [int(row.get("epoch", -1)) for row in history]
+        if observed_epochs != list(range(1, start_epoch)):
+            raise ValueError(
+                "Resume history must contain contiguous epochs through the last checkpoint"
+            )
+        state = checkpoint.get("training_state", {})
+        if isinstance(state, Mapping) and state.get("best_value") is not None:
+            best_value = float(state["best_value"])
+            stale_epochs = int(state.get("stale_epochs", 0))
+        else:
+            best_value = float("inf")
+            stale_epochs = 0
+            for row in history:
+                value = _checkpoint_metric_value(row, checkpoint_metric)
+                if value < best_value - min_delta:
+                    best_value = value
+                    stale_epochs = 0
+                else:
+                    stale_epochs += 1
+            if best_checkpoint is not None and isinstance(
+                best_checkpoint.get("metrics"), Mapping
+            ):
+                best_value = _checkpoint_metric_value(
+                    best_checkpoint["metrics"], checkpoint_metric
+                )
+        if "training_state" not in checkpoint and scheduler is not None:
+            scheduler.step()
+        if start_epoch > int(train_cfg.get("epochs", 5)):
+            raise ValueError(
+                "Refusing to resume a run that already reached its configured epoch horizon"
+            )
     checkpoint_dir = output_dir / "checkpoints"
     checkpoint_dir.mkdir(exist_ok=True)
-    diagnostics_path = output_dir / "diagnostics.jsonl"
-    with diagnostics_path.open("w", encoding="utf-8") as diagnostics:
-        diagnostics.write(
-            json.dumps(
-                _jsonable(
-                    {
-                        "kind": "run_metadata",
-                        "device": hardware_info(device),
-                        "reference_names": list(train_dataset.reference_names),
-                        "parameter_count": parameter_count(model),
-                        "train_samples": len(train_dataset),
-                        "val_samples": len(val_dataset),
-                        "diagnostic_probe_split": "train",
-                        "diagnostic_probe_scenarios": min(
-                            int(
-                                data_cfg.get(
-                                    "diagnostic_batch_size",
-                                    data_cfg.get("batch_size", 8),
-                                )
+    diagnostics_mode = "a" if resume else "w"
+    with diagnostics_path.open(diagnostics_mode, encoding="utf-8") as diagnostics:
+        if not resume or diagnostics_path.stat().st_size == 0:
+            diagnostics.write(
+                json.dumps(
+                    _jsonable(
+                        {
+                            "kind": "run_metadata",
+                            "device": hardware_info(device),
+                            "reference_names": list(train_dataset.reference_names),
+                            "parameter_count": parameter_count(model),
+                            "parameter_memory_bytes": parameter_memory_bytes(model),
+                            "optimizer_state_memory_bytes": optimizer_state_memory_bytes(
+                                optimizer
                             ),
-                            len(train_dataset),
-                        ),
-                    }
-                ),
-                sort_keys=True,
+                            "train_samples": len(train_dataset),
+                            "val_samples": len(val_dataset),
+                            "diagnostic_probe_split": "train",
+                            "optimizer_diagnostic_every": int(
+                                train_cfg.get("optimizer_diagnostic_every", 25)
+                            ),
+                            "diagnostic_probe_scenarios": min(
+                                int(
+                                    data_cfg.get(
+                                        "diagnostic_batch_size",
+                                        data_cfg.get("batch_size", 8),
+                                    )
+                                ),
+                                len(train_dataset),
+                            ),
+                        }
+                    ),
+                    sort_keys=True,
+                )
+                + "\n"
             )
-            + "\n"
-        )
-        for epoch in range(1, int(train_cfg.get("epochs", 5)) + 1):
+        for epoch in range(start_epoch, int(train_cfg.get("epochs", 5)) + 1):
+            _set_loader_epoch(train_loader, epoch - 1)
+            reset_peak_memory_stats(device)
             train_metrics = train_one_epoch(
                 model,
                 train_loader,
@@ -131,12 +333,23 @@ def run_training(cfg: dict[str, Any], device: torch.device) -> Path:
                 device,
                 grad_clip=train_cfg.get("grad_clip"),
                 max_batches=train_cfg.get("max_train_batches"),
+                optimizer_step=adamw_step_with_diagnostics,
+                optimizer_diagnostic_every=int(
+                    train_cfg.get("optimizer_diagnostic_every", 25)
+                ),
             )
             val_metrics = evaluate(model, val_loader, loss_fn, device)
+            resources = {
+                "optimizer_state_memory_bytes": optimizer_state_memory_bytes(optimizer),
+                "process_peak_rss_scope": "process_lifetime_high_watermark",
+                "cuda_peak_memory_scope": "since_epoch_start_including_validation",
+                **memory_metrics(device),
+            }
             row = {
                 "epoch": epoch,
                 "train": train_metrics,
                 "val": val_metrics,
+                "resources": resources,
                 "lr": float(optimizer.param_groups[0]["lr"]),
             }
             history.append(row)
@@ -150,6 +363,9 @@ def run_training(cfg: dict[str, Any], device: torch.device) -> Path:
             )
             diag = {
                 "epoch": epoch,
+                "train": train_metrics,
+                "val": val_metrics,
+                "resources": resources,
                 "disagreement": disagreement_metrics(y),
                 "gradient": (
                     collect_gradient_diagnostics(
@@ -174,6 +390,16 @@ def run_training(cfg: dict[str, Any], device: torch.device) -> Path:
             if isinstance(diag.get("gradient"), dict):
                 diag["gradient"].pop("gradients", None)
             diagnostics.write(json.dumps(_jsonable(diag), sort_keys=True) + "\n")
+            diagnostics.flush()
+            metric_value = _checkpoint_metric_value(row, checkpoint_metric)
+            improved = metric_value < best_value - min_delta
+            if improved:
+                best_value = metric_value
+                stale_epochs = 0
+            else:
+                stale_epochs += 1
+            if scheduler is not None:
+                scheduler.step()
             checkpoint = {
                 "epoch": epoch,
                 "model": model.state_dict(),
@@ -181,21 +407,27 @@ def run_training(cfg: dict[str, Any], device: torch.device) -> Path:
                 "scheduler": scheduler.state_dict() if scheduler else None,
                 "metrics": row,
                 "config": cfg,
+                "history": history,
+                "training_state": {
+                    "best_value": best_value,
+                    "stale_epochs": stale_epochs,
+                },
             }
-            torch.save(checkpoint, checkpoint_dir / "last.pt")
-            metric_value = float(val_metrics[checkpoint_metric.removeprefix("val_")])
-            if metric_value < best_value - min_delta:
-                best_value = metric_value
-                stale_epochs = 0
-                torch.save(checkpoint, output_dir / "best.pt")
-            else:
-                stale_epochs += 1
-            if scheduler is not None:
-                scheduler.step()
+            torch.save(checkpoint, checkpoint_path)
+            if improved:
+                torch.save(checkpoint, best_checkpoint_path)
+            _write_history(history_path, history)
             if stale_epochs >= patience:
                 break
 
-    (output_dir / "history.json").write_text(
-        json.dumps(_jsonable(history), indent=2) + "\n", encoding="utf-8"
+    _write_history(history_path, history)
+    _write_run_status(
+        status_path,
+        "completed",
+        epoch=int(history[-1]["epoch"]) if history else 0,
+        stopped_early=(
+            bool(history)
+            and int(history[-1]["epoch"]) < int(train_cfg.get("epochs", 5))
+        ),
     )
     return output_dir

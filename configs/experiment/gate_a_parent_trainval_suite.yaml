@@ -1,0 +1,32 @@
+schema_version: 1
+suite_id: gate_a_parent_trainval
+description: >-
+  Prepare the three-seed Gate A train/validation-only controls. This manifest
+  never authorizes test access or job submission; it expands the frozen parent
+  equal-update configurations for review before execution.
+seeds: [18, 36, 67]
+output_root: experiments/gate_a
+expected:
+  data:
+    batch_size: 21
+    diagnostic_batch_size: 6
+  train:
+    epochs: 256
+    max_train_batches: 157
+controls:
+  - name: anonymous
+    config: configs/experiment/gate_a_parent_anonymous_trainval.yaml
+    model_name: fno2d
+    output_subdir: anonymous_equal_updates
+  - name: conditioned
+    config: configs/experiment/gate_a_parent_conditioned_trainval.yaml
+    model_name: solver_conditioned_fno2d
+    output_subdir: conditioned_equal_updates
+  - name: shared_trunk_heads
+    config: configs/experiment/gate_a_parent_shared_trunk_trainval.yaml
+    model_name: shared_trunk_heads
+    output_subdir: shared_trunk_heads
+  - name: independent
+    config: configs/experiment/gate_a_parent_independent_trainval.yaml
+    model_name: independent
+    output_subdir: independent

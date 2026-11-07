@@ -34,6 +34,7 @@ train:
   horizon_max_weight: 2.0
   horizon_power: 1.7
   checkpoint_metric: val_rel_l2
+  optimizer_diagnostic_every: 25
   early_stopping:
     patience: 20
     mode: min
