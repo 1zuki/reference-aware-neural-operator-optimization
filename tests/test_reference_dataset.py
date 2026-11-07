@@ -26,3 +26,19 @@ def test_dataset_rejects_duplicate_reference_names(tmp_path: Path):
     targets = np.zeros((2, 2, 1, 4, 4), dtype=np.float32)
     with pytest.raises(ValueError, match="reference_names"):
         save_reference_dataset(tmp_path / "bad.npz", inputs, targets, ["same", "same"])
+
+
+def test_dataset_accepts_only_the_canonical_array_contract(tmp_path: Path):
+    legacy = tmp_path / "legacy.npz"
+    np.savez(legacy, x=np.zeros((1, 1, 4, 4)), y=np.zeros((1, 2, 4, 4)))
+    with pytest.raises(KeyError, match="inputs and targets"):
+        MatchedReferenceDataset(legacy)
+
+    wrong_rank = tmp_path / "wrong-rank.npz"
+    np.savez(
+        wrong_rank,
+        inputs=np.zeros((1, 1, 4, 4)),
+        targets=np.zeros((1, 2, 4, 4)),
+    )
+    with pytest.raises(ValueError, match="Expected inputs"):
+        MatchedReferenceDataset(wrong_rank)

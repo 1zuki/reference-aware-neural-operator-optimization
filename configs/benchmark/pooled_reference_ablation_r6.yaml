@@ -181,7 +181,6 @@ protocol:
     pooled_batch_size: 63
     pooled_per_solver_batch_size: 21
     matched_conversion: scenario_id_pairing_with_physical_input_identity
-    gradient_protocol: separate_reference_losses_on_genuinely_shared_parameters
   update_budgets:
     equal_updates: {epochs: 256, batch_size: 63, batches_per_epoch: 157, max_train_batches: 157}
     same_epoch: {epochs: 256, batch_size: 63, batches_per_epoch: 476, max_train_batches: 476}

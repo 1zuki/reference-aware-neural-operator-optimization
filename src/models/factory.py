@@ -28,16 +28,16 @@ def build_model(
         "use_grid": bool(model_cfg.get("use_grid", True)),
     }
     name = str(model_cfg.get("name", "conditioned_fno2d")).lower()
-    if name in {"fno2d", "fno"}:
+    if name == "fno2d":
         return FNO2D(input_channels, output_channels, **common)
-    if name in {"solver_conditioned_fno2d", "parent_conditioned_fno2d"}:
+    if name == "solver_conditioned_fno2d":
         return SolverConditionedFNO2D(
             input_channels,
             output_channels,
             num_references=num_references,
             **common,
         )
-    if name in {"conditioned_fno2d", "conditioned_fno"}:
+    if name == "conditioned_fno2d":
         return ConditionedFNO2D(
             input_channels,
             output_channels,
@@ -45,11 +45,11 @@ def build_model(
             reference_embedding_dim=int(model_cfg.get("reference_embedding_dim", 8)),
             **common,
         )
-    if name in {"shared_trunk_heads", "shared_trunk_reference_heads"}:
+    if name == "shared_trunk_heads":
         return SharedTrunkReferenceHeads(
             input_channels, output_channels, num_references, **common
         )
-    if name in {"independent", "independent_references"}:
+    if name == "independent":
         return IndependentReferenceModels(
             input_channels, output_channels, num_references, **common
         )

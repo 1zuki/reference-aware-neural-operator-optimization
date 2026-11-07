@@ -45,7 +45,6 @@ def test_training_writes_parent_style_checkpoints_and_scheduler(tmp_path: Path):
             "loss": "mse",
             "grad_clip": 1.0,
             "checkpoint_metric": "val_rel_l2",
-            "optimizer_diagnostic_every": 1,
             "early_stopping": {"patience": 2, "min_delta": 0.0},
         },
     }
@@ -54,10 +53,6 @@ def test_training_writes_parent_style_checkpoints_and_scheduler(tmp_path: Path):
     assert (output / "checkpoints/last.pt").is_file()
     assert len((output / "history.json").read_text(encoding="utf-8")) > 0
     history = json.loads((output / "history.json").read_text(encoding="utf-8"))
-    assert history[0]["train"]["update_diagnostics"]["count"] == 3
-    assert history[0]["train"]["optimizer_diagnostic_count"] == 3.0
-    assert history[0]["train"]["optimizer_diagnostic_wall_time_s"] >= 0.0
-    assert history[0]["train"]["update_diagnostics"]["parameter_tensors"] > 0
     assert history[0]["resources"]["optimizer_state_memory_bytes"] > 0
     diagnostic_rows = [
         json.loads(line)
@@ -65,7 +60,9 @@ def test_training_writes_parent_style_checkpoints_and_scheduler(tmp_path: Path):
         .read_text(encoding="utf-8")
         .splitlines()
     ]
-    assert diagnostic_rows[1]["train"]["update_diagnostics"]["count"] == 3
+    assert "gradient" not in diagnostic_rows[1]
+    assert "directed_update_effects" not in diagnostic_rows[1]
+    assert "disagreement" in diagnostic_rows[1]
     assert diagnostic_rows[1]["resources"]["process_peak_rss_bytes"] > 0
 
 
@@ -107,7 +104,6 @@ def test_training_resumes_from_last_checkpoint_without_overwriting_history(
             "loss": "mse",
             "grad_clip": 1.0,
             "checkpoint_metric": "val_rel_l2",
-            "optimizer_diagnostic_every": 1,
             "early_stopping": {"patience": 5, "min_delta": 0.0},
         },
     }

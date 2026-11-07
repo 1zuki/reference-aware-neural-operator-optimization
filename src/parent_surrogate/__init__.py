@@ -1,7 +1,7 @@
 """Import bridge for the separately cloned parent tsunami-surrogate source."""
 
-from pathlib import Path
 import sys
+from pathlib import Path
 
 _CHECKOUT_ROOT = Path(__file__).resolve().parents[2] / "tsunami-surrogate"
 _PARENT_SRC = _CHECKOUT_ROOT / "src"

@@ -133,9 +133,6 @@ def summarize_run(run: GateARun, *, root: Path = ROOT) -> dict[str, Any]:
     result["wall_time_s"] = {
         "train": _sum_history(history, "train", "wall_time_s"),
         "validation": _sum_history(history, "val", "wall_time_s"),
-        "optimizer_diagnostics": _sum_history(
-            history, "train", "optimizer_diagnostic_wall_time_s"
-        ),
     }
     result["resource_peaks"] = {
         key: _max_history(history, "resources", key)
@@ -145,10 +142,6 @@ def summarize_run(run: GateARun, *, root: Path = ROOT) -> dict[str, Any]:
             "cuda_peak_memory_reserved_bytes",
         )
     }
-    result["optimizer_diagnostic_count"] = sum(
-        int(row.get("train", {}).get("optimizer_diagnostic_count", 0))
-        for row in history
-    )
     if diagnostics_path.is_file():
         result["diagnostic_rows"] = len(
             diagnostics_path.read_text(encoding="utf-8").splitlines()
@@ -213,10 +206,6 @@ def _aggregate(results: list[dict[str, Any]]) -> list[dict[str, Any]]:
             ),
             "completed_validation_wall_time_s": sum(
                 result.get("wall_time_s", {}).get("validation", 0.0)
-                for result in completed
-            ),
-            "completed_optimizer_diagnostic_wall_time_s": sum(
-                result.get("wall_time_s", {}).get("optimizer_diagnostics", 0.0)
                 for result in completed
             ),
             "observed_peak_process_rss_bytes": max(
@@ -286,7 +275,6 @@ def summarize_suite(
         "best_checkpoint_value",
         "wall_time_train_s",
         "wall_time_validation_s",
-        "optimizer_diagnostic_count",
         "artifact_valid",
         "artifact_issue_count",
         "process_peak_rss_bytes",

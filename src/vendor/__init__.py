@@ -1,1 +1,1 @@
-"""Vendored, runtime-local compatibility code."""
+"""Vendored parent-project source snapshots used for provenance."""

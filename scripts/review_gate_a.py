@@ -87,7 +87,6 @@ def _resource_comparison(summary: dict[str, Any], comparator: str) -> dict[str, 
     fields = (
         "completed_train_wall_time_s",
         "completed_validation_wall_time_s",
-        "completed_optimizer_diagnostic_wall_time_s",
         "observed_peak_process_rss_bytes",
     )
     return {

@@ -11,9 +11,6 @@ import torch
 
 from src.data import create_reference_loader, load_reference_dataset
 from src.evaluation.diagnostics import (
-    adamw_step_with_diagnostics,
-    collect_gradient_diagnostics,
-    directed_update_effects,
     disagreement_metrics,
     memory_metrics,
     optimizer_state_memory_bytes,
@@ -304,9 +301,6 @@ def run_training(
                             "train_samples": len(train_dataset),
                             "val_samples": len(val_dataset),
                             "diagnostic_probe_split": "train",
-                            "optimizer_diagnostic_every": int(
-                                train_cfg.get("optimizer_diagnostic_every", 25)
-                            ),
                             "diagnostic_probe_scenarios": min(
                                 int(
                                     data_cfg.get(
@@ -333,10 +327,6 @@ def run_training(
                 device,
                 grad_clip=train_cfg.get("grad_clip"),
                 max_batches=train_cfg.get("max_train_batches"),
-                optimizer_step=adamw_step_with_diagnostics,
-                optimizer_diagnostic_every=int(
-                    train_cfg.get("optimizer_diagnostic_every", 25)
-                ),
             )
             val_metrics = evaluate(model, val_loader, loss_fn, device)
             resources = {
@@ -354,41 +344,14 @@ def run_training(
             }
             history.append(row)
             batch = next(iter(probe_loader))
-            x = batch["x"].to(device)
             y = batch["y"].to(device)
-            shared_names = (
-                model.shared_parameter_names()
-                if hasattr(model, "shared_parameter_names")
-                else ()
-            )
             diag = {
                 "epoch": epoch,
                 "train": train_metrics,
                 "val": val_metrics,
                 "resources": resources,
                 "disagreement": disagreement_metrics(y),
-                "gradient": (
-                    collect_gradient_diagnostics(
-                        model,
-                        x,
-                        y,
-                        loss_fn,
-                        train_dataset.num_references,
-                        shared_parameter_names=shared_names,
-                    )
-                    if shared_names
-                    else {"status": "not_applicable_no_shared_parameters"}
-                ),
-                "directed_update_effects": directed_update_effects(
-                    model,
-                    x,
-                    y,
-                    loss_fn,
-                    step_size=float(train_cfg.get("diagnostic_step_size", 1e-3)),
-                ),
             }
-            if isinstance(diag.get("gradient"), dict):
-                diag["gradient"].pop("gradients", None)
             diagnostics.write(json.dumps(_jsonable(diag), sort_keys=True) + "\n")
             diagnostics.flush()
             metric_value = _checkpoint_metric_value(row, checkpoint_metric)

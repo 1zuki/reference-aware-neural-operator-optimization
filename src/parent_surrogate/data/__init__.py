@@ -1,7 +1,7 @@
 """Data modules from the separately cloned parent tsunami-surrogate source."""
 
-from pathlib import Path
 import sys
+from pathlib import Path
 
 _PARENT_DATA = Path(__file__).resolve().parents[3] / "tsunami-surrogate" / "src" / "data"
 __path__ = [str(_PARENT_DATA)]

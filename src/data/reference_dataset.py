@@ -55,17 +55,11 @@ class ReferenceDatasetArrays:
 def load_reference_arrays(path: str | Path) -> ReferenceDatasetArrays:
     resolved = _resolve_npz(path)
     with np.load(resolved, allow_pickle=True) as payload:
-        input_key = "inputs" if "inputs" in payload else "x" if "x" in payload else None
-        target_key = (
-            "targets" if "targets" in payload else "y" if "y" in payload else None
-        )
-        if input_key is None or target_key is None:
-            raise KeyError(f"{resolved} must contain inputs/x and targets/y arrays")
+        if "inputs" not in payload or "targets" not in payload:
+            raise KeyError(f"{resolved} must contain inputs and targets arrays")
 
-        inputs = _as_float32(payload[input_key], input_key)
-        targets = _as_float32(payload[target_key], target_key)
-        if targets.ndim == 4:
-            targets = targets[:, :, None, :, :]
+        inputs = _as_float32(payload["inputs"], "inputs")
+        targets = _as_float32(payload["targets"], "targets")
         if inputs.ndim != 4 or targets.ndim != 5:
             raise ValueError(
                 "Expected inputs [N,C,H,W] and targets [N,R,O,H,W], "
