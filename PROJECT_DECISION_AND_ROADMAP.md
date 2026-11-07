@@ -230,5 +230,5 @@ source of truth rather than an inferred summary of the working tree.
 - [x] Refreshed the focused reference pack with four directly related sources: Morephy-Net, non-trivial-fidelity neural-operator benchmarking, Operator Boosting, and MLMC neural-operator training. PDFs, hashes, notes, and status labels are recorded under `references-note/`.
 - [x] Rewrote the README, canonical roadmap, and detailed training plan around DCRP, fixed-budget allocation, shuffled disagreement, and mean/worst-reference evaluation.
 - [x] Implemented the pure R0 signal-analysis module and strict train/validation bundle contract without changing training.
-- [ ] Implement the R1 low-compute pilot only after the R0 result and baseline list are frozen.
+- [x] Completed full R0 on 10,000 train and 1,000 validation scenarios; disagreement did not add supported predictive value, so the DCRP method branch is stopped and R1 is not run.
 - [ ] Keep the reserved fresh-test pool closed until R4.

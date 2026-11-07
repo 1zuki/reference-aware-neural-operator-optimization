@@ -10,6 +10,7 @@ from .r0_signal import (
     R0_SIGNAL_SCHEMA_ID,
     SignalBundle,
     analyze_r0,
+    analyze_signal_arrays,
     compute_signal_arrays,
     load_signal_bundle,
 )
@@ -18,6 +19,7 @@ __all__ = [
     "R0_SIGNAL_SCHEMA_ID",
     "SignalBundle",
     "analyze_r0",
+    "analyze_signal_arrays",
     "compute_signal_arrays",
     "disagreement_metrics",
     "load_signal_bundle",

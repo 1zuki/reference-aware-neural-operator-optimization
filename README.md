@@ -74,7 +74,11 @@ These are continuation options, not promises of multiple papers.
 
 ## Current status
 
-The research direction is locked at the planning level. Gate A is complete on train/validation data only. The repository has a fixed AdamW baseline, a strict R0 signal-analysis scaffold, a verified 28-source reference pack, and a DCRP plan; no R1 training pilot has started, and the reserved final-test pool remains closed.
+The full R0 signal gate is complete on all 10,000 train and 1,000 validation
+scenarios and fails: disagreement does not add supported predictive value beyond
+the controls. The conditioned AdamW model remains the baseline study, the R1
+DCRP pilot is stopped, and the reserved final-test pool remains closed. See
+[`R0_SIGNAL_REVIEW.md`](R0_SIGNAL_REVIEW.md) for the measured result.
 
 The detailed plan is in [`PLAN.md`](PLAN.md). The canonical execution record is in [`PROJECT_DECISION_AND_ROADMAP.md`](PROJECT_DECISION_AND_ROADMAP.md).
 

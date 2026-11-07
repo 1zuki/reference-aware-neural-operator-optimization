@@ -377,8 +377,6 @@ def analyze_r0(
         raise ValueError("R0 requires train and val bundles")
     if train_bundle.reference_names != validation_bundle.reference_names:
         raise ValueError("train and validation reference rosters differ")
-    if bins < 2 or bootstrap_samples < 20:
-        raise ValueError("bins must be >= 2 and bootstrap_samples must be >= 20")
     train_arrays = compute_signal_arrays(
         train_bundle.inputs, train_bundle.targets, train_bundle.predictions
     )
@@ -387,13 +385,49 @@ def analyze_r0(
         validation_bundle.targets,
         validation_bundle.predictions,
     )
+    return analyze_signal_arrays(
+        train_arrays,
+        validation_arrays,
+        reference_names=train_bundle.reference_names,
+        train_scenarios=len(train_bundle.scenario_ids),
+        validation_scenarios=len(validation_bundle.scenario_ids),
+        disagreement=disagreement,
+        bins=bins,
+        bootstrap_samples=bootstrap_samples,
+        seed=seed,
+    )
+
+
+def analyze_signal_arrays(
+    train_arrays: SignalArrays,
+    validation_arrays: SignalArrays,
+    *,
+    reference_names: tuple[str, ...],
+    train_scenarios: int,
+    validation_scenarios: int,
+    disagreement: str = "relative_disagreement",
+    bins: int = 5,
+    bootstrap_samples: int = 500,
+    seed: int = 1729,
+) -> dict[str, Any]:
+    """Run R0 from compact per-scenario summaries produced by a stream."""
+
+    if bins < 2 or bootstrap_samples < 20:
+        raise ValueError("bins must be >= 2 and bootstrap_samples must be >= 20")
+    if not reference_names or train_scenarios <= 0 or validation_scenarios <= 0:
+        raise ValueError("R0 requires non-empty train/validation scenario sets")
+    references = len(reference_names)
+    if train_arrays.baseline_rmse.shape[1] != references:
+        raise ValueError("train baseline reference count does not match reference_names")
+    if validation_arrays.baseline_rmse.shape[1] != references:
+        raise ValueError("validation baseline reference count does not match reference_names")
     if disagreement not in {"absolute_disagreement", "relative_disagreement"}:
         raise ValueError("disagreement must be absolute_disagreement or relative_disagreement")
     true_result = _evaluate_signal(
         train_arrays,
         validation_arrays,
         signal_name=disagreement,
-        references=len(train_bundle.reference_names),
+        references=references,
         bins=bins,
         bootstrap_samples=bootstrap_samples,
         seed=seed,
@@ -403,7 +437,7 @@ def analyze_r0(
         train_arrays,
         validation_arrays,
         signal_name=disagreement,
-        references=len(train_bundle.reference_names),
+        references=references,
         bins=bins,
         bootstrap_samples=bootstrap_samples,
         seed=seed + 10,
@@ -417,8 +451,8 @@ def analyze_r0(
     return {
         "schema_version": R0_SIGNAL_SCHEMA_ID,
         "split_contract": {"train": "train", "validation": "val", "test_access": "forbidden"},
-        "references": list(train_bundle.reference_names),
-        "scenarios": {"train": len(train_bundle.scenario_ids), "validation": len(validation_bundle.scenario_ids)},
+        "references": list(reference_names),
+        "scenarios": {"train": train_scenarios, "validation": validation_scenarios},
         "disagreement": disagreement,
         "true": true_result,
         "shuffled": shuffled_result,

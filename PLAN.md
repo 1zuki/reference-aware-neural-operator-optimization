@@ -2,7 +2,7 @@
 
 ## Status and purpose
 
-This is the locked post-Gate-A plan for the DS106 optimization-and-applications project and a possible research-paper continuation.
+This is the locked post-Gate-A plan for the DS106 optimization-and-applications project and a possible research-paper continuation. The full R0 gate is now complete and failed; the active deliverable is the conditioned AdamW baseline plus a defensible null result.
 
 The active direction is **combined disagreement-conditioned robust/Pareto allocation**. The training optimizer remains ordinary AdamW. The candidate contribution is a bounded allocation policy that decides how much attention goes to matched scenarios, horizons, and numerical-reference objectives when their targets disagree.
 
@@ -167,6 +167,13 @@ test metadata are rejected.
 
 **Pass:** disagreement adds out-of-sample predictive value or a stable stratified risk pattern beyond difficulty. **Fail:** continue with the conditioned baseline and report that disagreement is not actionable.
 
+**Observed full-run result (2026-11-08):** on all 10,000 train and 1,000
+validation scenarios, the augmented-minus-control validation RMSE difference
+was `+3.60e-7` with a grouped scenario bootstrap 95% interval of
+`[-3.75e-4, +4.18e-4]`. The risk-stratification slope was `-0.1415` and was
+non-monotonic. The shuffled control was also near zero. R0 therefore fails;
+the DCRP allocation branch is stopped and R1 is not run.
+
 ### Gate R1 — short pilot
 
 Run equal allocation, disagreement-only allocation, difficulty-only allocation, and one bounded robust weighting condition on a reduced train/validation budget. Keep architecture, seed, AdamW settings, checkpoint rule, and update budget fixed.
@@ -231,7 +238,7 @@ Stop the method branch if disagreement adds no information, shuffled disagreemen
 1. Preserve the parent benchmark contract and Gate-A artifacts.
 2. Run R0 with no training changes.
 3. Freeze the R1 pilot configs and baseline list.
-4. Run the short train/validation pilot.
+4. Run the short train/validation pilot only if R0 passes.
 5. Run component and shuffled-control ablations.
 6. Freeze the DCRP protocol and three-seed comparison.
 7. Generate and independently verify the reserved fresh-test pool.
