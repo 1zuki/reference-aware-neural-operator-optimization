@@ -41,7 +41,7 @@ The parent manuscript studies how numerical-reference choice changes surrogate e
 ## What we will do
 
 1. Freeze the parent benchmark contract: data lineage, splits, normalization, architecture, horizon loss, checkpoint rules, and baseline optimizer.
-2. Measure matched target disagreement, per-reference gradients, actual optimizer updates, and held-out performance under ordinary AdamW.
+2. Measure matched target disagreement and held-out baseline error under ordinary AdamW.
 3. Retain the shared-trunk/reference-head and independent models as Gate-A context controls, with compute and capacity accounting.
 4. Run a train/validation-only signal check for matched disagreement versus ordinary scenario difficulty.
 5. Use a stratified shuffled-disagreement control that preserves solver-pair and horizon distributions while destroying scenario correspondence.
@@ -74,9 +74,19 @@ These are continuation options, not promises of multiple papers.
 
 ## Current status
 
-The research direction is locked at the planning level. Gate A is complete on train/validation data only. The repository has a runnable diagnostic scaffold, a verified 28-source reference pack, and a DCRP plan; R0 signal analysis and R1 training pilots have not started, and the reserved final-test pool remains closed.
+The research direction is locked at the planning level. Gate A is complete on train/validation data only. The repository has a fixed AdamW baseline, a strict R0 signal-analysis scaffold, a verified 28-source reference pack, and a DCRP plan; no R1 training pilot has started, and the reserved final-test pool remains closed.
 
 The detailed plan is in [`PLAN.md`](PLAN.md). The canonical execution record is in [`PROJECT_DECISION_AND_ROADMAP.md`](PROJECT_DECISION_AND_ROADMAP.md).
+
+Run the R0 gate after producing fixed-baseline predictions for both allowed
+splits:
+
+```bash
+python scripts/run_r0_signal.py \
+  --train-bundle /path/to/train-r0.npz \
+  --val-bundle /path/to/val-r0.npz \
+  --output /path/to/r0-report.json
+```
 
 ## Implementation scaffold
 
@@ -85,7 +95,7 @@ The code follows the parent project layout:
 - `src/data`: matched-reference `.npz` loading, validation, and a synthetic smoke dataset;
 - `src/models`: a solver-conditioned FNO, shared-trunk/reference-head control, and independent reference control;
 - `src/training`: equal-reference AdamW training and validation metrics;
-- `src/evaluation`: target disagreement, shared-parameter gradient geometry, and directed finite-step update effects;
+- `src/evaluation`: target disagreement and the train/validation-only R0 signal gate;
 - `configs/` and `scripts/`: YAML-driven entrypoints matching the sibling project style.
 
 The portable dataset contract is:
@@ -97,4 +107,4 @@ reference_names [R]
 scenario_id     [N]
 ```
 
-`targets[:, r]` remains matched to the same scenario across references. The diagnostic logger records absolute and normalized disagreement, per-reference losses, shared-parameter gradient norms/cosines, directed finite-step loss changes, periodic AdamW candidate/applied-update parity, optimizer-state and peak-memory accounting, wall time, pass counts, parameter count, hardware, configuration, and checkpoint metadata.
+`targets[:, r]` remains matched to the same scenario across references. The baseline logger records disagreement, validation metrics, optimizer-state and peak-memory accounting, wall time, parameter count, hardware, configuration, and checkpoint metadata. R0 consumes strict train/validation bundles with `inputs`, `targets`, fixed-baseline `predictions`, `reference_names`, `scenario_id`, and metadata declaring `split: train` or `split: val`.

@@ -182,7 +182,7 @@ source of truth rather than an inferred summary of the working tree.
 - [x] Added a train/validation-only lazy pooled adapter with scenario pairing, physical-input identity checks, external-shard indexing, shard-local batching, and test-split rejection. No parent data was copied or materialized.
 - [x] Added parent-compatible anonymous and solver-ID-conditioned FNO variants, the frozen 48/14/6 architecture configuration, horizon-weighted MSE, and streaming validation metrics; no real-data pilot was run.
 - [x] Added cosine scheduler, validation-metric `best.pt`, resumable `checkpoints/last.pt`, patience/min-delta early stopping, and config capture; the lifecycle is covered by a synthetic regression and no real-data pilot was run.
-- [x] Made separate-reference gradient norms, shared-parameter cosine geometry, directed finite-step effects, and matched disagreement explicit in the probe diagnostics; no real-data pilot was run.
+- [x] Completed the train/validation-only Gate A evidence review; the old gradient-conflict probe path is retained only in historical artifacts, not in the active trainer.
 - [x] Ran a one-epoch, one-batch train/validation-only integration smoke for anonymous, solver-conditioned, shared-trunk/head, and independent controls against the external parent shards. Checkpoints, validation metrics, and diagnostics were written under `/tmp`; this is an integration check, not Gate A evidence, and the parent test pool was not opened.
 - [x] Completed the remaining ordinary-AdamW diagnostic parity; the measured candidate/applied update and resource fields are recorded without changing the training budget between periodic probes.
 - [ ] Run the train/validation-only Gate A control protocol before any test access or method claim.
@@ -229,6 +229,6 @@ source of truth rather than an inferred summary of the working tree.
 - [x] Locked the second novelty-ranked direction as disagreement-conditioned robust/Pareto allocation rather than generic gradient surgery.
 - [x] Refreshed the focused reference pack with four directly related sources: Morephy-Net, non-trivial-fidelity neural-operator benchmarking, Operator Boosting, and MLMC neural-operator training. PDFs, hashes, notes, and status labels are recorded under `references-note/`.
 - [x] Rewrote the README, canonical roadmap, and detailed training plan around DCRP, fixed-budget allocation, shuffled disagreement, and mean/worst-reference evaluation.
-- [ ] Implement R0 signal analysis without training changes.
+- [x] Implemented the pure R0 signal-analysis module and strict train/validation bundle contract without changing training.
 - [ ] Implement the R1 low-compute pilot only after the R0 result and baseline list are frozen.
 - [ ] Keep the reserved fresh-test pool closed until R4.

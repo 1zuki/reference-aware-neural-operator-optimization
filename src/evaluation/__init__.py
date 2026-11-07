@@ -1,7 +1,4 @@
 from .diagnostics import (
-    adamw_step_with_diagnostics,
-    collect_gradient_diagnostics,
-    directed_update_effects,
     disagreement_metrics,
     memory_metrics,
     optimizer_state_memory_bytes,
@@ -9,12 +6,21 @@ from .diagnostics import (
     parameter_memory_bytes,
     reset_peak_memory_stats,
 )
+from .r0_signal import (
+    R0_SIGNAL_SCHEMA_ID,
+    SignalBundle,
+    analyze_r0,
+    compute_signal_arrays,
+    load_signal_bundle,
+)
 
 __all__ = [
-    "adamw_step_with_diagnostics",
-    "collect_gradient_diagnostics",
-    "directed_update_effects",
+    "R0_SIGNAL_SCHEMA_ID",
+    "SignalBundle",
+    "analyze_r0",
+    "compute_signal_arrays",
     "disagreement_metrics",
+    "load_signal_bundle",
     "memory_metrics",
     "optimizer_state_memory_bytes",
     "parameter_count",

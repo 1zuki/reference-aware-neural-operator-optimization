@@ -156,6 +156,15 @@ The combined policy earns a positive result only if it adds information beyond i
 
 Using only train/validation data, test whether disagreement predicts baseline per-scenario or per-horizon error after controlling for target energy, source amplitude, spatial variance, horizon, and single-reference difficulty. Use grouped or paired uncertainty; scenario rows are repeated measurements, not independent solver pairs.
 
+The active implementation is `src/evaluation/r0_signal.py` and
+`scripts/run_r0_signal.py`. It accepts one strict bundle per split with
+`inputs [N,C,H,W]`, `targets [N,R,T,H,W]`, fixed-baseline `predictions` with the
+same shape, unique `reference_names`, unique `scenario_id`, and metadata that
+declares exactly `split: train` or `split: val`. It fits the controls on train,
+evaluates on validation, reports grouped scenario bootstrap intervals, and
+compares true disagreement with a per-horizon stratified shuffle. Test paths and
+test metadata are rejected.
+
 **Pass:** disagreement adds out-of-sample predictive value or a stable stratified risk pattern beyond difficulty. **Fail:** continue with the conditioned baseline and report that disagreement is not actionable.
 
 ### Gate R1 — short pilot
