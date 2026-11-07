@@ -7,6 +7,12 @@ references-note*/
 /experiments/
 /artifacts/
 /tsunami-surrogate/
+/configs/generated/
+graphify-*
+presentation/*
+
+note.md
+CHECKS.md
 
 # The vendored parent loader is source, not generated data.
 !src/vendor/
