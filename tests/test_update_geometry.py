@@ -164,6 +164,20 @@ def test_worst_reference_proposal_blend_keeps_baseline_without_improvement():
     assert stats["reference_proposal_blend_gate"] == 0.0
 
 
+def test_worst_reference_proposal_blend_can_score_absolute_loss_change():
+    policy = WorstReferenceProposalBlend(
+        blend_fraction=0.5, normalize_reference_change=False
+    )
+    baseline = [torch.tensor([-0.1])]
+    reference_deltas = [[torch.tensor([-0.2])], [torch.tensor([-0.3])]]
+    gradients = [[torch.tensor([2.0])], [torch.tensor([1.0])]]
+
+    selected, stats = policy.apply(baseline, reference_deltas, gradients)
+
+    assert torch.allclose(selected[0], torch.tensor([-0.2]))
+    assert stats["reference_proposal_blend_gate"] == 1.0
+
+
 def test_update_alignment_pilot_merges_incremental_seed_results():
     previous = [{"condition": "proposal_blend", "seed": 18, "value": "old"}]
     current = [{"condition": "proposal_blend", "seed": 36, "value": "new"}]

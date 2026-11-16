@@ -1,0 +1,9 @@
+defaults:
+  - reference_proposal_blend_parent_screen.yaml
+
+schema_version: reference-proposal-blend-absolute.parent-screen.v1
+output_root: experiments/reference_proposal_blend_absolute_parent_screen
+
+train:
+  reference_update_alignment:
+    normalize_reference_change: false

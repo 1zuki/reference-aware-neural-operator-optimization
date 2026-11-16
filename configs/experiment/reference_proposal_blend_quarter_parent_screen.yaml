@@ -1,0 +1,9 @@
+defaults:
+  - reference_proposal_blend_parent_screen.yaml
+
+schema_version: reference-proposal-blend-quarter.parent-screen.v1
+output_root: experiments/reference_proposal_blend_quarter_parent_screen
+
+train:
+  reference_update_alignment:
+    blend_fraction: 0.25

@@ -325,6 +325,7 @@ class WorstReferenceProposalBlend:
 
     blend_fraction: float = 0.5
     min_improvement: float = 1e-8
+    normalize_reference_change: bool = True
     eps: float = 1e-12
 
     def __post_init__(self) -> None:
@@ -340,6 +341,9 @@ class WorstReferenceProposalBlend:
         return cls(
             blend_fraction=float(config.get("blend_fraction", 0.5)),
             min_improvement=float(config.get("min_improvement", 1e-8)),
+            normalize_reference_change=bool(
+                config.get("normalize_reference_change", True)
+            ),
             eps=float(config.get("eps", 1e-12)),
         )
 
@@ -349,7 +353,9 @@ class WorstReferenceProposalBlend:
         update: Sequence[Gradient],
     ) -> tuple[float, float]:
         changes = [
-            tensor_dot(gradients, update) / max(tensor_norm(gradients), self.eps)
+            tensor_dot(gradients, update)
+            if not self.normalize_reference_change
+            else tensor_dot(gradients, update) / max(tensor_norm(gradients), self.eps)
             for gradients in reference_gradients
         ]
         return max(changes), sum(changes) / len(changes)

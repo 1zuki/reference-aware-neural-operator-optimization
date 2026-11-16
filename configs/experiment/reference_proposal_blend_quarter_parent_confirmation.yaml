@@ -1,0 +1,14 @@
+defaults:
+  - reference_proposal_blend_quarter_parent_screen.yaml
+
+schema_version: reference-proposal-blend-quarter.parent-confirmation.v1
+description: >-
+  Full train/validation-only confirmation of the bounded 25 percent
+  worst-reference Adam-space proposal blend. Test access is forbidden.
+output_root: experiments/reference_proposal_blend_quarter_parent_confirmation
+
+pilot:
+  conditions: [proposal_blend]
+  seeds: [18, 36, 67]
+  epochs: 4
+  max_train_batches: 476
