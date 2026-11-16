@@ -1,0 +1,15 @@
+defaults:
+  - reference_proposal_blend_parent_screen.yaml
+
+schema_version: reference-proposal-blend.replication-confirmation.v1
+description: >-
+  Full train/validation-only replication confirmation of the bounded
+  worst-reference Adam-space proposal blend on two independent seeds. Test
+  access is forbidden.
+output_root: experiments/reference_proposal_blend_replication_confirmation
+
+pilot:
+  conditions: [baseline, proposal_blend]
+  seeds: [1729, 2718]
+  epochs: 4
+  max_train_batches: 476

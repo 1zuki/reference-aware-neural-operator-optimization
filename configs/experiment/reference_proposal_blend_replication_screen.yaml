@@ -1,0 +1,14 @@
+defaults:
+  - reference_proposal_blend_parent_screen.yaml
+
+schema_version: reference-proposal-blend.replication-screen.v1
+description: >-
+  Independent-seed train/validation-only replication screen for the bounded
+  worst-reference Adam-space proposal blend. Test access is forbidden.
+output_root: experiments/reference_proposal_blend_replication_screen
+
+pilot:
+  conditions: [baseline, proposal_blend]
+  seeds: [1729, 2718]
+  epochs: 4
+  max_train_batches: 50

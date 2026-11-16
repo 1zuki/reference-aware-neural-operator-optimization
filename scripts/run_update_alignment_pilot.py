@@ -91,7 +91,7 @@ def main() -> None:
     parser.add_argument(
         "--condition", choices=("baseline", "update_alignment", "proposal_blend")
     )
-    parser.add_argument("--seed", type=int, choices=(18, 36, 67))
+    parser.add_argument("--seed", type=int)
     parser.add_argument("--resume", action="store_true")
     args = parser.parse_args()
     config = _load_config(args.config)
