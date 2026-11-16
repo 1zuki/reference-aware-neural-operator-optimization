@@ -21,7 +21,9 @@ def parameter_count(model: nn.Module, trainable_only: bool = True) -> int:
 
 
 def parameter_memory_bytes(model: nn.Module) -> int:
-    return sum(parameter.numel() * parameter.element_size() for parameter in model.parameters())
+    return sum(
+        parameter.numel() * parameter.element_size() for parameter in model.parameters()
+    )
 
 
 def optimizer_state_memory_bytes(optimizer: torch.optim.Optimizer) -> int:
@@ -42,7 +44,9 @@ def memory_metrics(device: torch.device) -> dict[str, int | None]:
     peak_rss_bytes = None
     if resource is not None:
         peak_rss = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
-        peak_rss_bytes = int(peak_rss) if platform.system() == "Darwin" else int(peak_rss) * 1024
+        peak_rss_bytes = (
+            int(peak_rss) if platform.system() == "Darwin" else int(peak_rss) * 1024
+        )
     metrics: dict[str, int | None] = {
         "process_peak_rss_bytes": peak_rss_bytes,
         "cuda_peak_memory_allocated_bytes": None,
@@ -51,14 +55,20 @@ def memory_metrics(device: torch.device) -> dict[str, int | None]:
     if device.type == "cuda" and torch.cuda.is_available():
         metrics.update(
             {
-                "cuda_peak_memory_allocated_bytes": int(torch.cuda.max_memory_allocated(device)),
-                "cuda_peak_memory_reserved_bytes": int(torch.cuda.max_memory_reserved(device)),
+                "cuda_peak_memory_allocated_bytes": int(
+                    torch.cuda.max_memory_allocated(device)
+                ),
+                "cuda_peak_memory_reserved_bytes": int(
+                    torch.cuda.max_memory_reserved(device)
+                ),
             }
         )
     return metrics
 
 
-def disagreement_metrics(targets: torch.Tensor, eps: float = 1e-8) -> dict[str, torch.Tensor]:
+def disagreement_metrics(
+    targets: torch.Tensor, eps: float = 1e-8
+) -> dict[str, torch.Tensor]:
     """Compute pairwise absolute and normalized disagreement for [B,R,T,H,W]."""
 
     if targets.ndim != 5:

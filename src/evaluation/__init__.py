@@ -14,6 +14,7 @@ from .r0_signal import (
     compute_signal_arrays,
     load_signal_bundle,
 )
+from .spectral import spectral_band_report
 
 __all__ = [
     "R0_SIGNAL_SCHEMA_ID",
@@ -28,4 +29,5 @@ __all__ = [
     "parameter_count",
     "parameter_memory_bytes",
     "reset_peak_memory_stats",
+    "spectral_band_report",
 ]

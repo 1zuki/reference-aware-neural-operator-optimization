@@ -1,0 +1,49 @@
+schema_version: spectral.pilot.v1
+description: >-
+  Train/validation-only pilot for bounded frequency-weighted operator training.
+  Test access is forbidden.
+
+pilot:
+  conditions: [baseline, spectral]
+  seeds: [18, 36, 67]
+  epochs: 4
+  max_train_batches: 10
+
+device: auto
+output_root: experiments/spectral_parent_pilot
+
+data:
+  train_path: tsunami-surrogate/data/processed/pooled_reference_ablation/conditioned/train
+  val_path: tsunami-surrogate/data/processed/pooled_reference_ablation/conditioned/val
+  batch_size: 21
+  diagnostic_batch_size: 6
+  num_workers: 0
+
+model:
+  name: solver_conditioned_fno2d
+  width: 48
+  modes1: 14
+  modes2: 14
+  depth: 6
+  padding: 6
+  reference_embedding_dim: 8
+  use_grid: true
+
+train:
+  lr: 0.0005
+  min_lr: 0.00005
+  scheduler: cosine
+  weight_decay: 1.0e-6
+  grad_clip: 1.0
+  spectral_power: 2.0
+  spectral_max_weight: 4.0
+  horizon_min_weight: 0.8
+  horizon_max_weight: 2.0
+  horizon_power: 1.7
+  checkpoint_metric: val_worst_reference_rel_l2
+  early_stopping:
+    patience: 4
+    min_delta: 0.0001
+
+gate:
+  test_access: forbidden

@@ -1,0 +1,37 @@
+defaults:
+  - ../train/base.yaml
+
+seed: 42
+device: auto
+output_dir: experiments/pareto_scalarized_smoke
+
+data:
+  train_path: data/synthetic/train.npz
+  val_path: data/synthetic/val.npz
+  batch_size: 8
+  diagnostic_batch_size: 8
+  num_workers: 0
+
+model:
+  name: conditioned_fno2d
+  width: 16
+  modes1: 6
+  modes2: 6
+  depth: 2
+  padding: 2
+  reference_embedding_dim: 8
+  use_grid: true
+
+train:
+  epochs: 3
+  lr: 0.001
+  weight_decay: 1.0e-6
+  loss: pareto_scalarized
+  pareto_base_loss: horizon_weighted_mse
+  pareto_alpha: 0.5
+  pareto_temperature: 0.05
+  horizon_min_weight: 0.8
+  horizon_max_weight: 2.0
+  horizon_power: 1.7
+  checkpoint_metric: val_worst_reference_rel_l2
+  grad_clip: null
