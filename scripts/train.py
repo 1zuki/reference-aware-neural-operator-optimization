@@ -22,6 +22,12 @@ def main() -> None:
     parser.add_argument("--config", required=True)
     parser.add_argument("--device", default=None)
     parser.add_argument("--seed", type=int, default=None)
+    parser.add_argument(
+        "--resume",
+        type=Path,
+        default=None,
+        help="resume this run from its checkpoints/last.pt",
+    )
     args = parser.parse_args()
     cfg = load_config(args.config)
     if args.device is not None:
@@ -30,7 +36,7 @@ def main() -> None:
         cfg["seed"] = args.seed
     seed_everything(int(cfg.get("seed", 42)))
     device = resolve_device(str(cfg.get("device", "auto")))
-    output_dir = run_training(deepcopy(cfg), device)
+    output_dir = run_training(deepcopy(cfg), device, resume_path=args.resume)
     print(f"[train] completed: {output_dir}")
 
 
