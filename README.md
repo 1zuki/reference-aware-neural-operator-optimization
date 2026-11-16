@@ -101,6 +101,8 @@ improving and one seed regressing.
 Two independent replication seeds also improved under the full parent-row
 budget, but those seeds were selected after the original result, so the pooled
 evidence remains exploratory.
+The next fixed-seed protocol is recorded in
+[`PREREGISTERED_PROPOSAL_BLEND_REPLICATION.md`](PREREGISTERED_PROPOSAL_BLEND_REPLICATION.md).
 
 The canonical execution record is in [`PROJECT_DECISION_AND_ROADMAP.md`](PROJECT_DECISION_AND_ROADMAP.md).
 

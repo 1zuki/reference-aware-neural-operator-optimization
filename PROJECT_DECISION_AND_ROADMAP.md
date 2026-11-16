@@ -276,6 +276,10 @@ paired interval is narrowly below zero, but the replication was chosen after
 the original result and remains exploratory. A preregistered replication is
 required before opening the fresh-test pool or claiming a new optimizer.
 
+The next fixed-seed protocol is frozen in
+[`PREREGISTERED_PROPOSAL_BLEND_REPLICATION.md`](PREREGISTERED_PROPOSAL_BLEND_REPLICATION.md)
+with new seeds `31415`, `271828`, and `65537`.
+
 ## 14. Implementation status
 
 Status is updated after every implementation slice so the roadmap remains the

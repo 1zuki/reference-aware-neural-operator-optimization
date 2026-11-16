@@ -1,0 +1,14 @@
+defaults:
+  - reference_proposal_blend_parent_screen.yaml
+
+schema_version: reference-proposal-blend.preregistered-confirmation.v1
+description: >-
+  Preregistered full train/validation-only replication of the normalized 50
+  percent Adam-space worst-reference proposal blend. Test access is forbidden.
+output_root: experiments/reference_proposal_blend_preregistered_confirmation
+
+pilot:
+  conditions: [baseline, proposal_blend]
+  seeds: [31415, 271828, 65537]
+  epochs: 4
+  max_train_batches: 476
