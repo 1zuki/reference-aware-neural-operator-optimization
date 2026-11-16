@@ -59,6 +59,31 @@ def _merge_results(previous: list[dict], current: list[dict]) -> list[dict]:
     return [merged[key] for key in sorted(merged)]
 
 
+def _summarize_run(condition: str, seed: int, output: Path) -> dict:
+    history = json.loads((output / "history.json").read_text(encoding="utf-8"))
+    best = min(history, key=lambda row: float(row["val"]["rel_l2"]))
+    return {
+        "condition": condition,
+        "seed": seed,
+        "output_dir": str(output),
+        "best_epoch": int(best["epoch"]),
+        "best_val": {
+            key: value
+            for key, value in best["val"].items()
+            if key.startswith(("reference_", "mean_reference_", "worst_reference_"))
+            or key in {"loss", "rel_l2"}
+        },
+        "best_train": {
+            key: value
+            for key, value in best["train"].items()
+            if key.startswith(
+                ("reference_update_alignment", "reference_proposal_blend")
+            )
+            or key in {"loss", "wall_time_s", "backward_passes"}
+        },
+    }
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config", type=Path, required=True)
@@ -98,6 +123,7 @@ def main() -> None:
             if args.resume:
                 if _completed(output_dir, int(pilot["epochs"])):
                     print(f"[update-alignment-pilot] skip completed {output_dir}")
+                    results.append(_summarize_run(condition, seed, output_dir))
                     continue
                 resume_path = output_dir / "checkpoints/last.pt"
                 if not resume_path.is_file():
@@ -112,35 +138,10 @@ def main() -> None:
                 )
             seed_everything(seed)
             output = run_training(run_config, device, resume_path=resume_path)
-            history = json.loads((output / "history.json").read_text(encoding="utf-8"))
-            best = min(history, key=lambda row: float(row["val"]["rel_l2"]))
-            results.append(
-                {
-                    "condition": condition,
-                    "seed": seed,
-                    "output_dir": str(output),
-                    "best_epoch": int(best["epoch"]),
-                    "best_val": {
-                        key: value
-                        for key, value in best["val"].items()
-                        if key.startswith(
-                            ("reference_", "mean_reference_", "worst_reference_")
-                        )
-                        or key in {"loss", "rel_l2"}
-                    },
-                    "best_train": {
-                        key: value
-                        for key, value in best["train"].items()
-                        if key.startswith(
-                            ("reference_update_alignment", "reference_proposal_blend")
-                        )
-                        or key in {"loss", "wall_time_s", "backward_passes"}
-                    },
-                }
-            )
+            results.append(_summarize_run(condition, seed, output))
             print(
                 f"[update-alignment-pilot] condition={condition} seed={seed} "
-                f"worst_rel_l2={best['val']['worst_reference_rel_l2']:.6g} "
+                f"worst_rel_l2={results[-1]['best_val']['worst_reference_rel_l2']:.6g} "
                 f"output={output}",
                 flush=True,
             )
