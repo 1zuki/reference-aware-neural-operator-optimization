@@ -40,18 +40,23 @@ def _set_dotted(mapping: dict[str, Any], dotted_key: str, value: Any) -> None:
     current[parts[-1]] = value
 
 
-def _resolve_override(value: Any, parent_root: Path) -> Any:
+def _resolve_override(value: Any, parent_root: Path, storage_root: Path | None) -> Any:
     if isinstance(value, str) and ("/" in value or value.startswith(".")):
+        if storage_root is not None and value.startswith("data/"):
+            return str(storage_root / value)
         return str(parent_root / value)
     return value
 
 
 def _apply_overrides(
-    config: dict[str, Any], overrides: dict[str, Any], parent_root: Path
+    config: dict[str, Any],
+    overrides: dict[str, Any],
+    parent_root: Path,
+    storage_root: Path | None = None,
 ) -> dict[str, Any]:
     resolved = copy.deepcopy(config)
     for key, value in overrides.items():
-        _set_dotted(resolved, key, _resolve_override(value, parent_root))
+        _set_dotted(resolved, key, _resolve_override(value, parent_root, storage_root))
     return resolved
 
 
@@ -68,10 +73,17 @@ def main() -> None:
     )
     parser.add_argument("--parent-root", type=Path, required=True)
     parser.add_argument("--output-dir", type=Path, required=True)
+    parser.add_argument(
+        "--storage-root",
+        type=Path,
+        default=None,
+        help="relocate reservation paths under data/ to this target root",
+    )
     args = parser.parse_args()
 
     reservation_path = args.reservation.resolve()
     parent_root = args.parent_root.resolve()
+    storage_root = args.storage_root.resolve() if args.storage_root else None
     report = validate_fresh_test_reservation(reservation_path, parent_root)
     reservation = load_fresh_test_reservation(reservation_path)
     source = reservation["source"]
@@ -84,11 +96,13 @@ def main() -> None:
         _load_yaml(generation_path),
         dict(source.get("generation_overrides", {})),
         parent_root,
+        storage_root,
     )
     preprocess = _apply_overrides(
         _load_yaml(preprocess_path),
         dict(source.get("preprocess_overrides", {})),
         parent_root,
+        storage_root,
     )
     generation_output = output_dir / "dataset_test_resolved.yaml"
     preprocess_output = output_dir / "preprocess_test_resolved.yaml"
@@ -100,6 +114,7 @@ def main() -> None:
         "reservation": str(reservation_path),
         "reservation_sha256": hashlib.sha256(reservation_path.read_bytes()).hexdigest(),
         "parent_root": str(parent_root),
+        "storage_root": str(storage_root) if storage_root else None,
         "parent_commit": report.parent_commit,
         "candidate_seed": report.candidate_seed,
         "scenario_count": report.scenario_count,

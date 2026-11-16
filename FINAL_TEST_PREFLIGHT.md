@@ -57,10 +57,12 @@ Materialize the resolved configs without generating data:
 ```bash
 .venv/bin/python scripts/prepare_fresh_test_configs.py \
   --parent-root tsunami-surrogate \
+  --storage-root /mnt/Windows/tsunami-surrogate-rebuild \
   --output-dir /path/to/fresh-test-configs
 ```
 
-The command writes a resolution manifest and prints the exact generation and
-preprocessing commands for the larger target.
+The command writes a resolution manifest, relocates reserved `data/` outputs
+under the larger storage target, and prints the exact generation and
+preprocessing commands for that target.
 
 No local generation was started during this preflight.
