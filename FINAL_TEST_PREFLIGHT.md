@@ -1,9 +1,10 @@
 # Fresh final-test preflight
 
 The optimizer choices are frozen through the preregistered proposal-blend
-replication. Raw generation is now running on the external storage target
-below. Evaluation remains pending until raw generation, preprocessing, and
-the independent audits complete.
+replication. Raw generation was started on the external storage target below
+and is currently paused so work can continue in the parent checkout.
+Evaluation remains pending until raw generation, preprocessing, and the
+independent audits complete.
 
 ## Verified state
 
@@ -13,7 +14,8 @@ the independent audits complete.
 - Candidate scenario count: `2500`.
 - Parent commit and generation/preprocessing config hashes pass the reservation
   validator.
-- The reserved raw root is being generated under the external storage target.
+- The reserved raw root contains a resumable partial generation under the
+  external storage target.
 - The existing pooled-reference test root is present as prior-test evidence.
 - No final-test evaluation has started.
 
@@ -24,12 +26,13 @@ using `/mnt/Windows/tsunami-surrogate-rebuild`, which has the required free
 space. The machine has limited RAM, so generation uses single-threaded solver
 workers and a bounded 12-worker queue.
 
-The live resolved configuration is in
-`/mnt/Windows/tsunami-surrogate-rebuild/fresh-test-1729-configs/`. The first
-eight scenarios have all three solver outputs. Hydrostatic and MUSCL-HR are
-reused from the interrupted run, and Boussinesq is being regenerated. The
-worker override changes only execution concurrency and leaves the frozen
-scientific snapshot unchanged.
+The resolved configuration is in
+`/mnt/Windows/tsunami-surrogate-rebuild/fresh-test-1729-configs/`. Generation
+was paused after 20 complete three-reference scenarios. The staged solver
+counts are hydrostatic `32`, MUSCL-HR `23`, and Boussinesq `20`. The timing
+record is marked as an intentional interrupted run, with a backup under the
+same external configuration directory. The worker override changes only
+execution concurrency and leaves the frozen scientific snapshot unchanged.
 
 ## Validation command
 
@@ -84,5 +87,5 @@ The command writes a resolution manifest, relocates reserved `data/` outputs
 under the larger storage target, and prints the exact generation and
 preprocessing commands for that target.
 
-The raw generation is in progress. The post-generation audit and preprocessing
-commands must run only after the generator exits successfully.
+The raw generation is paused. The post-generation audit and preprocessing
+commands must run only after the generator resumes and exits successfully.
