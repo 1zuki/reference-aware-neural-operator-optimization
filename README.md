@@ -98,6 +98,9 @@ The Adam-space proposal-blend comparator is documented in
 [`REFERENCE_PROPOSAL_BLEND_REPORT.md`](REFERENCE_PROPOSAL_BLEND_REPORT.md). It
 is the strongest current branch, with two of three full-confirmation seeds
 improving and one seed regressing.
+Two independent replication seeds also improved under the full parent-row
+budget, but those seeds were selected after the original result, so the pooled
+evidence remains exploratory.
 
 The canonical execution record is in [`PROJECT_DECISION_AND_ROADMAP.md`](PROJECT_DECISION_AND_ROADMAP.md).
 

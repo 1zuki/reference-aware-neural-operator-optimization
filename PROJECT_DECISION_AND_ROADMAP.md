@@ -270,6 +270,12 @@ worst-reference delta of `-0.000296` with an interval crossing zero. Absolute
 scoring still regressed on seed 67. These variants are retained as negative
 controls in the proposal-blend report.
 
+Two independent replication seeds (`1729`, `2718`) then improved both mean and
+worst-reference relative `L2` in the full confirmation. The five-seed pooled
+paired interval is narrowly below zero, but the replication was chosen after
+the original result and remains exploratory. A preregistered replication is
+required before opening the fresh-test pool or claiming a new optimizer.
+
 ## 14. Implementation status
 
 Status is updated after every implementation slice so the roadmap remains the
