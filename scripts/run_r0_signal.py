@@ -39,7 +39,9 @@ def main() -> None:
         seed=args.seed,
     )
     args.output.parent.mkdir(parents=True, exist_ok=True)
-    args.output.write_text(json.dumps(json_ready(report), indent=2) + "\n", encoding="utf-8")
+    args.output.write_text(
+        json.dumps(json_ready(report), indent=2) + "\n", encoding="utf-8"
+    )
     print(
         f"[r0] decision={report['decision']} "
         f"delta_rmse={report['true']['delta_rmse_augmented_minus_base']:.6g} "

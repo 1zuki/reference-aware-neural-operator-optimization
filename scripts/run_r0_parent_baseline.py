@@ -29,6 +29,20 @@ def _reject_test_path(path: Path) -> None:
         raise ValueError(f"R0 refuses test path: {path}")
 
 
+def _validate_checkpoint_config(checkpoint: object, config: dict) -> dict:
+    if not isinstance(checkpoint, dict):
+        raise TypeError("checkpoint must contain a mapping")
+    saved_config = checkpoint.get("config")
+    if not isinstance(saved_config, dict):
+        raise TypeError("checkpoint is missing its saved training config")
+    for section in ("model", "data"):
+        if saved_config.get(section) != config.get(section):
+            raise ValueError(
+                f"checkpoint {section} contract differs from the requested R0 config"
+            )
+    return checkpoint
+
+
 def _summarize_split(
     model: torch.nn.Module,
     dataset: PooledReferenceDataset,
@@ -37,14 +51,18 @@ def _summarize_split(
     batch_size: int,
     max_scenarios: int | None,
 ) -> tuple[object, int]:
-    count = min(len(dataset), max_scenarios) if max_scenarios is not None else len(dataset)
+    count = (
+        min(len(dataset), max_scenarios) if max_scenarios is not None else len(dataset)
+    )
     if count <= 0:
         raise ValueError(f"Empty split: {dataset.contract.split}")
     summaries = []
     model.eval()
     with torch.inference_mode():
         for start in range(0, count, batch_size):
-            rows = [dataset[index] for index in range(start, min(start + batch_size, count))]
+            rows = [
+                dataset[index] for index in range(start, min(start + batch_size, count))
+            ]
             inputs = torch.stack([row["x"] for row in rows]).to(device)
             targets = torch.stack([row["y"] for row in rows]).numpy()
             predictions = torch.stack(
@@ -52,7 +70,10 @@ def _summarize_split(
                     model(
                         inputs,
                         torch.full(
-                            (inputs.shape[0],), reference, device=device, dtype=torch.long
+                            (inputs.shape[0],),
+                            reference,
+                            device=device,
+                            dtype=torch.long,
                         ),
                     ).cpu()
                     for reference in range(dataset.num_references)
@@ -62,7 +83,10 @@ def _summarize_split(
             summaries.append(
                 compute_signal_arrays(inputs.cpu().numpy(), targets, predictions)
             )
-            print(f"[{dataset.contract.split}] {min(start + batch_size, count)}/{count}", flush=True)
+            print(
+                f"[{dataset.contract.split}] {min(start + batch_size, count)}/{count}",
+                flush=True,
+            )
 
     fields = (
         "absolute_disagreement",
@@ -74,7 +98,10 @@ def _summarize_split(
         "single_reference_difficulty",
     )
     merged = type(summaries[0])(
-        **{field: np.concatenate([getattr(item, field) for item in summaries], axis=0) for field in fields}
+        **{
+            field: np.concatenate([getattr(item, field) for item in summaries], axis=0)
+            for field in fields
+        }
     )
     return merged, count
 
@@ -87,7 +114,11 @@ def main() -> None:
     parser.add_argument("--device", default="cuda")
     parser.add_argument("--batch-size", type=int, default=8)
     parser.add_argument("--max-scenarios", type=int, default=None)
-    parser.add_argument("--disagreement", choices=("absolute_disagreement", "relative_disagreement"), default="relative_disagreement")
+    parser.add_argument(
+        "--disagreement",
+        choices=("absolute_disagreement", "relative_disagreement"),
+        default="relative_disagreement",
+    )
     parser.add_argument("--bins", type=int, default=5)
     parser.add_argument("--bootstrap-samples", type=int, default=1000)
     parser.add_argument("--seed", type=int, default=1729)
@@ -111,7 +142,9 @@ def main() -> None:
         output_channels=train_dataset.output_channels,
         num_references=train_dataset.num_references,
     ).to(device)
-    checkpoint = torch.load(args.checkpoint, map_location=device, weights_only=False)
+    checkpoint = _validate_checkpoint_config(
+        torch.load(args.checkpoint, map_location=device, weights_only=False), config
+    )
     model.load_state_dict(checkpoint["model"])
     train_arrays, train_count = _summarize_split(
         model,
@@ -146,7 +179,9 @@ def main() -> None:
         "device": str(device),
     }
     args.output.parent.mkdir(parents=True, exist_ok=True)
-    args.output.write_text(json.dumps(json_ready(report), indent=2) + "\n", encoding="utf-8")
+    args.output.write_text(
+        json.dumps(json_ready(report), indent=2) + "\n", encoding="utf-8"
+    )
     print(
         f"[r0-parent] decision={report['decision']} "
         f"train={train_count} val={val_count} output={args.output}"

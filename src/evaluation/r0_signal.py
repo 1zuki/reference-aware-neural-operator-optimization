@@ -62,7 +62,14 @@ def load_signal_bundle(path: str | Path, *, expected_split: str) -> SignalBundle
     if any(part.casefold() == "test" for part in resolved.parts):
         raise ValueError("R0 signal analysis cannot read a test path")
     with np.load(resolved, allow_pickle=True) as payload:
-        required = {"inputs", "targets", "predictions", "reference_names", "scenario_id", "metadata"}
+        required = {
+            "inputs",
+            "targets",
+            "predictions",
+            "reference_names",
+            "scenario_id",
+            "metadata",
+        }
         missing = sorted(required - set(payload.files))
         if missing:
             raise KeyError(f"{resolved} is missing required R0 fields: {missing}")
@@ -85,15 +92,28 @@ def load_signal_bundle(path: str | Path, *, expected_split: str) -> SignalBundle
             raise ValueError(
                 f"targets and predictions must have the same shape: {targets.shape} vs {predictions.shape}"
             )
-        if targets.shape[0] != inputs.shape[0] or targets.shape[-2:] != inputs.shape[-2:]:
+        if (
+            targets.shape[0] != inputs.shape[0]
+            or targets.shape[-2:] != inputs.shape[-2:]
+        ):
             raise ValueError(
                 "inputs and targets must share sample count and spatial shape"
             )
-        reference_names = tuple(str(value) for value in np.asarray(payload["reference_names"]).reshape(-1))
-        scenario_ids = tuple(str(value) for value in np.asarray(payload["scenario_id"]).reshape(-1))
-        if len(reference_names) != targets.shape[1] or len(set(reference_names)) != len(reference_names):
-            raise ValueError("reference_names must be unique and match the reference axis")
-        if len(scenario_ids) != inputs.shape[0] or len(set(scenario_ids)) != len(scenario_ids):
+        reference_names = tuple(
+            str(value) for value in np.asarray(payload["reference_names"]).reshape(-1)
+        )
+        scenario_ids = tuple(
+            str(value) for value in np.asarray(payload["scenario_id"]).reshape(-1)
+        )
+        if len(reference_names) != targets.shape[1] or len(set(reference_names)) != len(
+            reference_names
+        ):
+            raise ValueError(
+                "reference_names must be unique and match the reference axis"
+            )
+        if len(scenario_ids) != inputs.shape[0] or len(set(scenario_ids)) != len(
+            scenario_ids
+        ):
             raise ValueError("scenario_id must be unique and match the sample axis")
     return SignalBundle(
         inputs=inputs,
@@ -107,7 +127,11 @@ def load_signal_bundle(path: str | Path, *, expected_split: str) -> SignalBundle
 
 
 def compute_signal_arrays(
-    inputs: np.ndarray, targets: np.ndarray, predictions: np.ndarray, *, eps: float = 1e-12
+    inputs: np.ndarray,
+    targets: np.ndarray,
+    predictions: np.ndarray,
+    *,
+    eps: float = 1e-12,
 ) -> SignalArrays:
     """Compute target disagreement, controls, and baseline errors."""
 
@@ -115,9 +139,13 @@ def compute_signal_arrays(
     targets = _finite_array(targets, "targets")
     predictions = _finite_array(predictions, "predictions")
     if inputs.ndim != 4 or targets.ndim != 5 or predictions.shape != targets.shape:
-        raise ValueError("expected inputs [N,C,H,W] and matching targets/predictions [N,R,T,H,W]")
+        raise ValueError(
+            "expected inputs [N,C,H,W] and matching targets/predictions [N,R,T,H,W]"
+        )
     if targets.shape[0] != inputs.shape[0] or targets.shape[-2:] != inputs.shape[-2:]:
-        raise ValueError("inputs and targets have incompatible sample or spatial shapes")
+        raise ValueError(
+            "inputs and targets have incompatible sample or spatial shapes"
+        )
     references = targets.shape[1]
     if references < 2:
         raise ValueError("R0 requires at least two numerical references")
@@ -163,10 +191,16 @@ def _flatten_rows(
         "horizon_index": horizon_index,
         "reference_index": reference_index,
         "disagreement": np.repeat(disagreement, references, axis=1).reshape(-1),
-        "target_energy": np.repeat(arrays.target_energy, references, axis=1).reshape(-1),
+        "target_energy": np.repeat(arrays.target_energy, references, axis=1).reshape(
+            -1
+        ),
         "source_amplitude": np.repeat(arrays.source_amplitude, horizons * references),
-        "source_spatial_variance": np.repeat(arrays.source_spatial_variance, horizons * references),
-        "single_reference_difficulty": arrays.single_reference_difficulty.transpose(0, 2, 1).reshape(-1),
+        "source_spatial_variance": np.repeat(
+            arrays.source_spatial_variance, horizons * references
+        ),
+        "single_reference_difficulty": arrays.single_reference_difficulty.transpose(
+            0, 2, 1
+        ).reshape(-1),
         "error": arrays.baseline_rmse.transpose(0, 2, 1).reshape(-1),
     }
 
@@ -209,13 +243,19 @@ def _design_matrix(
         features.append(reference[:, 1:])
         columns.extend(f"reference_{index}" for index in range(1, references))
     if include_signal:
-        signal = _standardize(rows["disagreement"], controls["disagreement"][0], controls["disagreement"][1])
+        signal = _standardize(
+            rows["disagreement"],
+            controls["disagreement"][0],
+            controls["disagreement"][1],
+        )
         features.append(signal[:, None])
         columns.append("disagreement")
     return np.column_stack(features), {"controls": controls, "columns": columns}
 
 
-def _fit_predict(train_x: np.ndarray, train_y: np.ndarray, eval_x: np.ndarray) -> np.ndarray:
+def _fit_predict(
+    train_x: np.ndarray, train_y: np.ndarray, eval_x: np.ndarray
+) -> np.ndarray:
     coefficients, _, _, _ = np.linalg.lstsq(train_x, train_y, rcond=None)
     return eval_x @ coefficients
 
@@ -225,17 +265,26 @@ def _rmse(prediction: np.ndarray, target: np.ndarray) -> float:
 
 
 def _bootstrap_delta(
-    rows: dict[str, np.ndarray], prediction_base: np.ndarray, prediction_augmented: np.ndarray, *, seed: int, samples: int
+    rows: dict[str, np.ndarray],
+    prediction_base: np.ndarray,
+    prediction_augmented: np.ndarray,
+    *,
+    seed: int,
+    samples: int,
 ) -> dict[str, Any]:
     scenarios = int(rows["scenario_index"].max()) + 1
-    by_scenario = [np.flatnonzero(rows["scenario_index"] == index) for index in range(scenarios)]
+    by_scenario = [
+        np.flatnonzero(rows["scenario_index"] == index) for index in range(scenarios)
+    ]
     rng = np.random.default_rng(seed)
     deltas = np.empty(samples, dtype=np.float64)
     for iteration in range(samples):
-        selected = np.concatenate([by_scenario[index] for index in rng.integers(0, scenarios, size=scenarios)])
-        deltas[iteration] = _rmse(prediction_augmented[selected], rows["error"][selected]) - _rmse(
-            prediction_base[selected], rows["error"][selected]
+        selected = np.concatenate(
+            [by_scenario[index] for index in rng.integers(0, scenarios, size=scenarios)]
         )
+        deltas[iteration] = _rmse(
+            prediction_augmented[selected], rows["error"][selected]
+        ) - _rmse(prediction_base[selected], rows["error"][selected])
     return {
         "samples": int(samples),
         "seed": int(seed),
@@ -243,10 +292,18 @@ def _bootstrap_delta(
     }
 
 
-def _risk_bins(rows: dict[str, np.ndarray], *, bins: int) -> dict[str, Any]:
-    edges = np.quantile(rows["disagreement"], np.linspace(0.0, 1.0, bins + 1))
+def _risk_bins(
+    train_rows: dict[str, np.ndarray],
+    validation_rows: dict[str, np.ndarray],
+    *,
+    bins: int,
+) -> dict[str, Any]:
+    edges = np.quantile(train_rows["disagreement"], np.linspace(0.0, 1.0, bins + 1))
     edges = np.maximum.accumulate(edges)
-    labels = np.minimum(np.searchsorted(edges[1:-1], rows["disagreement"], side="right"), bins - 1)
+    labels = np.minimum(
+        np.searchsorted(edges[1:-1], validation_rows["disagreement"], side="right"),
+        bins - 1,
+    )
     entries = []
     for index in range(bins):
         selected = labels == index
@@ -254,21 +311,35 @@ def _risk_bins(rows: dict[str, np.ndarray], *, bins: int) -> dict[str, Any]:
             {
                 "bin": index,
                 "count": int(np.sum(selected)),
-                "disagreement_mean": float(np.mean(rows["disagreement"][selected])) if np.any(selected) else None,
-                "error_mean": float(np.mean(rows["error"][selected])) if np.any(selected) else None,
+                "disagreement_mean": (
+                    float(np.mean(validation_rows["disagreement"][selected]))
+                    if np.any(selected)
+                    else None
+                ),
+                "error_mean": (
+                    float(np.mean(validation_rows["error"][selected]))
+                    if np.any(selected)
+                    else None
+                ),
             }
         )
     valid = [entry for entry in entries if entry["error_mean"] is not None]
     slope = None
     if len(valid) >= 2:
-        x = np.asarray([entry["disagreement_mean"] for entry in valid], dtype=np.float64)
+        x = np.asarray(
+            [entry["disagreement_mean"] for entry in valid], dtype=np.float64
+        )
         y = np.asarray([entry["error_mean"] for entry in valid], dtype=np.float64)
         slope = float(np.polyfit(x, y, 1)[0]) if np.ptp(x) > 0 else 0.0
     monotonic = all(
         left["error_mean"] <= right["error_mean"] + 1e-12
         for left, right in pairwise(valid)
     )
-    return {"bins": entries, "slope": slope, "monotonic_non_decreasing": bool(monotonic)}
+    return {
+        "bins": entries,
+        "slope": slope,
+        "monotonic_non_decreasing": bool(monotonic),
+    }
 
 
 def _evaluate_signal(
@@ -288,7 +359,9 @@ def _evaluate_signal(
         train_signal = _shuffle_by_horizon(train_signal, seed=seed)
         validation_signal = _shuffle_by_horizon(validation_signal, seed=seed + 1)
     train_rows = _flatten_rows(train, train_signal, references=references)
-    validation_rows = _flatten_rows(validation, validation_signal, references=references)
+    validation_rows = _flatten_rows(
+        validation, validation_signal, references=references
+    )
     control_names = (
         "target_energy",
         "source_amplitude",
@@ -297,11 +370,17 @@ def _evaluate_signal(
         "horizon_index",
     )
     controls = {
-        name: np.asarray((np.mean(train_rows[name]), max(np.std(train_rows[name]), 1e-12)), dtype=np.float64)
+        name: np.asarray(
+            (np.mean(train_rows[name]), max(np.std(train_rows[name]), 1e-12)),
+            dtype=np.float64,
+        )
         for name in control_names
     }
     controls["disagreement"] = np.asarray(
-        (np.mean(train_rows["disagreement"]), max(np.std(train_rows["disagreement"]), 1e-12)),
+        (
+            np.mean(train_rows["disagreement"]),
+            max(np.std(train_rows["disagreement"]), 1e-12),
+        ),
         dtype=np.float64,
     )
     base_x, metadata = _design_matrix(
@@ -330,9 +409,11 @@ def _evaluate_signal(
         seed=seed + 2,
         samples=bootstrap_samples,
     )
-    risk = _risk_bins(validation_rows, bins=bins)
+    risk = _risk_bins(train_rows, validation_rows, bins=bins)
     supports_prediction = delta < 0.0 and bootstrap["ci95"][1] < 0.0
-    supports_stratification = bool(risk["monotonic_non_decreasing"] and (risk["slope"] or 0.0) > 0.0)
+    supports_stratification = bool(
+        risk["monotonic_non_decreasing"] and (risk["slope"] or 0.0) > 0.0
+    )
     return {
         "signal": signal_name,
         "shuffled": bool(shuffled),
@@ -417,12 +498,22 @@ def analyze_signal_arrays(
     if not reference_names or train_scenarios <= 0 or validation_scenarios <= 0:
         raise ValueError("R0 requires non-empty train/validation scenario sets")
     references = len(reference_names)
+    if train_arrays.baseline_rmse.shape[0] != train_scenarios:
+        raise ValueError("train scenario count does not match compact arrays")
+    if validation_arrays.baseline_rmse.shape[0] != validation_scenarios:
+        raise ValueError("validation scenario count does not match compact arrays")
     if train_arrays.baseline_rmse.shape[1] != references:
-        raise ValueError("train baseline reference count does not match reference_names")
+        raise ValueError(
+            "train baseline reference count does not match reference_names"
+        )
     if validation_arrays.baseline_rmse.shape[1] != references:
-        raise ValueError("validation baseline reference count does not match reference_names")
+        raise ValueError(
+            "validation baseline reference count does not match reference_names"
+        )
     if disagreement not in {"absolute_disagreement", "relative_disagreement"}:
-        raise ValueError("disagreement must be absolute_disagreement or relative_disagreement")
+        raise ValueError(
+            "disagreement must be absolute_disagreement or relative_disagreement"
+        )
     true_result = _evaluate_signal(
         train_arrays,
         validation_arrays,
@@ -450,7 +541,11 @@ def analyze_signal_arrays(
     supports = bool(true_result["supports_r0_signal"] and true_beats_shuffled)
     return {
         "schema_version": R0_SIGNAL_SCHEMA_ID,
-        "split_contract": {"train": "train", "validation": "val", "test_access": "forbidden"},
+        "split_contract": {
+            "train": "train",
+            "validation": "val",
+            "test_access": "forbidden",
+        },
         "references": list(reference_names),
         "scenarios": {"train": train_scenarios, "validation": validation_scenarios},
         "disagreement": disagreement,

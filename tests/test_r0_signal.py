@@ -6,7 +6,9 @@ import numpy as np
 import pytest
 
 from src.evaluation.r0_signal import (
+    _risk_bins,
     analyze_r0,
+    analyze_signal_arrays,
     compute_signal_arrays,
     load_signal_bundle,
 )
@@ -31,8 +33,12 @@ def _bundle(tmp_path: Path, split: str, seed: int) -> Path:
         inputs=inputs,
         targets=target,
         predictions=predictions,
-        reference_names=np.asarray(("hydrostatic", "muscl_hr", "boussinesq"), dtype=object),
-        scenario_id=np.asarray([f"{split}_{index}" for index in range(scenarios)], dtype=object),
+        reference_names=np.asarray(
+            ("hydrostatic", "muscl_hr", "boussinesq"), dtype=object
+        ),
+        scenario_id=np.asarray(
+            [f"{split}_{index}" for index in range(scenarios)], dtype=object
+        ),
         metadata=np.asarray([{"split": split}], dtype=object),
     )
     return output
@@ -69,3 +75,32 @@ def test_signal_bundle_requires_explicit_split(tmp_path: Path):
     path = _bundle(tmp_path, "train", 4)
     with pytest.raises(ValueError, match="declares split"):
         load_signal_bundle(path, expected_split="val")
+
+
+def test_risk_bins_use_train_quantiles_for_validation_rows():
+    train = {"disagreement": np.arange(4, dtype=float), "error": np.zeros(4)}
+    validation = {
+        "disagreement": np.arange(100, 104, dtype=float),
+        "error": np.ones(4),
+    }
+    result = _risk_bins(train, validation, bins=2)
+    assert result["bins"][0]["count"] == 0
+    assert result["bins"][1]["count"] == 4
+
+
+def test_compact_r0_checks_declared_scenario_counts(tmp_path: Path):
+    train = load_signal_bundle(_bundle(tmp_path, "train", 5), expected_split="train")
+    validation = load_signal_bundle(_bundle(tmp_path, "val", 6), expected_split="val")
+    train_arrays = compute_signal_arrays(train.inputs, train.targets, train.predictions)
+    validation_arrays = compute_signal_arrays(
+        validation.inputs, validation.targets, validation.predictions
+    )
+    with pytest.raises(ValueError, match="scenario count"):
+        analyze_signal_arrays(
+            train_arrays,
+            validation_arrays,
+            reference_names=train.reference_names,
+            train_scenarios=len(train.scenario_ids) - 1,
+            validation_scenarios=len(validation.scenario_ids),
+            bootstrap_samples=20,
+        )
