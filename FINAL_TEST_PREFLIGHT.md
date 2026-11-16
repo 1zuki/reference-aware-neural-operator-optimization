@@ -1,27 +1,35 @@
 # Fresh final-test preflight
 
 The optimizer choices are frozen through the preregistered proposal-blend
-replication. The fresh-test reservation remains valid and unopened.
+replication. Raw generation is now running on the external storage target
+below. Evaluation remains pending until raw generation, preprocessing, and
+the independent audits complete.
 
 ## Verified state
 
-- Reservation status: `reserved_not_generated`.
+- Reservation record: `reserved_not_generated` remains the immutable preflight
+  record. The live execution state is tracked below.
 - Candidate scenario seed: `1729`.
 - Candidate scenario count: `2500`.
 - Parent commit and generation/preprocessing config hashes pass the reservation
   validator.
-- The reserved raw root does not exist.
+- The reserved raw root is being generated under the external storage target.
 - The existing pooled-reference test root is present as prior-test evidence.
-- No final-test generation or evaluation process is running.
+- No final-test evaluation has started.
 
 ## Local resource constraint
 
-The current filesystem has about `22 GB` available. The parent data tree uses
-about `91 GB`, including approximately `57 GB` of processed pooled-reference
-data. Available RAM is about `4 GB`, with swap already heavily used. The fresh
-generation writes three numerical-reference outputs, manifests, and a new
-processed root. The local machine is not a suitable target for an unbounded
-one-time generation without first provisioning more storage and memory.
+The local root filesystem was too full for the reserved generation. The run is
+using `/mnt/Windows/tsunami-surrogate-rebuild`, which has the required free
+space. The machine has limited RAM, so generation uses single-threaded solver
+workers and a bounded 12-worker queue.
+
+The live resolved configuration is in
+`/mnt/Windows/tsunami-surrogate-rebuild/fresh-test-1729-configs/`. The first
+eight scenarios have all three solver outputs. Hydrostatic and MUSCL-HR are
+reused from the interrupted run, and Boussinesq is being regenerated. The
+worker override changes only execution concurrency and leaves the frozen
+scientific snapshot unchanged.
 
 ## Validation command
 
@@ -42,6 +50,17 @@ python scripts/make_dataset.py \
 
 python src/data_gen/preprocess.py \
   --config /path/to/resolved/fresh_test_1729_preprocess.yaml
+```
+
+For a resumable run with a worker-only throughput change, use the guarded
+wrapper from this repository:
+
+```bash
+.venv/bin/python scripts/resume_fresh_test_generation.py \
+  --parent-root tsunami-surrogate \
+  --config /mnt/Windows/tsunami-surrogate-rebuild/fresh-test-1729-configs/dataset_test_resolved.yaml \
+  --workers 12 \
+  --max-in-flight 12
 ```
 
 Create the two resolved configs from the frozen parent templates with the
@@ -65,4 +84,5 @@ The command writes a resolution manifest, relocates reserved `data/` outputs
 under the larger storage target, and prints the exact generation and
 preprocessing commands for that target.
 
-No local generation was started during this preflight.
+The raw generation is in progress. The post-generation audit and preprocessing
+commands must run only after the generator exits successfully.
