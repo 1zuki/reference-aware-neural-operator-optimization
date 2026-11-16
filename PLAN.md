@@ -1,4 +1,8 @@
-# DCRP: Disagreement-Conditioned Pareto Optimization for Solver-Conditioned Tsunami Neural Operators
+# Superseded DCRP plan
+
+The disagreement-conditioned branch below is historical. Full R0 failed, and
+the Pareto and spectral continuations also stopped. The active method is now
+documented in [`REFERENCE_GRADIENT_PLAN.md`](REFERENCE_GRADIENT_PLAN.md).
 
 ## Status and purpose
 
@@ -170,7 +174,8 @@ test metadata are rejected.
 **Observed full-run result (2026-11-08):** on all 10,000 train and 1,000
 validation scenarios, the augmented-minus-control validation RMSE difference
 was `+3.60e-7` with a grouped scenario bootstrap 95% interval of
-`[-3.75e-4, +4.18e-4]`. The risk-stratification slope was `-0.1415` and was
+`[-3.75e-4, +4.18e-4]`. The train-cutpoint risk-stratification slope was
+`-0.14145` and was
 non-monotonic. The shuffled control was also near zero. R0 therefore fails;
 the DCRP allocation branch is stopped and R1 is not run.
 

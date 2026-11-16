@@ -7,6 +7,10 @@ The full R0 run used the completed conditioned seed-18 baseline checkpoint
 parent train/validation pools. It streamed all 10,000 train and 1,000 validation
 scenarios on the GPU. The reserved test split was not opened.
 
+The audited rerun fit disagreement risk cutpoints on train and applied them to
+validation. The runner also verified that the checkpoint's saved model/data
+contract matched the requested R0 configuration.
+
 The primary signal was relative matched-reference disagreement. The control
 model predicted baseline per-reference, per-horizon RMSE from target energy,
 source amplitude, source spatial variance, horizon, reference identity, and
@@ -19,7 +23,7 @@ single-reference target difficulty. The augmented model added disagreement.
 | augmented minus control | +0.000000360 |
 | grouped scenario bootstrap 95% interval | [-0.000375107, 0.000417930] |
 | stratified shuffled disagreement delta | +0.000000457 |
-| risk-stratification slope | -0.141455058 |
+| risk-stratification slope | -0.141448661 |
 | risk-stratification monotonic | false |
 
 R0 **fails**. Disagreement does not provide supported out-of-sample predictive

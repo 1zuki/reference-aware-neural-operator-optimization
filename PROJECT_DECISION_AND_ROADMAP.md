@@ -2,17 +2,19 @@
 
 ## 1. Locked decision
 
-This project is now focused on **DCRP: Disagreement-Conditioned Pareto Optimization for Solver-Conditioned Tsunami Neural Operators**.
-
-The study asks whether disagreement among matched numerical references can condition a bounded allocation policy that improves the mean-versus-worst-reference trade-off of one shared tsunami neural operator under a fixed training budget. The model optimizer remains ordinary AdamW. The candidate contribution is the allocation policy over scenarios, horizons, and reference objectives.
+This project is now focused on a reproducible, parent-compatible baseline for
+solver-conditioned tsunami neural operators. Equal-reference AdamW with
+independent solver-row batching is the supported training path. The gated
+reference-gradient update remains a measured comparator, but its corrected
+three-seed screen did not justify a full confirmation.
 
 ## 2. Project identity
 
 - **Repository name:** `reference-aware-neural-operator-optimization`
-- **Repository description:** Research code for disagreement-conditioned Pareto optimization of solver-conditioned tsunami neural operators trained on matched numerical references.
-- **Working paper title:** **DCRP: Disagreement-Conditioned Pareto Optimization for Solver-Conditioned Tsunami Neural Operators**
-- **Internal method family:** `DCRP` (Disagreement-Conditioned Robust/Pareto allocation)
-- **Candidate method:** bounded scenario sampling plus bounded reference weighting, only if the signal and pilot gates justify it.
+- **Repository description:** Evidence-gated, parent-compatible optimization experiments for solver-conditioned tsunami neural operators with numerical references.
+- **Working paper title:** **Parent-Compatible Reference-Aware Optimization for Solver-Conditioned Tsunami Neural Operators**
+- **Supported baseline:** equal-reference horizon-weighted MSE with AdamW and balanced independent solver rows.
+- **Historical comparator:** bounded inverse-gradient reference balancing with an AdamW base optimizer.
 
 The title states the method and application while avoiding a universal-optimizer claim.
 
@@ -20,7 +22,10 @@ The title states the method and application while avoiding a universal-optimizer
 
 The train/validation-only suite contains 12 final-ready runs across seeds `18`, `36`, and `67`. The conditioned model is currently best on the aggregate mean and worst-reference validation metrics; independent training is slightly better on one reference and worse on the other two. All three paired seed differences favor conditioning, but the 95% intervals include zero. Conditioned shared-parameter cosines were positive and directed probes were non-harmful.
 
-This evidence supports a robust/Pareto allocation study while leaving negative transfer as a diagnostic question. The reserved final-test pool remains closed.
+This evidence supports a controlled optimizer study. A baseline gradient probe
+on the conditioned checkpoints found repeatable reference-level norm imbalance
+and occasional near-zero alignment. The reserved final-test pool remains
+closed.
 
 ## 4. Scientific setting and hypothesis
 
@@ -36,12 +41,23 @@ For each reference `r`, let `E_r(theta)` be the validation error. The objective 
 E(theta) = [E_H(theta), E_M(theta), E_B(theta)]
 ```
 
-The proposed pathway is:
+The historical comparator pathways were:
 
 ```text
 matched reference disagreement
         -> bounded scenario/reference risk allocation
         -> mean-versus-worst-reference Pareto trade-off
+        -> bounded frequency weighting
+        -> gated reference-gradient balancing
+```
+
+The supported pathway is:
+
+```text
+pooled parent rows
+        -> balanced independent solver batches
+        -> equal-reference AdamW baseline
+        -> per-reference and worst-reference validation diagnostics
 ```
 
 Disagreement is a model-form signal. It is not physical truth, measurement noise, or evidence that one reference is correct.
@@ -52,61 +68,78 @@ Disagreement is a model-form signal. It is not physical truth, measurement noise
 
 Complete the fixed architecture, data-lineage, train/validation, sharing-control, and resource protocol. Gate A is complete for the current snapshot. It did not establish a sharing-cost problem.
 
-### Gate R0: information in disagreement
+### Gate R0: information in disagreement (closed)
 
 Using train/validation data only, test whether matched disagreement predicts per-scenario or per-horizon error after controlling for target energy, source amplitude, spatial variance, horizon, and baseline difficulty. Compare true matched disagreement with a stratified shuffle.
 
-If disagreement adds no information, stop the DCRP method branch and retain the conditioned baseline study.
+The full R0 gate failed. This closes the disagreement-conditioned branch and
+retains its null result as project evidence.
 
-### Gate R1: low-compute pilot
+### Gate S0: spectral audit (historical, closed)
 
-Compare equal allocation, disagreement-only allocation, difficulty-only allocation, and one bounded loss-only robust baseline with fixed architecture, seeds, AdamW settings, checkpoint rules, and update budgets.
+Audit residual and target energy by radial Fourier band on train/validation
+baseline predictions. Continue only if a specific spectral failure is visible.
 
-### Gate R2: component and shuffled ablation
+S0 implementation and synthetic smoke validation are complete. The bounded
+parent audit found only a tiny absolute high-frequency residual share.
 
-Compare scenario allocation, reference weighting, the combined DCRP policy, and shuffled disagreement. The combined policy must add value beyond its components.
+The S1 three-seed pilot is also complete. Spectral weighting was slightly
+worse than the horizon-weighted baseline on mean and worst-reference relative
+`L2` for every seed; see `SPECTRAL_PILOT_REPORT.md`. The branch is stopped
+unless a new diagnostic identifies a different frequency or temporal failure.
 
-### Gate R3: confirmation
+### Gate S1: low-compute spectral pilot (historical, closed)
 
-Freeze the method, preference, sampler floor, weight caps, metrics, and resource budget. Confirm across seeds `18`, `36`, and `67` or a predeclared replacement set.
+Compare horizon-weighted MSE with bounded spectral weighting under equal
+architecture, seeds, AdamW settings, checkpoint rules, and update budgets.
 
-### Gate R4: fresh test
+### Gate S2: confirmation (historical, closed)
 
-Open the reserved fresh-test pool once after all method choices are frozen. Do not tune from final-test results.
+Freeze the spectral parameters and analysis, then confirm across seeds `18`,
+`36`, and `67`. Keep the reserved test pool closed.
 
-## 6. Candidate objective and allocation policy
+The short three-seed pilot is complete. Equal scalarization was better than
+`alpha=0.75` and `alpha=0.5` on both mean and worst-reference relative `L2`.
+See `PARETO_PILOT_REPORT.md`; no longer preference sweep is justified without
+a new hypothesis.
 
-Use a small fixed preference set for validation:
+### Gate G0: gradient-geometry audit
 
-```text
-J_alpha = alpha * mean_r E_r + (1 - alpha) * max_r E_r
-```
+Measure per-reference gradient norms, pairwise direction, normalized alignment,
+and the proposed gate rate on train/validation baseline checkpoints. Continue
+only if a repeatable imbalance or low-alignment pattern is present.
 
-For matched scenario `i` and horizon `t`, compute pairwise absolute and normalized target disagreement `D_i,t`. Combine it with a smoothed baseline difficulty score `H_i,t`:
+### Gate G1: gated reference-gradient pilot
 
-```text
-q_i,t = normalize(D_i,t) + gamma * normalize(H_i,t)
-p_i,t = (1 - rho) / N + rho * softmax(beta * q_i,t)
-```
+Closed. The corrected parent-row screen is recorded in
+`REFERENCE_GRADIENT_PARENT_ROW_REPORT.md`. The candidate improved only one of
+three seeds and cost 1.45x to 1.69x the null.
 
-For reference `r`, compute a smoothed excess-risk score and use bounded weights:
+### Gate G2: confirmation
 
-```text
-v_r = clip(1 / R + lambda * excess_r, v_min, v_max)
-```
+Closed. The G1 screen did not pass the two-of-three improvement gate, so no
+full confirmation is justified.
 
-The combined DCRP loss is the normalized product of scenario/horizon allocation and reference weights. Every scenario and reference retains a nonzero floor. The first implementation uses one weighted forward/backward pass per batch and ordinary AdamW; disagreement is precomputed from matched targets.
+### Gate G3: fresh test
+
+Open the reserved fresh-test pool once after the preference, metric, checkpoint
+rule, and analysis are frozen. Do not tune from final-test results.
+
+## 6. Candidate update
+
+The candidate keeps the equal-reference horizon-weighted MSE objective. For
+each matched batch it computes per-reference gradients, derives bounded
+inverse-norm weights, smooths them, and activates them only when the norm ratio
+or normalized alignment threshold is crossed. The combined gradient is passed
+to AdamW. When the gate is closed, the update is exactly the baseline mean
+gradient.
 
 ## 7. Baselines and controls
 
-1. Conditioned + equal scalarization + uniform sampling.
-2. Fixed bounded robust reference weights.
-3. Loss-only dynamic weighting (L-DRO-like or a transparent bounded approximation).
-4. Difficulty-only scenario allocation.
-5. Disagreement-only scenario allocation.
-6. Stratified shuffled-disagreement allocation.
-7. Shared trunk/reference heads and independent models as capacity and sharing controls.
-8. One classical gradient-based multi-objective comparator only if compute permits.
+1. Conditioned + horizon-weighted MSE.
+2. Conditioned + gated reference-gradient balancing.
+3. Shared trunk/reference heads and independent models as capacity and sharing controls.
+4. Conditioned + spectral-weighted MSE and Pareto scalarization as historical comparators.
 
 Every comparison matches architecture, data, update count, checkpoint rule, seeds, and either compute or wall-clock budget. Report effective sample counts, memory, and runtime.
 
@@ -114,7 +147,9 @@ Every comparison matches architecture, data, update count, checkpoint rule, seed
 
 Pareto multi-task learning, Group/L-DRO, dynamic loss weighting, active PDE data allocation, multi-fidelity operator learning, and compute-aware neural-operator training are established. The 2026 refresh in `references-note/` adds Morephy-Net, a non-trivial-fidelity neural-operator benchmark, Operator Boosting, and MLMC training.
 
-The defensible claim is narrower: matched numerical-reference disagreement may be a useful conditioning signal for robust/Pareto allocation in a solver-conditioned tsunami benchmark, if it survives difficulty-only and shuffled controls.
+The defensible claim is narrower: a bounded reference-gradient update may
+improve this solver-conditioned tsunami benchmark if the measured gradient
+imbalance is actionable and the matched-budget pilot supports it.
 
 ## 9. Evaluation contract
 
@@ -124,38 +159,71 @@ Keep numerical-reference discrepancy separate from physical validation. Calibrat
 
 ## 10. DS106 core and fallback
 
-The DS106 core is one fixed tsunami neural-operator architecture, Gates A and R0–R2, a small baseline set, and a three-seed confirmation when compute allows. If the method gates fail, the deliverable is a rigorous null or diagnostic study rather than a forced optimizer claim.
+The DS106 core is one fixed tsunami neural-operator architecture, Gates A and
+G0–G2, a small optimizer comparison, and a three-seed confirmation when
+compute allows. If the method gates fail, the deliverable is a rigorous null or
+diagnostic study rather than a forced optimizer claim.
 
 Fallbacks:
 
-- R0 fails: conditioned baseline plus evidence that disagreement adds no predictive information;
-- R1/R2 fails: controlled comparison of robust/Pareto baselines and resource trade-offs;
-- R3 fails: report the pilot with uncertainty and no final-test claim;
-- all gates pass: a DCRP method paper or thesis continuation becomes justified.
+- R0/Pareto fails: retain both null comparisons;
+- G0 fails: retain the conditioned baseline and report no actionable gradient imbalance;
+- G1/G2 fails: report the reference-gradient comparison with uncertainty and resource trade-offs;
+- S3 fails: report the train/validation study with no final-test claim;
+- all gates pass: an FAO method paper or thesis continuation becomes justified.
 
 ## 11. Execution order
 
 1. Preserve Gate A artifacts and benchmark contract.
-2. Run R0 without changing training.
-3. Freeze R1 configs and the baseline list.
-4. Run the short train/validation pilot.
-5. Run component and shuffled-control ablations.
-6. Freeze the three-seed protocol.
-7. Generate and verify the reserved fresh-test pool.
-8. Evaluate once and write the report around the evidence.
+2. Retain the failed R0, Pareto, spectral, and gradient-balancing branches as historical nulls.
+3. Use the parent-compatible row sampler and equal AdamW as the supported baseline.
+4. Keep the reserved fresh-test pool closed until a new hypothesis and protocol are approved.
+5. Write the project result around the corrected protocol and its limitations.
 
 ## 12. Deferred extensions
 
-Post-Adam projection or state alignment, learned routing, mixture-of-experts, spatial/spectral allocation, physics-informed losses, multiple backbones, a second PDE system, theory of disagreement-to-risk calibration, and journal-scale replication remain continuation options.
+Post-Adam projection or state alignment, learned routing, mixture-of-experts,
+physics-informed losses, multiple backbones, a second PDE system, theory of
+disagreement-to-risk calibration, and journal-scale replication remain
+continuation options.
 
 ## 13. Provenance and source files
 
 - [`sources/a.md`](sources/a.md) and [`sources/b.md`](sources/b.md) are temporary-chat critiques preserved as planning inputs.
 - [`sources/shared_chatgpt_response.md`](sources/shared_chatgpt_response.md) archives the later shared discussion.
 - [`sources/shared_chatgpt_response_earlier.md`](sources/shared_chatgpt_response_earlier.md) archives the earlier shared discussion.
-- [`PLAN.md`](PLAN.md) contains the detailed DCRP mathematical plan, evidence gates, and extension ideas.
+- [`REFERENCE_GRADIENT_PLAN.md`](REFERENCE_GRADIENT_PLAN.md) contains the historical comparator update, pilot gate, and stop conditions. [`SPECTRAL_PLAN.md`](SPECTRAL_PLAN.md), [`PARETO_SCALARIZATION_PLAN.md`](PARETO_SCALARIZATION_PLAN.md), and [`PLAN.md`](PLAN.md) are superseded records.
 - The parent benchmark is the ignored `tsunami-surrogate/` checkout; this repository does not copy its private data, checkpoints, or credentials. Required loader/utilities and pooled-reference configuration snapshots remain vendored locally with provenance, while runtime parent imports use the `tsunami_surrogate` namespace.
 - Literature and venue claims from shared chats are historical until verified against primary sources.
+
+### 2026-11-08: gated reference-gradient branch
+
+- [x] Audited the parent-paper motivation: solver conditioning improves each
+  requested target and gives the largest relative gain to Boussinesq.
+- [x] Measured a repeatable reference-gradient norm imbalance on conditioned
+  baseline checkpoints; maximum-to-minimum ratios were `1.73`, `1.94`, and
+  `1.90` for seeds `18`, `36`, and `67`.
+- [x] Added bounded gated reference-gradient balancing on top of AdamW, with
+  checkpointed state and per-step gradient diagnostics.
+- [x] Added synthetic unit and smoke coverage.
+- [x] Completed the short matched parent train/validation pilot; gated
+  balancing improved worst-reference, mean-reference, and overall validation
+  relative `L2` for all three seeds, with approximately `1.17x` mean training
+  wall-time cost.
+- [x] Closed the corrected parent-row candidate screen without a full-budget
+  confirmation because the two-of-three improvement gate failed.
+
+### 2026-11-16: parent-compatible baseline and candidate audit
+
+- [x] Added independent pooled-row batching with 21 rows per solver and 476
+  optimizer steps per epoch, matching the parent training matrix.
+- [x] Fixed row-evaluation accumulation so solver-ordered validation batches
+  retain all three reference metrics.
+- [x] Completed the three-seed four-epoch equal-AdamW parity pilot; the results
+  are recorded in `PARENT_ROW_PARITY_REPORT.md`.
+- [x] Completed the corrected gated reference-gradient screen; it improved only
+  one seed, cost 1.45x to 1.69x the null, and is closed without full confirmation.
+- [x] Kept the reserved final-test pool closed.
 
 ## 14. Implementation status
 
@@ -232,3 +300,9 @@ source of truth rather than an inferred summary of the working tree.
 - [x] Implemented the pure R0 signal-analysis module and strict train/validation bundle contract without changing training.
 - [x] Completed full R0 on 10,000 train and 1,000 validation scenarios; disagreement did not add supported predictive value, so the DCRP method branch is stopped and R1 is not run.
 - [ ] Keep the reserved fresh-test pool closed until R4.
+
+### 2026-11-08 spectral branch
+
+- [x] Implemented bounded radial Fourier residual weighting and a train/validation spectral-band audit.
+- [x] Completed the three-seed parent pilot against the horizon-weighted baseline; spectral weighting was slightly worse on mean and worst-reference relative `L2` for all seeds.
+- [x] Stopped spectral preference expansion; retain the loss and audit as comparator infrastructure and keep the fresh test closed.

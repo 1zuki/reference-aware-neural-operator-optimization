@@ -1,30 +1,36 @@
-# Disagreement-Conditioned Pareto Optimization for Tsunami Neural Operators
+# Parent-Compatible Reference-Aware Optimization for Tsunami Neural Operators
 
-Research planning and implementation repository for DCRP, a disagreement-conditioned Pareto allocation study in solver-conditioned tsunami neural operators trained on matched numerical references.
+Research code for evidence-gated optimization objectives in solver-conditioned
+tsunami neural operators with matched numerical references.
 
 ## Locked direction
 
-We build around this question:
-
-> Can matched numerical-reference disagreement condition a robust/Pareto allocation policy that improves the mean-versus-worst-reference trade-off of a shared tsunami neural operator?
-
-The conditional optimization question is whether this signal improves a declared mean-versus-worst-reference objective under a fixed budget. The project uses ordinary AdamW as the training optimizer. The candidate contribution is the allocation policy: how scenario attention and reference loss weights respond to matched solver disagreement.
-
-The central mechanistic hypothesis is:
+The supported result is a reproducible parent-compatible baseline:
 
 ```text
-matched target disagreement
-        -> reference/scenario risk allocation
-        -> mean-versus-worst-reference Pareto trade-off
+pooled solver rows -> 21 rows per reference per batch -> equal AdamW
 ```
 
-Every arrow is an empirical question. Negative cosine similarity is a gradient diagnostic; it is not, by itself, evidence of negative transfer.
+The research question remains:
+
+> Can an optimizer improve the solver-conditioned tsunami neural operator under the parent training protocol without losing target-specific gains?
+
+The null is ordinary AdamW with equal-reference horizon-weighted MSE. Gated
+reference-gradient balancing is retained as a transparent comparator:
+
+```text
+u_r = clip((mean(n) / (n_r + eps))^gamma, min_weight, max_weight)
+g   = mean_r(weight_r * g_r)
+```
+
+The weights are smoothed, bounded, and gated. When the gate is closed, the
+update is the equal AdamW baseline. The reserved test split remains closed.
 
 ## Project identity
 
-- **Working paper title:** Disagreement-Conditioned Pareto Optimization for Solver-Conditioned Tsunami Neural Operators
-- **Internal method family:** `DCRP` (Disagreement-Conditioned Robust/Pareto allocation)
-- **Candidate method:** a bounded scenario-sampling and reference-weighting policy, only if the signal and pilot gates justify it.
+- **Working paper title:** Parent-Compatible Reference-Aware Optimization for Solver-Conditioned Tsunami Neural Operators
+- **Supported baseline:** equal-reference AdamW with balanced independent solver rows.
+- **Historical comparator:** bounded inverse-gradient reference balancing with an AdamW base optimizer.
 
 ## Why this benchmark
 
@@ -36,17 +42,15 @@ The parent project, [`tsunami-surrogate`](tsunami-surrogate/README.md), provides
 - reference-specific, cross-reference, horizon, and robustness diagnostics;
 - a conventional AdamW training procedure that can serve as a controlled baseline.
 
-The parent manuscript studies how numerical-reference choice changes surrogate evaluation. This project studies whether the same matched-reference structure can guide a robust/Pareto training allocation. The parent work is prior context; its private data, checkpoints, and credentials are not copied here.
+The parent manuscript studies how numerical-reference choice changes surrogate evaluation and shows that solver identity improves agreement with each requested target. This project tests whether the same matched-reference structure can guide the training update. The parent work is prior context; its private data, checkpoints, and credentials are not copied here.
 
 ## What we will do
 
 1. Freeze the parent benchmark contract: data lineage, splits, normalization, architecture, horizon loss, checkpoint rules, and baseline optimizer.
-2. Measure matched target disagreement and held-out baseline error under ordinary AdamW.
-3. Retain the shared-trunk/reference-head and independent models as Gate-A context controls, with compute and capacity accounting.
-4. Run a train/validation-only signal check for matched disagreement versus ordinary scenario difficulty.
-5. Use a stratified shuffled-disagreement control that preserves solver-pair and horizon distributions while destroying scenario correspondence.
-6. If the signal survives, compare disagreement-only allocation, bounded robust weighting, difficulty-only allocation, and the combined DCRP policy under ordinary AdamW.
-7. Use fresh final-test data, multiple seeds, paired intervals, and resource accounting before making a method or publication claim.
+2. Retain the shared-trunk/reference-head and independent models as Gate-A context controls, with compute and capacity accounting.
+3. Measure reference-gradient norms and alignment on the conditioned baseline.
+4. Compare candidate optimizers only under the parent-compatible row protocol.
+5. Use train/validation evidence, multiple seeds, paired intervals, and resource accounting before making a method or publication claim.
 
 ## Scope
 
@@ -54,8 +58,8 @@ The parent manuscript studies how numerical-reference choice changes surrogate e
 
 - one parent tsunami benchmark;
 - one fixed solver-conditioned neural-operator architecture;
-- Gate A context plus R0–R2 evidence gates;
-- a small, fair DCRP baseline set;
+- Gate A context plus the gradient-geometry and reference-gradient pilot gates;
+- a small, fair optimizer comparison;
 - at least three seeds for the core comparison when compute allows;
 - validation-only method selection and a fresh or explicitly separated final test.
 
@@ -74,13 +78,16 @@ These are continuation options, not promises of multiple papers.
 
 ## Current status
 
-The full R0 signal gate is complete on all 10,000 train and 1,000 validation
-scenarios and fails: disagreement does not add supported predictive value beyond
-the controls. The conditioned AdamW model remains the baseline study, the R1
-DCRP pilot is stopped, and the reserved final-test pool remains closed. See
-[`R0_SIGNAL_REVIEW.md`](R0_SIGNAL_REVIEW.md) for the measured result.
+The disagreement R0 gate, Pareto scalarization, spectral weighting, and gated
+reference-gradient balancing all failed their corrected improvement gates. They
+remain historical comparators. The parent-compatible row baseline and its
+validation evidence are recorded in
+[`PARENT_ROW_PARITY_REPORT.md`](PARENT_ROW_PARITY_REPORT.md); the gradient
+candidate result is in
+[`REFERENCE_GRADIENT_PARENT_ROW_REPORT.md`](REFERENCE_GRADIENT_PARENT_ROW_REPORT.md).
+The fresh test remains closed.
 
-The detailed plan is in [`PLAN.md`](PLAN.md). The canonical execution record is in [`PROJECT_DECISION_AND_ROADMAP.md`](PROJECT_DECISION_AND_ROADMAP.md).
+The canonical execution record is in [`PROJECT_DECISION_AND_ROADMAP.md`](PROJECT_DECISION_AND_ROADMAP.md).
 
 Run the R0 gate after producing fixed-baseline predictions for both allowed
 splits:
@@ -98,9 +105,17 @@ The code follows the parent project layout:
 
 - `src/data`: matched-reference `.npz` loading, validation, and a synthetic smoke dataset;
 - `src/models`: a solver-conditioned FNO, shared-trunk/reference-head control, and independent reference control;
-- `src/training`: equal-reference AdamW training and validation metrics;
-- `src/evaluation`: target disagreement and the train/validation-only R0 signal gate;
+- `src/training`: AdamW training, reference-gradient balancing, validation metrics, and historical comparator losses;
+- `src/evaluation`: target disagreement, R0 signal analysis, and historical spectral residual audits;
 - `configs/` and `scripts/`: YAML-driven entrypoints matching the sibling project style.
+
+Run the frequency audit on an R0 bundle with:
+
+```bash
+python scripts/audit_spectral_bundle.py \
+  --bundle /path/to/train-r0.npz --split train \
+  --output /path/to/spectral-report.json
+```
 
 The portable dataset contract is:
 
