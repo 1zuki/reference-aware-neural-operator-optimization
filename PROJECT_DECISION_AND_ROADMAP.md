@@ -280,6 +280,12 @@ The next fixed-seed protocol is frozen in
 [`PREREGISTERED_PROPOSAL_BLEND_REPLICATION.md`](PREREGISTERED_PROPOSAL_BLEND_REPLICATION.md)
 with new seeds `31415`, `271828`, and `65537`.
 
+The preregistered replication completed with all three seeds improving on both
+validation summaries. The paired worst-reference delta was `-0.001819` with
+`df=2` interval `[-0.004201, 0.000563]`. This supports the candidate as a
+serious research direction while leaving the single-benchmark claim
+exploratory.
+
 ## 14. Implementation status
 
 Status is updated after every implementation slice so the roadmap remains the

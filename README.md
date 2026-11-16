@@ -103,6 +103,8 @@ budget, but those seeds were selected after the original result, so the pooled
 evidence remains exploratory.
 The next fixed-seed protocol is recorded in
 [`PREREGISTERED_PROPOSAL_BLEND_REPLICATION.md`](PREREGISTERED_PROPOSAL_BLEND_REPLICATION.md).
+Its three seeds all improved under full training. The paired interval still
+crosses zero, so the result remains exploratory.
 
 The canonical execution record is in [`PROJECT_DECISION_AND_ROADMAP.md`](PROJECT_DECISION_AND_ROADMAP.md).
 

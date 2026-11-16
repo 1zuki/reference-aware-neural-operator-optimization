@@ -110,3 +110,28 @@ The independent-seed confirmation uses
 `configs/experiment/reference_proposal_blend_replication_confirmation.yaml`.
 The reproducible paired comparison is generated with
 `scripts/summarize_optimizer_comparison.py`.
+
+## Preregistered replication
+
+The fixed protocol in
+[`PREREGISTERED_PROPOSAL_BLEND_REPLICATION.md`](PREREGISTERED_PROPOSAL_BLEND_REPLICATION.md)
+was run after the document was committed. All three frozen seeds improved on
+both metrics:
+
+| seed | baseline worst rel. L2 | proposal-blend worst rel. L2 | delta | baseline mean rel. L2 | proposal-blend mean rel. L2 | delta |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 31415 | 0.348645207 | 0.345971931 | -0.002673276 | 0.320466313 | 0.317890989 | -0.002575325 |
+| 271828 | 0.354032588 | 0.353250501 | -0.000782088 | 0.324953763 | 0.323924823 | -0.001028940 |
+| 65537 | 0.354345898 | 0.352343236 | -0.002002663 | 0.323919856 | 0.322115883 | -0.001803974 |
+
+The preregistered worst-reference mean delta was `-0.001819` with a corrected
+two-sided 95% interval `[-0.004201, 0.000563]` using `df=2`. The
+mean-reference delta was `-0.001803` with interval
+`[-0.003724, 0.000118]`. All three seeds improved, but both intervals include
+zero. The candidate used 5,712 backward passes versus 1,904 for the baseline
+and about 2.3× the train wall time.
+
+This is the first result collected under a fixed seed and analysis rule. It
+supports the proposal blend as a serious candidate for a larger study. The
+single-benchmark evidence still does not support a universal optimizer claim or
+automatic fresh-test access.
