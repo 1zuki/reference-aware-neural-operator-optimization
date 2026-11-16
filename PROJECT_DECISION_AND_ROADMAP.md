@@ -286,6 +286,12 @@ validation summaries. The paired worst-reference delta was `-0.001819` with
 serious research direction while leaving the single-benchmark claim
 exploratory.
 
+The preregistered horizon audit also shows aggregate improvement for all three
+references in all three seeds. Improvements occur on 90.0% of Hydrostatic
+horizons, 90.7% of MUSCL-HR horizons, and 84.7% of Boussinesq horizons. The
+details are in
+[`REFERENCE_PROPOSAL_BLEND_HORIZON_REPORT.md`](REFERENCE_PROPOSAL_BLEND_HORIZON_REPORT.md).
+
 ## 14. Implementation status
 
 Status is updated after every implementation slice so the roadmap remains the

@@ -105,6 +105,8 @@ The next fixed-seed protocol is recorded in
 [`PREREGISTERED_PROPOSAL_BLEND_REPLICATION.md`](PREREGISTERED_PROPOSAL_BLEND_REPLICATION.md).
 Its three seeds all improved under full training. The paired interval still
 crosses zero, so the result remains exploratory.
+The validation horizon decomposition is recorded in
+[`REFERENCE_PROPOSAL_BLEND_HORIZON_REPORT.md`](REFERENCE_PROPOSAL_BLEND_HORIZON_REPORT.md).
 
 The canonical execution record is in [`PROJECT_DECISION_AND_ROADMAP.md`](PROJECT_DECISION_AND_ROADMAP.md).
 
