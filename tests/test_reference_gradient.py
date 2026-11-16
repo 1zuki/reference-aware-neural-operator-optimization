@@ -67,6 +67,7 @@ def test_loss_aware_balancer_upweights_higher_loss_reference():
     _, stats = balancer.combine(gradients, [1.0, 1.0, 4.0])
 
     assert stats["reference_gradient_gate"] == 1.0
-    assert stats["reference_gradient_loss_weight_2"] > (
-        stats["reference_gradient_loss_weight_0"]
+    assert (
+        stats["reference_gradient_loss_weight_2"]
+        > (stats["reference_gradient_loss_weight_0"])
     )

@@ -2,8 +2,7 @@ from __future__ import annotations
 
 import json
 
-from scripts.run_reference_gradient_pilot import _merge_results
-from scripts.run_reference_gradient_pilot import _completed_run_reason
+from scripts.run_reference_gradient_pilot import _completed_run_reason, _merge_results
 
 
 def test_reference_gradient_pilot_merges_seed_summaries_without_dropping_runs():

@@ -145,7 +145,10 @@ def test_parent_row_dataset_and_sampler_match_parent_batch_contract(tmp_path: Pa
     assert len(dataset) == 12
     assert len(sampler) == 2
     for batch in sampler:
-        counts = [sum(dataset._reference_by_index[index] == ref for index in batch) for ref in range(3)]
+        counts = [
+            sum(dataset._reference_by_index[index] == ref for index in batch)
+            for ref in range(3)
+        ]
         assert counts == [2, 2, 2]
     row = dataset[0]
     assert row["x"].shape == (3, 2, 2)

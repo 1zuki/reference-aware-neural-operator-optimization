@@ -15,10 +15,9 @@ from torch.utils.data import Dataset, Sampler
 
 from src.data.reference_dataset import save_reference_dataset
 from src.parent_surrogate.data.dataset import (
-    LoadedArrays,
     PROCESSED_MANIFEST_SCHEMA_ID,
+    LoadedArrays,
     ShardedTsunamiDataset,
-    _load_arrays,
     _canonical_solver_name,
 )
 from src.parent_surrogate.utils.hashing import sha256_file
@@ -132,12 +131,17 @@ def _cache_manifest_matches(
     if len(cached_shards) != len(source_shards):
         return False
     for cached, source in zip(cached_shards, source_shards):
-        if not isinstance(cached, dict) or cached.get("source_file") != source.get("file"):
+        if not isinstance(cached, dict) or cached.get("source_file") != source.get(
+            "file"
+        ):
             return False
         if cached.get("source_sha256") != source.get("sha256"):
             return False
         for key in ("x_file", "y_file", "metadata_file"):
-            if not isinstance(cached.get(key), str) or not (cache_root / cached[key]).is_file():
+            if (
+                not isinstance(cached.get(key), str)
+                or not (cache_root / cached[key]).is_file()
+            ):
                 return False
     return True
 
@@ -210,8 +214,12 @@ class _FastShardedTsunamiDataset(ShardedTsunamiDataset):
             self._cache.move_to_end(shard_idx)
             return cached
         shard = self._fast_manifest["shards"][shard_idx]
-        x = np.load(self._cache_root / shard["x_file"], mmap_mode="r", allow_pickle=False)
-        y = np.load(self._cache_root / shard["y_file"], mmap_mode="r", allow_pickle=False)
+        x = np.load(
+            self._cache_root / shard["x_file"], mmap_mode="r", allow_pickle=False
+        )
+        y = np.load(
+            self._cache_root / shard["y_file"], mmap_mode="r", allow_pickle=False
+        )
         metadata = json.loads(
             (self._cache_root / shard["metadata_file"]).read_text(encoding="utf-8")
         )
@@ -660,9 +668,7 @@ class ParentCompatibleBatchSampler(Sampler[list[int]]):
         self.seed = int(seed)
         self.epoch = 0
         self.per_reference = self.batch_size // dataset.num_references
-        self.groups = {
-            reference: [] for reference in range(dataset.num_references)
-        }
+        self.groups = {reference: [] for reference in range(dataset.num_references)}
         for index, reference in enumerate(dataset._reference_by_index):
             self.groups[int(reference)].append(index)
         counts = {key: len(value) for key, value in self.groups.items()}

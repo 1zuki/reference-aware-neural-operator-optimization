@@ -86,7 +86,11 @@ def main() -> None:
     device = resolve_device(str(args.device or config.get("device", "auto")))
     output_root = ROOT / str(config["output_root"])
     results = []
-    seeds = [args.seed] if args.seed is not None else [int(value) for value in pilot["seeds"]]
+    seeds = (
+        [args.seed]
+        if args.seed is not None
+        else [int(value) for value in pilot["seeds"]]
+    )
     conditions = [args.condition] if args.condition else list(pilot["conditions"])
     for seed in seeds:
         for condition in conditions:
@@ -115,11 +119,15 @@ def main() -> None:
                         flush=True,
                     )
                     continue
-                resume_path = output_root / condition / f"seed_{seed}" / "checkpoints/last.pt"
+                resume_path = (
+                    output_root / condition / f"seed_{seed}" / "checkpoints/last.pt"
+                )
                 if not resume_path.is_file():
                     output_dir = output_root / condition / f"seed_{seed}"
                     if output_dir.exists() and any(output_dir.iterdir()):
-                        raise FileNotFoundError(f"Cannot resume run without {resume_path}")
+                        raise FileNotFoundError(
+                            f"Cannot resume run without {resume_path}"
+                        )
                     resume_path = None
             elif (output_root / condition / f"seed_{seed}").exists() and any(
                 (output_root / condition / f"seed_{seed}").iterdir()

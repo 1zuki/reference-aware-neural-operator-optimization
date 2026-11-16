@@ -156,7 +156,10 @@ class ReferenceGradientBalancer:
             loss_weights = torch.ones_like(raw_weights)
         else:
             losses = torch.stack(
-                [torch.as_tensor(value, device=device, dtype=torch.float32) for value in reference_losses]
+                [
+                    torch.as_tensor(value, device=device, dtype=torch.float32)
+                    for value in reference_losses
+                ]
             )
             if not bool(torch.isfinite(losses).all().item()):
                 raise FloatingPointError("Non-finite reference loss")
