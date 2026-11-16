@@ -51,6 +51,24 @@ not reliably transfer from train-batch geometry to validation error. Keep this
 candidate as the strongest applied-update comparator. Do not claim a confirmed
 optimizer improvement or open the fresh-test pool.
 
+## Conservative and absolute-score checks
+
+A 25% blend reduced the size of the seed-67 regression in the exploratory
+screen, but the full confirmation remained mixed:
+
+| seed | baseline worst rel. L2 | 25% blend worst rel. L2 | delta |
+| ---: | ---: | ---: | ---: |
+| 18 | 0.342430170 | 0.341200821 | -0.001229349 |
+| 36 | 0.343852954 | 0.343871883 | +0.000018928 |
+| 67 | 0.341424103 | 0.341745223 | +0.000321119 |
+
+The paired mean delta was `-0.000296` with an interval of approximately
+`[-0.001614, 0.001021]`. A separate 50-batch screen scored proposals using
+absolute first-order loss changes instead of gradient-normalized changes. It
+improved seeds 18 and 36, while seed 67 regressed by `+0.001083` on
+worst-reference relative `L2`. Both checks leave the normalized 50% proposal
+blend as the strongest comparator, with no confirmed optimizer improvement.
+
 ## Reproduction
 
 ```bash

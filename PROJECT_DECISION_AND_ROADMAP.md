@@ -264,6 +264,12 @@ full evidence is in
 This is the strongest comparator in the current repository. The project still
 does not have a confirmed optimizer contribution.
 
+The 25% blend confirmation and the absolute-loss scoring check were also
+completed. The 25% blend reduced the seed-67 regression but produced a paired
+worst-reference delta of `-0.000296` with an interval crossing zero. Absolute
+scoring still regressed on seed 67. These variants are retained as negative
+controls in the proposal-blend report.
+
 ## 14. Implementation status
 
 Status is updated after every implementation slice so the roadmap remains the
