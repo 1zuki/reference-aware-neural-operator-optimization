@@ -107,6 +107,8 @@ Its three seeds all improved under full training. The paired interval still
 crosses zero, so the result remains exploratory.
 The validation horizon decomposition is recorded in
 [`REFERENCE_PROPOSAL_BLEND_HORIZON_REPORT.md`](REFERENCE_PROPOSAL_BLEND_HORIZON_REPORT.md).
+The fresh-test reservation preflight and larger-target generation sequence are
+recorded in [`FINAL_TEST_PREFLIGHT.md`](FINAL_TEST_PREFLIGHT.md).
 
 The canonical execution record is in [`PROJECT_DECISION_AND_ROADMAP.md`](PROJECT_DECISION_AND_ROADMAP.md).
 

@@ -292,6 +292,11 @@ horizons, 90.7% of MUSCL-HR horizons, and 84.7% of Boussinesq horizons. The
 details are in
 [`REFERENCE_PROPOSAL_BLEND_HORIZON_REPORT.md`](REFERENCE_PROPOSAL_BLEND_HORIZON_REPORT.md).
 
+The final-test reservation preflight passes its contract checks. Local storage
+and memory are too constrained for a responsible one-time generation. The
+exact target requirements and command sequence are recorded in
+[`FINAL_TEST_PREFLIGHT.md`](FINAL_TEST_PREFLIGHT.md).
+
 ## 14. Implementation status
 
 Status is updated after every implementation slice so the roadmap remains the
