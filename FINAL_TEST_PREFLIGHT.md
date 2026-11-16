@@ -52,4 +52,15 @@ new scenario manifest, train/validation/test overlap checks, shard hashes,
 normalization lineage, and processed reference roster before evaluating the
 frozen baseline and proposal-blend checkpoints.
 
+Materialize the resolved configs without generating data:
+
+```bash
+.venv/bin/python scripts/prepare_fresh_test_configs.py \
+  --parent-root tsunami-surrogate \
+  --output-dir /path/to/fresh-test-configs
+```
+
+The command writes a resolution manifest and prints the exact generation and
+preprocessing commands for the larger target.
+
 No local generation was started during this preflight.
