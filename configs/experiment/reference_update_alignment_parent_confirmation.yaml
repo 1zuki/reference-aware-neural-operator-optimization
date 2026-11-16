@@ -1,0 +1,15 @@
+defaults:
+  - reference_update_alignment_parent_pilot.yaml
+
+schema_version: reference-update-alignment.parent-confirmation.v1
+description: >-
+  Full train/validation-only confirmation of the bounded post-Adam
+  reference update-alignment policy against the parent-row AdamW baseline.
+  Test access is forbidden.
+output_root: experiments/reference_update_alignment_parent_confirmation
+
+pilot:
+  conditions: [update_alignment]
+  seeds: [18, 36, 67]
+  epochs: 4
+  max_train_batches: 476

@@ -1,0 +1,15 @@
+defaults:
+  - reference_proposal_blend_parent_screen.yaml
+
+schema_version: reference-proposal-blend.parent-confirmation.v1
+description: >-
+  Full train/validation-only confirmation of the bounded worst-reference
+  Adam-space proposal blend against the parent-row AdamW baseline. Test access
+  is forbidden.
+output_root: experiments/reference_proposal_blend_parent_confirmation
+
+pilot:
+  conditions: [proposal_blend]
+  seeds: [18, 36, 67]
+  epochs: 4
+  max_train_batches: 476

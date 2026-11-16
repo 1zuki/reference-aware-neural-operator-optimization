@@ -7,9 +7,9 @@ import torch
 from torch.utils.data import DataLoader, Dataset
 
 from src.data.reference_dataset import save_reference_dataset
-from src.training.runner import _load_initial_checkpoint, run_training
-from src.training.engine import evaluate
 from src.models import FNO2D
+from src.training.engine import evaluate
+from src.training.runner import _load_initial_checkpoint, run_training
 
 
 class _IndependentReferenceRows(Dataset):
@@ -17,7 +17,11 @@ class _IndependentReferenceRows(Dataset):
 
     def __init__(self):
         self.rows = [
-            {"x": torch.zeros(1, 2, 2), "y": torch.full((1, 2, 2), float(reference)), "reference_index": reference}
+            {
+                "x": torch.zeros(1, 2, 2),
+                "y": torch.full((1, 2, 2), float(reference)),
+                "reference_index": reference,
+            }
             for reference in (0, 0, 1, 1, 2, 2)
         ]
 
@@ -38,7 +42,9 @@ def test_row_evaluation_tracks_references_when_batches_are_solver_ordered():
     metrics = evaluate(
         _ZeroReferenceModel(),
         loader,
-        lambda prediction, target, reference_index: (prediction - target).square().mean(),
+        lambda prediction, target, reference_index: (
+            (prediction - target).square().mean()
+        ),
         torch.device("cpu"),
     )
 
@@ -105,6 +111,56 @@ def test_training_writes_parent_style_checkpoints_and_scheduler(tmp_path: Path):
     assert "directed_update_effects" not in diagnostic_rows[1]
     assert "disagreement" in diagnostic_rows[1]
     assert diagnostic_rows[1]["resources"]["process_peak_rss_bytes"] > 0
+
+
+def test_training_supports_post_adam_reference_update_alignment(tmp_path: Path):
+    inputs = torch.randn(6, 2, 8, 8).numpy()
+    targets = torch.randn(6, 3, 2, 8, 8).numpy()
+    names = ("hydrostatic", "muscl_hr", "boussinesq")
+    train_path = save_reference_dataset(tmp_path / "train.npz", inputs, targets, names)
+    val_path = save_reference_dataset(
+        tmp_path / "val.npz", inputs[:3], targets[:3], names
+    )
+    output = tmp_path / "update-aligned-run"
+    config = {
+        "seed": 7,
+        "output_dir": str(output),
+        "data": {
+            "train_path": str(train_path),
+            "val_path": str(val_path),
+            "batch_size": 2,
+            "diagnostic_batch_size": 2,
+            "num_workers": 0,
+        },
+        "model": {
+            "name": "fno2d",
+            "width": 4,
+            "modes1": 2,
+            "modes2": 2,
+            "depth": 1,
+            "padding": 1,
+            "use_grid": True,
+        },
+        "train": {
+            "epochs": 1,
+            "lr": 0.001,
+            "loss": "mse",
+            "grad_clip": 1.0,
+            "checkpoint_metric": "val_rel_l2",
+            "early_stopping": {"patience": 2, "min_delta": 0.0},
+            "reference_update_alignment": {
+                "enabled": True,
+                "slack_cosine": 0.0,
+                "max_correction_ratio": 1.0,
+            },
+        },
+    }
+
+    run_training(config, torch.device("cpu"))
+    history = json.loads((output / "history.json").read_text(encoding="utf-8"))
+
+    assert "reference_update_alignment_gate_count" in history[0]["train"]
+    assert history[0]["train"]["backward_passes"] == 9.0
 
 
 def test_initialization_loads_parent_fno_checkpoint_key_layout(tmp_path: Path):

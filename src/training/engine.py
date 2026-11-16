@@ -9,6 +9,11 @@ from torch import nn
 
 from .metrics import MetricAccumulator
 from .reference_gradient import ReferenceGradientBalancer
+from .update_geometry import (
+    ReferenceAwareAdamW,
+    SoftReferenceUpdateAlignment,
+    WorstReferenceProposalBlend,
+)
 
 
 def _forward(model: nn.Module, batch: dict[str, Any]) -> torch.Tensor:
@@ -33,12 +38,16 @@ def _flatten_references(batch: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def _reference_gradient_step(
+def _collect_reference_gradients(
     model: nn.Module,
     batch: dict[str, Any],
     loss_fn: Callable[..., torch.Tensor],
-    balancer: ReferenceGradientBalancer,
-) -> tuple[torch.Tensor, dict[str, float], int]:
+) -> tuple[
+    torch.Tensor,
+    list[tuple[torch.Tensor | None, ...]],
+    list[torch.Tensor],
+    int,
+]:
     parameters = [
         parameter for parameter in model.parameters() if parameter.requires_grad
     ]
@@ -65,12 +74,67 @@ def _reference_gradient_step(
                 allow_unused=True,
             )
         )
-    combined, gradient_stats = balancer.combine(
-        reference_gradients, reference_losses
+    return (
+        torch.stack(reference_losses).mean(),
+        reference_gradients,
+        reference_losses,
+        int(references.numel()),
     )
+
+
+def _reference_gradient_step(
+    model: nn.Module,
+    batch: dict[str, Any],
+    loss_fn: Callable[..., torch.Tensor],
+    balancer: ReferenceGradientBalancer,
+) -> tuple[torch.Tensor, dict[str, float], int]:
+    loss, reference_gradients, reference_losses, reference_count = (
+        _collect_reference_gradients(model, batch, loss_fn)
+    )
+    combined, gradient_stats = balancer.combine(reference_gradients, reference_losses)
+    parameters = [
+        parameter for parameter in model.parameters() if parameter.requires_grad
+    ]
     for parameter, gradient in zip(parameters, combined):
         parameter.grad = gradient
-    return torch.stack(reference_losses).mean(), gradient_stats, int(references.numel())
+    return loss, gradient_stats, reference_count
+
+
+def _reference_update_step(
+    model: nn.Module,
+    batch: dict[str, Any],
+    loss_fn: Callable[..., torch.Tensor],
+    optimizer: torch.optim.Optimizer,
+    policy: SoftReferenceUpdateAlignment | WorstReferenceProposalBlend,
+    grad_clip: float | None,
+) -> tuple[torch.Tensor, dict[str, float], int]:
+    if not isinstance(optimizer, ReferenceAwareAdamW):
+        raise TypeError("reference_update_alignment requires ReferenceAwareAdamW")
+    loss, reference_gradients, _, reference_count = _collect_reference_gradients(
+        model, batch, loss_fn
+    )
+    parameters = [
+        parameter for parameter in model.parameters() if parameter.requires_grad
+    ]
+    mean_gradients = []
+    for parameter_index in range(len(parameters)):
+        values = [
+            gradients[parameter_index]
+            for gradients in reference_gradients
+            if gradients[parameter_index] is not None
+        ]
+        mean_gradients.append(None if not values else sum(values) / reference_count)
+    for parameter, gradient in zip(parameters, mean_gradients):
+        parameter.grad = gradient
+    if grad_clip is not None:
+        torch.nn.utils.clip_grad_norm_(model.parameters(), grad_clip)
+        mean_gradients = [parameter.grad for parameter in parameters]
+    gradient_stats = optimizer.step_with_reference_gradients(
+        reference_gradients,
+        mean_gradients=mean_gradients,
+        policy=policy,
+    )
+    return loss, gradient_stats, reference_count
 
 
 def train_one_epoch(
@@ -82,7 +146,15 @@ def train_one_epoch(
     grad_clip: float | None = None,
     max_batches: int | None = None,
     reference_gradient_balancer: ReferenceGradientBalancer | None = None,
+    reference_update_alignment: SoftReferenceUpdateAlignment | None = None,
 ) -> dict[str, Any]:
+    if (
+        reference_gradient_balancer is not None
+        and reference_update_alignment is not None
+    ):
+        raise ValueError(
+            "reference gradient and update alignment policies are exclusive"
+        )
     model.train()
     started = time.perf_counter()
     total_loss = 0.0
@@ -108,14 +180,14 @@ def train_one_epoch(
             raise ValueError(
                 f"Prediction/target mismatch: {tuple(prediction.shape)} vs {tuple(batch['y'].shape)}"
             )
-        if reference_gradient_balancer is None:
+        if reference_gradient_balancer is None and reference_update_alignment is None:
             loss = loss_fn(prediction, batch["y"], batch["reference_index"])
             if not bool(torch.isfinite(loss).item()):
                 raise FloatingPointError("Non-finite training loss")
             loss.backward()
             backward_passes = 1
             gradient_stats = {}
-        else:
+        elif reference_gradient_balancer is not None:
             batch["prediction"] = prediction
             loss, gradient_stats, backward_passes = _reference_gradient_step(
                 model,
@@ -125,9 +197,22 @@ def train_one_epoch(
             )
             if not bool(torch.isfinite(loss).item()):
                 raise FloatingPointError("Non-finite balanced training loss")
-        if grad_clip is not None:
+        else:
+            batch["prediction"] = prediction
+            loss, gradient_stats, backward_passes = _reference_update_step(
+                model,
+                batch,
+                loss_fn,
+                optimizer,
+                reference_update_alignment,
+                grad_clip,
+            )
+            if not bool(torch.isfinite(loss).item()):
+                raise FloatingPointError("Non-finite update-aligned training loss")
+        if grad_clip is not None and reference_update_alignment is None:
             torch.nn.utils.clip_grad_norm_(model.parameters(), grad_clip)
-        optimizer.step()
+        if reference_update_alignment is None:
+            optimizer.step()
         total_loss += float(loss.detach().cpu()) * batch["x"].shape[0]
         examples += int(batch["x"].shape[0])
         steps += 1
@@ -142,7 +227,10 @@ def train_one_epoch(
         "backward_passes": float(backward_passes_total),
         "wall_time_s": float(time.perf_counter() - started),
     }
-    if reference_gradient_balancer is not None:
+    if (
+        reference_gradient_balancer is not None
+        or reference_update_alignment is not None
+    ):
         for name, value in gradient_stats_total.items():
             result[name] = value / max(1, steps)
     return result
@@ -189,9 +277,7 @@ def evaluate(model: nn.Module, loader, loss_fn, device: torch.device) -> dict[st
             for reference in range(len(metrics_by_reference)):
                 mask = references_batch == reference
                 if bool(mask.any()):
-                    metrics_by_reference[reference].update(
-                        prediction[mask], y[mask]
-                    )
+                    metrics_by_reference[reference].update(prediction[mask], y[mask])
             examples += int(x.shape[0])
             forward_passes += 1
             continue

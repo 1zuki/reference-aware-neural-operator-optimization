@@ -24,6 +24,11 @@ from src.models import build_model
 from src.training.engine import evaluate, train_one_epoch
 from src.training.losses import build_loss
 from src.training.reference_gradient import ReferenceGradientBalancer
+from src.training.update_geometry import (
+    ReferenceAwareAdamW,
+    SoftReferenceUpdateAlignment,
+    WorstReferenceProposalBlend,
+)
 from src.utils.config import save_config
 from src.utils.device import hardware_info
 
@@ -122,7 +127,7 @@ def _checkpoint_model_state(payload: Mapping[str, Any]) -> Mapping[str, Any]:
 def _parent_fno_state(state: Mapping[str, Any]) -> dict[str, Any]:
     mapped: dict[str, Any] = {}
     for key, value in state.items():
-        if key.startswith("lift.") or key.startswith("blocks."):
+        if key.startswith(("lift.", "blocks.")):
             mapped[f"backbone.{key}"] = value
         elif key.startswith("proj1."):
             mapped[f"projection.0.{key.removeprefix('proj1.')}"] = value
@@ -217,9 +222,7 @@ def run_training(
     train_cache_dir = (
         Path(fast_cache_dir) / "train" if fast_cache_dir is not None else None
     )
-    val_cache_dir = (
-        Path(fast_cache_dir) / "val" if fast_cache_dir is not None else None
-    )
+    val_cache_dir = Path(fast_cache_dir) / "val" if fast_cache_dir is not None else None
     parent_row_sampling = bool(data_cfg.get("parent_row_sampling", False))
     if parent_row_sampling:
         train_dataset = PooledReferenceRowDataset(
@@ -275,9 +278,18 @@ def run_training(
     ).to(device)
     if checkpoint is None and cfg.get("init_checkpoint"):
         _load_initial_checkpoint(model, cfg["init_checkpoint"])
-    optimizer = torch.optim.AdamW(
+    reference_update_cfg = train_cfg.get("reference_update_alignment", {})
+    update_alignment_enabled = isinstance(reference_update_cfg, Mapping) and bool(
+        reference_update_cfg.get("enabled", False)
+    )
+    optimizer_class = (
+        ReferenceAwareAdamW if update_alignment_enabled else torch.optim.AdamW
+    )
+    optimizer = optimizer_class(
         model.parameters(),
         lr=float(train_cfg.get("lr", 1e-3)),
+        betas=tuple(train_cfg.get("betas", (0.9, 0.999))),
+        eps=float(train_cfg.get("eps", 1e-8)),
         weight_decay=float(train_cfg.get("weight_decay", 1e-6)),
     )
     scheduler = None
@@ -313,6 +325,27 @@ def run_training(
             reference_gradient_balancer.load_state_dict(
                 checkpoint.get("reference_gradient_balancer")
             )
+    if reference_gradient_balancer is not None and update_alignment_enabled:
+        raise ValueError(
+            "reference_gradient_balancing and reference_update_alignment are exclusive"
+        )
+    if update_alignment_enabled:
+        update_policy = str(reference_update_cfg.get("policy", "soft"))
+        if update_policy == "soft":
+            reference_update_alignment = SoftReferenceUpdateAlignment.from_config(
+                reference_update_cfg
+            )
+        elif update_policy == "worst_reference_proposal":
+            reference_update_alignment = WorstReferenceProposalBlend.from_config(
+                reference_update_cfg
+            )
+        else:
+            raise ValueError(
+                "reference_update_alignment.policy must be soft or "
+                "worst_reference_proposal"
+            )
+    else:
+        reference_update_alignment = None
     checkpoint_metric = str(train_cfg.get("checkpoint_metric", "val_rel_l2"))
     early_cfg = train_cfg.get("early_stopping", {})
     patience = int(early_cfg.get("patience", 10))
@@ -425,6 +458,7 @@ def run_training(
                 grad_clip=train_cfg.get("grad_clip"),
                 max_batches=train_cfg.get("max_train_batches"),
                 reference_gradient_balancer=reference_gradient_balancer,
+                reference_update_alignment=reference_update_alignment,
             )
             val_metrics = evaluate(model, val_loader, loss_fn, device)
             resources = {

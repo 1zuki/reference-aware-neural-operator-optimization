@@ -1,0 +1,9 @@
+defaults:
+  - reference_update_alignment_parent_pilot.yaml
+
+schema_version: reference-update-alignment.parent-screen.v1
+output_root: experiments/reference_update_alignment_parent_screen
+
+pilot:
+  epochs: 4
+  max_train_batches: 50
