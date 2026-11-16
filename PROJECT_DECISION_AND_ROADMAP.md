@@ -238,8 +238,10 @@ continuation options.
   `0.705`.
 - [x] Confirmed that the equal-reference baseline update had a negative
   first-order loss change for every reference in the audited batches.
-- [ ] Sample more train batches and run a finite-step loss check before
-  implementing or selecting an update-level optimizer policy.
+- [x] Sample 50 train batches per seed and run the finite-step loss check. The
+  first-order proposal score tracks exact finite AdamW loss changes closely
+  for MUSCL-HR and Boussinesq, while Hydrostatic remains a measurable failure
+  mode. See `UPDATE_GEOMETRY_FINITE_STEP_AUDIT.md` and its JSON summary.
 
 The detailed evidence is in
 [`UPDATE_GEOMETRY_AUDIT.md`](UPDATE_GEOMETRY_AUDIT.md). This result closes the

@@ -51,6 +51,18 @@ not reliably transfer from train-batch geometry to validation error. Keep this
 candidate as the strongest applied-update comparator. Do not claim a confirmed
 optimizer improvement or open the fresh-test pool.
 
+The finite-step audit provides the local mechanism check that was missing from
+the initial two-batch geometry audit. Across 50 train batches for each of
+seeds `18`, `36`, and `67`, the first-order score correlated with the exact
+finite AdamW loss change at `0.984` to `0.999` across references. MUSCL-HR and
+Boussinesq had 96% to 98% sign agreement. Hydrostatic was weaker, with 78% to
+96% sign agreement, and seed 18 predicted a small improvement while the exact
+finite step was slightly harmful on average. This supports the score as a
+local ranking diagnostic while explaining why it cannot guarantee validation
+improvement. The full table and machine-readable summary are in
+[`UPDATE_GEOMETRY_FINITE_STEP_AUDIT.md`](UPDATE_GEOMETRY_FINITE_STEP_AUDIT.md)
+and [`UPDATE_GEOMETRY_FINITE_STEP_AUDIT.json`](UPDATE_GEOMETRY_FINITE_STEP_AUDIT.json).
+
 ## Conservative and absolute-score checks
 
 A 25% blend reduced the size of the seed-67 regression in the exploratory

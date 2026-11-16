@@ -1,0 +1,104 @@
+{
+  "audit": {
+    "batches_per_seed": 50,
+    "source_script": "scripts/audit_update_geometry.py",
+    "split": "train",
+    "test_access": "forbidden"
+  },
+  "schema_version": "update-geometry-finite-step-summary.v1",
+  "seeds": {
+    "18": {
+      "checkpoint": "experiments/reference_proposal_blend_parent_confirmation/proposal_blend/seed_18/best.pt",
+      "checkpoint_epoch": 4,
+      "config": "experiments/reference_proposal_blend_parent_confirmation/proposal_blend/seed_18/config.yaml",
+      "references": {
+        "boussinesq": {
+          "actual_improvement_fraction": 0.96,
+          "finite_step_rmse": 0.0001582215236302575,
+          "mean_actual_loss_change": -0.0006849053502082825,
+          "mean_predicted_loss_change": -0.0008118318997003371,
+          "prediction_actual_correlation": 0.9925507871389487,
+          "sign_agreement_fraction": 0.96
+        },
+        "hydrostatic": {
+          "actual_improvement_fraction": 0.44,
+          "finite_step_rmse": 8.83108631469451e-05,
+          "mean_actual_loss_change": 3.02639976143837e-05,
+          "mean_predicted_loss_change": -4.61989456516676e-05,
+          "prediction_actual_correlation": 0.9837000431514102,
+          "sign_agreement_fraction": 0.78
+        },
+        "muscl_hr": {
+          "actual_improvement_fraction": 0.84,
+          "finite_step_rmse": 0.00011609375363439392,
+          "mean_actual_loss_change": -0.0002515459060668945,
+          "mean_predicted_loss_change": -0.0003509368796221679,
+          "prediction_actual_correlation": 0.9903766020720768,
+          "sign_agreement_fraction": 0.96
+        }
+      }
+    },
+    "36": {
+      "checkpoint": "experiments/reference_proposal_blend_parent_confirmation/proposal_blend/seed_36/best.pt",
+      "checkpoint_epoch": 4,
+      "config": "experiments/reference_proposal_blend_parent_confirmation/proposal_blend/seed_36/config.yaml",
+      "references": {
+        "boussinesq": {
+          "actual_improvement_fraction": 0.92,
+          "finite_step_rmse": 0.000153324093635671,
+          "mean_actual_loss_change": -0.0005107100307941437,
+          "mean_predicted_loss_change": -0.0006384617796697967,
+          "prediction_actual_correlation": 0.996243043506916,
+          "sign_agreement_fraction": 0.96
+        },
+        "hydrostatic": {
+          "actual_improvement_fraction": 0.82,
+          "finite_step_rmse": 7.474072021701602e-05,
+          "mean_actual_loss_change": -0.00022190749645233153,
+          "mean_predicted_loss_change": -0.0002840854153146211,
+          "prediction_actual_correlation": 0.9923113857174332,
+          "sign_agreement_fraction": 0.96
+        },
+        "muscl_hr": {
+          "actual_improvement_fraction": 0.96,
+          "finite_step_rmse": 0.00010430772537051546,
+          "mean_actual_loss_change": -0.0005411220341920853,
+          "mean_predicted_loss_change": -0.0006274999650850077,
+          "prediction_actual_correlation": 0.9972272041712231,
+          "sign_agreement_fraction": 0.98
+        }
+      }
+    },
+    "67": {
+      "checkpoint": "experiments/reference_proposal_blend_parent_confirmation/proposal_blend/seed_67/best.pt",
+      "checkpoint_epoch": 4,
+      "config": "experiments/reference_proposal_blend_parent_confirmation/proposal_blend/seed_67/config.yaml",
+      "references": {
+        "boussinesq": {
+          "actual_improvement_fraction": 0.94,
+          "finite_step_rmse": 5.545035050504257e-05,
+          "mean_actual_loss_change": -0.0005306783318519592,
+          "mean_predicted_loss_change": -0.0005723591145942919,
+          "prediction_actual_correlation": 0.9992368804984996,
+          "sign_agreement_fraction": 0.98
+        },
+        "hydrostatic": {
+          "actual_improvement_fraction": 0.88,
+          "finite_step_rmse": 2.7920692108741504e-05,
+          "mean_actual_loss_change": -0.0002097402885556221,
+          "mean_predicted_loss_change": -0.00023324575156493665,
+          "prediction_actual_correlation": 0.9982316588854557,
+          "sign_agreement_fraction": 0.92
+        },
+        "muscl_hr": {
+          "actual_improvement_fraction": 0.78,
+          "finite_step_rmse": 3.6105927265697644e-05,
+          "mean_actual_loss_change": -0.00020449109375476838,
+          "mean_predicted_loss_change": -0.000234445303776738,
+          "prediction_actual_correlation": 0.9978146391667966,
+          "sign_agreement_fraction": 0.98
+        }
+      }
+    }
+  }
+}
