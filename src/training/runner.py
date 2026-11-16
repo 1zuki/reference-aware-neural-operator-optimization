@@ -10,6 +10,8 @@ from typing import Any
 import torch
 
 from src.data import create_reference_loader, load_reference_dataset
+from src.data.pooled_adapter import PooledReferenceRowDataset
+from src.data.reference_dataset import create_parent_row_loader
 from src.evaluation.diagnostics import (
     disagreement_metrics,
     memory_metrics,
@@ -21,6 +23,7 @@ from src.evaluation.diagnostics import (
 from src.models import build_model
 from src.training.engine import evaluate, train_one_epoch
 from src.training.losses import build_loss
+from src.training.reference_gradient import ReferenceGradientBalancer
 from src.utils.config import save_config
 from src.utils.device import hardware_info
 
@@ -97,12 +100,55 @@ def _resume_config(cfg: dict[str, Any], saved: Any) -> None:
     for value in (current, previous):
         value.pop("device", None)
         value.pop("output_dir", None)
+        value.pop("init_checkpoint", None)
         value.get("train", {}).pop("epochs", None)
         value.get("data", {}).pop("num_workers", None)
+        value.get("data", {}).pop("persistent_workers", None)
+        value.get("data", {}).pop("fast_cache_dir", None)
     if current != previous:
         raise ValueError(
             "Resume configuration differs from the checkpoint scientific contract"
         )
+
+
+def _checkpoint_model_state(payload: Mapping[str, Any]) -> Mapping[str, Any]:
+    for key in ("model", "model_state"):
+        state = payload.get(key)
+        if isinstance(state, Mapping):
+            return state
+    raise ValueError("Initialization checkpoint does not contain model weights")
+
+
+def _parent_fno_state(state: Mapping[str, Any]) -> dict[str, Any]:
+    mapped: dict[str, Any] = {}
+    for key, value in state.items():
+        if key.startswith("lift.") or key.startswith("blocks."):
+            mapped[f"backbone.{key}"] = value
+        elif key.startswith("proj1."):
+            mapped[f"projection.0.{key.removeprefix('proj1.')}"] = value
+        elif key.startswith("proj2."):
+            mapped[f"projection.2.{key.removeprefix('proj2.')}"] = value
+        else:
+            mapped[key] = value
+    return mapped
+
+
+def _load_initial_checkpoint(model: torch.nn.Module, path: str | Path) -> None:
+    checkpoint_path = Path(path)
+    payload = torch.load(checkpoint_path, map_location="cpu", weights_only=False)
+    if not isinstance(payload, Mapping):
+        raise TypeError(f"Invalid initialization checkpoint: {checkpoint_path}")
+    state = _checkpoint_model_state(payload)
+    try:
+        model.load_state_dict(state)
+    except RuntimeError as direct_error:
+        try:
+            model.load_state_dict(_parent_fno_state(state))
+        except RuntimeError as mapped_error:
+            raise ValueError(
+                "Initialization checkpoint is incompatible with the configured model: "
+                f"{checkpoint_path}\nDirect load: {direct_error}\nMapped load: {mapped_error}"
+            ) from mapped_error
 
 
 def _set_loader_epoch(loader: Any, epoch: int) -> None:
@@ -167,26 +213,55 @@ def run_training(
     )
     save_config(cfg, output_dir / "config.yaml")
 
-    train_dataset = load_reference_dataset(data_cfg["train_path"])
-    val_dataset = load_reference_dataset(data_cfg["val_path"])
+    fast_cache_dir = data_cfg.get("fast_cache_dir")
+    train_cache_dir = (
+        Path(fast_cache_dir) / "train" if fast_cache_dir is not None else None
+    )
+    val_cache_dir = (
+        Path(fast_cache_dir) / "val" if fast_cache_dir is not None else None
+    )
+    parent_row_sampling = bool(data_cfg.get("parent_row_sampling", False))
+    if parent_row_sampling:
+        train_dataset = PooledReferenceRowDataset(
+            data_cfg["train_path"], fast_cache_dir=train_cache_dir
+        )
+        val_dataset = PooledReferenceRowDataset(
+            data_cfg["val_path"], fast_cache_dir=val_cache_dir
+        )
+    else:
+        train_dataset = load_reference_dataset(
+            data_cfg["train_path"], fast_cache_dir=train_cache_dir
+        )
+        val_dataset = load_reference_dataset(
+            data_cfg["val_path"], fast_cache_dir=val_cache_dir
+        )
+    persistent_workers = bool(data_cfg.get("persistent_workers", False))
     if train_dataset.reference_names != val_dataset.reference_names:
         raise ValueError("Train and validation reference rosters differ")
-    train_loader = create_reference_loader(
+    loader_factory = (
+        create_parent_row_loader if parent_row_sampling else create_reference_loader
+    )
+    train_loader = loader_factory(
         train_dataset,
         int(data_cfg.get("batch_size", 8)),
         shuffle=True,
         seed=int(cfg.get("seed", 42)),
         num_workers=int(data_cfg.get("num_workers", 0)),
+        persistent_workers=persistent_workers,
     )
-    val_loader = create_reference_loader(
+    val_loader = loader_factory(
         val_dataset,
         int(data_cfg.get("batch_size", 8)),
         shuffle=False,
         seed=int(cfg.get("seed", 42)),
         num_workers=int(data_cfg.get("num_workers", 0)),
+        persistent_workers=persistent_workers,
+    )
+    probe_dataset = load_reference_dataset(
+        data_cfg["train_path"], fast_cache_dir=train_cache_dir
     )
     probe_loader = create_reference_loader(
-        train_dataset,
+        probe_dataset,
         int(data_cfg.get("diagnostic_batch_size", data_cfg.get("batch_size", 8))),
         shuffle=False,
         seed=int(cfg.get("seed", 42)),
@@ -198,6 +273,8 @@ def run_training(
         output_channels=train_dataset.output_channels,
         num_references=train_dataset.num_references,
     ).to(device)
+    if checkpoint is None and cfg.get("init_checkpoint"):
+        _load_initial_checkpoint(model, cfg["init_checkpoint"])
     optimizer = torch.optim.AdamW(
         model.parameters(),
         lr=float(train_cfg.get("lr", 1e-3)),
@@ -216,6 +293,26 @@ def run_training(
         if scheduler is not None and checkpoint.get("scheduler") is not None:
             scheduler.load_state_dict(checkpoint["scheduler"])
     loss_fn = build_loss(str(train_cfg.get("loss", "mse")), train_cfg)
+    reference_gradient_balancer = None
+    reference_gradient_cfg = train_cfg.get("reference_gradient_balancing", {})
+    if isinstance(reference_gradient_cfg, Mapping) and bool(
+        reference_gradient_cfg.get("enabled", False)
+    ):
+        reference_gradient_balancer = ReferenceGradientBalancer.from_config(
+            reference_gradient_cfg
+        )
+        if str(train_cfg.get("loss", "horizon_weighted_mse")) not in {
+            "mse",
+            "mae",
+            "horizon_weighted_mse",
+        }:
+            raise ValueError(
+                "reference_gradient_balancing requires a per-reference-compatible base loss"
+            )
+        if checkpoint is not None:
+            reference_gradient_balancer.load_state_dict(
+                checkpoint.get("reference_gradient_balancer")
+            )
     checkpoint_metric = str(train_cfg.get("checkpoint_metric", "val_rel_l2"))
     early_cfg = train_cfg.get("early_stopping", {})
     patience = int(early_cfg.get("patience", 10))
@@ -327,6 +424,7 @@ def run_training(
                 device,
                 grad_clip=train_cfg.get("grad_clip"),
                 max_batches=train_cfg.get("max_train_batches"),
+                reference_gradient_balancer=reference_gradient_balancer,
             )
             val_metrics = evaluate(model, val_loader, loss_fn, device)
             resources = {
@@ -368,6 +466,11 @@ def run_training(
                 "model": model.state_dict(),
                 "optimizer": optimizer.state_dict(),
                 "scheduler": scheduler.state_dict() if scheduler else None,
+                "reference_gradient_balancer": (
+                    reference_gradient_balancer.state_dict()
+                    if reference_gradient_balancer is not None
+                    else None
+                ),
                 "metrics": row,
                 "config": cfg,
                 "history": history,

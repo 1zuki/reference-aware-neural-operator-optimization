@@ -1,7 +1,11 @@
 from __future__ import annotations
 
+from collections.abc import Callable
+
 import torch
 import torch.nn.functional as F
+
+from src.utils.spectral import normalized_radial_frequency_weights
 
 
 def horizon_weighted_mse(
@@ -24,21 +28,133 @@ def horizon_weighted_mse(
     return (per_horizon * weights).sum() / weights.sum().clamp_min(1e-8)
 
 
+def spectral_weighted_mse(
+    prediction: torch.Tensor,
+    target: torch.Tensor,
+    *,
+    min_weight: float = 0.8,
+    max_weight: float = 2.0,
+    horizon_power: float = 1.7,
+    spectral_power: float = 2.0,
+    spectral_max_weight: float = 4.0,
+) -> torch.Tensor:
+    """Weight Fourier-domain residual energy toward higher spatial frequencies."""
+
+    if prediction.ndim != 4 or prediction.shape != target.shape:
+        raise ValueError("spectral loss expects matching [B,T,H,W] tensors")
+    _, horizons, height, width = prediction.shape
+    error_fft = torch.fft.fft2(prediction - target, norm="ortho")
+    weights = normalized_radial_frequency_weights(
+        height,
+        width,
+        device=prediction.device,
+        dtype=prediction.dtype,
+        power=spectral_power,
+        max_weight=spectral_max_weight,
+    )
+    per_horizon = (error_fft.abs().square() * weights).mean(dim=(0, 2, 3))
+    if horizons <= 1:
+        return per_horizon.mean()
+    horizon = torch.linspace(
+        0.0, 1.0, horizons, device=prediction.device, dtype=prediction.dtype
+    )
+    horizon_weights = min_weight + (max_weight - min_weight) * horizon.pow(
+        horizon_power
+    )
+    return (per_horizon * horizon_weights).sum() / horizon_weights.sum().clamp_min(1e-8)
+
+
+def pareto_scalarized_loss(
+    prediction: torch.Tensor,
+    target: torch.Tensor,
+    reference_index: torch.Tensor,
+    base_loss: Callable[[torch.Tensor, torch.Tensor], torch.Tensor],
+    *,
+    alpha: float = 0.5,
+    temperature: float = 0.05,
+) -> torch.Tensor:
+    """Blend mean-reference loss with a smooth worst-reference loss."""
+
+    if not 0.0 <= alpha <= 1.0:
+        raise ValueError("pareto alpha must be between 0 and 1")
+    if temperature <= 0.0:
+        raise ValueError("pareto temperature must be positive")
+    if reference_index.ndim != 1 or reference_index.shape[0] != prediction.shape[0]:
+        raise ValueError(
+            "reference_index must be one-dimensional and match prediction batch"
+        )
+    references = torch.unique(reference_index, sorted=True)
+    per_reference = []
+    for reference in references:
+        mask = reference_index == reference
+        if not bool(mask.any()):
+            raise ValueError(
+                "pareto_scalarized loss requires samples for every reference"
+            )
+        per_reference.append(base_loss(prediction[mask], target[mask]))
+    losses = torch.stack(per_reference)
+    mean_loss = losses.mean()
+    smooth_worst = temperature * torch.logsumexp(losses / temperature, dim=0)
+    return float(alpha) * mean_loss + (1.0 - float(alpha)) * smooth_worst
+
+
 def build_loss(name: str = "mse", train_cfg: dict | None = None):
     train_cfg = train_cfg or {}
     if name == "mse":
-        return lambda prediction, target: F.mse_loss(prediction, target)
+        return lambda prediction, target, reference_index=None: F.mse_loss(
+            prediction, target
+        )
     if name == "mae":
-        return lambda prediction, target: F.l1_loss(prediction, target)
+        return lambda prediction, target, reference_index=None: F.l1_loss(
+            prediction, target
+        )
     if name == "horizon_weighted_mse":
         min_weight = float(train_cfg.get("horizon_min_weight", 0.8))
         max_weight = float(train_cfg.get("horizon_max_weight", 2.0))
         power = float(train_cfg.get("horizon_power", 1.7))
-        return lambda prediction, target: horizon_weighted_mse(
+        return lambda prediction, target, reference_index=None: horizon_weighted_mse(
             prediction,
             target,
             min_weight=min_weight,
             max_weight=max_weight,
             power=power,
         )
-    raise ValueError(f"Unknown loss {name!r}; use mse, mae, or horizon_weighted_mse")
+    if name == "spectral_weighted_mse":
+        min_weight = float(train_cfg.get("horizon_min_weight", 0.8))
+        max_weight = float(train_cfg.get("horizon_max_weight", 2.0))
+        horizon_power = float(train_cfg.get("horizon_power", 1.7))
+        spectral_power = float(train_cfg.get("spectral_power", 2.0))
+        spectral_max_weight = float(train_cfg.get("spectral_max_weight", 4.0))
+        return lambda prediction, target, reference_index=None: spectral_weighted_mse(
+            prediction,
+            target,
+            min_weight=min_weight,
+            max_weight=max_weight,
+            horizon_power=horizon_power,
+            spectral_power=spectral_power,
+            spectral_max_weight=spectral_max_weight,
+        )
+    if name == "pareto_scalarized":
+        base_name = str(train_cfg.get("pareto_base_loss", "horizon_weighted_mse"))
+        if base_name == "pareto_scalarized":
+            raise ValueError("pareto_base_loss cannot be pareto_scalarized")
+        base_loss = build_loss(base_name, train_cfg)
+        alpha = float(train_cfg.get("pareto_alpha", 0.5))
+        temperature = float(train_cfg.get("pareto_temperature", 0.05))
+
+        def loss(prediction, target, reference_index=None):
+            if reference_index is None:
+                raise ValueError("pareto_scalarized loss requires reference_index")
+            return pareto_scalarized_loss(
+                prediction,
+                target,
+                reference_index,
+                base_loss,
+                alpha=alpha,
+                temperature=temperature,
+            )
+
+        return loss
+    raise ValueError(
+        f"Unknown loss {name!r}; use mse, mae, horizon_weighted_mse, spectral_weighted_mse, or pareto_scalarized"
+    )

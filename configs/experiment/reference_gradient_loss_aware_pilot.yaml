@@ -1,0 +1,62 @@
+schema_version: reference-gradient.loss-aware-pilot.v1
+description: >-
+  Matched train/validation-only pilot comparing equal AdamW with bounded,
+  gated reference-gradient balancing and a loss-aware reference weight. Test
+  access is forbidden.
+
+pilot:
+  conditions: [baseline, gated_reference_gradient]
+  seeds: [18, 36, 67]
+  epochs: 4
+  max_train_batches: 10
+
+device: auto
+output_root: experiments/reference_gradient_loss_aware_pilot
+
+data:
+  train_path: tsunami-surrogate/data/processed/pooled_reference_ablation/conditioned/train
+  val_path: tsunami-surrogate/data/processed/pooled_reference_ablation/conditioned/val
+  batch_size: 21
+  diagnostic_batch_size: 6
+  num_workers: 1
+  persistent_workers: true
+  fast_cache_dir: experiments/reference_gradient_parent_confirmation/fast_cache
+
+model:
+  name: solver_conditioned_fno2d
+  width: 48
+  modes1: 14
+  modes2: 14
+  depth: 6
+  padding: 6
+  reference_embedding_dim: 8
+  use_grid: true
+
+train:
+  lr: 0.0005
+  min_lr: 0.00005
+  scheduler: cosine
+  weight_decay: 1.0e-6
+  loss: horizon_weighted_mse
+  grad_clip: 1.0
+  horizon_min_weight: 0.8
+  horizon_max_weight: 2.0
+  horizon_power: 1.7
+  checkpoint_metric: val_worst_reference_rel_l2
+  early_stopping:
+    patience: 4
+    min_delta: 0.0001
+  reference_gradient_balancing:
+    enabled: false
+    norm_ratio_threshold: 1.5
+    alignment_threshold: 0.2
+    exponent: 1.0
+    min_weight: 0.5
+    max_weight: 2.0
+    loss_weight_exponent: 0.5
+    loss_min_weight: 0.75
+    loss_max_weight: 1.5
+    ema_decay: 0.9
+
+gate:
+  test_access: forbidden

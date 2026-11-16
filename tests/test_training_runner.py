@@ -4,9 +4,48 @@ import json
 from pathlib import Path
 
 import torch
+from torch.utils.data import DataLoader, Dataset
 
 from src.data.reference_dataset import save_reference_dataset
-from src.training.runner import run_training
+from src.training.runner import _load_initial_checkpoint, run_training
+from src.training.engine import evaluate
+from src.models import FNO2D
+
+
+class _IndependentReferenceRows(Dataset):
+    num_references = 3
+
+    def __init__(self):
+        self.rows = [
+            {"x": torch.zeros(1, 2, 2), "y": torch.full((1, 2, 2), float(reference)), "reference_index": reference}
+            for reference in (0, 0, 1, 1, 2, 2)
+        ]
+
+    def __len__(self):
+        return len(self.rows)
+
+    def __getitem__(self, index):
+        return self.rows[index]
+
+
+class _ZeroReferenceModel(torch.nn.Module):
+    def forward(self, x, reference_index):
+        return torch.zeros_like(x)
+
+
+def test_row_evaluation_tracks_references_when_batches_are_solver_ordered():
+    loader = DataLoader(_IndependentReferenceRows(), batch_size=2, shuffle=False)
+    metrics = evaluate(
+        _ZeroReferenceModel(),
+        loader,
+        lambda prediction, target, reference_index: (prediction - target).square().mean(),
+        torch.device("cpu"),
+    )
+
+    assert metrics["reference_0_mse"] == 0.0
+    assert metrics["reference_1_mse"] == 1.0
+    assert metrics["reference_2_mse"] == 4.0
+    assert metrics["worst_reference_mse"] == 4.0
 
 
 def test_training_writes_parent_style_checkpoints_and_scheduler(tmp_path: Path):
@@ -54,6 +93,8 @@ def test_training_writes_parent_style_checkpoints_and_scheduler(tmp_path: Path):
     assert len((output / "history.json").read_text(encoding="utf-8")) > 0
     history = json.loads((output / "history.json").read_text(encoding="utf-8"))
     assert history[0]["resources"]["optimizer_state_memory_bytes"] > 0
+    assert "mean_reference_rel_l2" in history[0]["val"]
+    assert "worst_reference_rel_l2" in history[0]["val"]
     diagnostic_rows = [
         json.loads(line)
         for line in (output / "diagnostics.jsonl")
@@ -64,6 +105,45 @@ def test_training_writes_parent_style_checkpoints_and_scheduler(tmp_path: Path):
     assert "directed_update_effects" not in diagnostic_rows[1]
     assert "disagreement" in diagnostic_rows[1]
     assert diagnostic_rows[1]["resources"]["process_peak_rss_bytes"] > 0
+
+
+def test_initialization_loads_parent_fno_checkpoint_key_layout(tmp_path: Path):
+    model = FNO2D(
+        in_channels=4,
+        out_channels=50,
+        width=4,
+        modes1=2,
+        modes2=2,
+        depth=1,
+        padding=1,
+    )
+    state = model.state_dict()
+    parent_state = {}
+    for key, value in state.items():
+        if key.startswith("backbone."):
+            parent_key = key.removeprefix("backbone.")
+        elif key.startswith("projection.0."):
+            parent_key = f"proj1.{key.removeprefix('projection.0.')}"
+        elif key.startswith("projection.2."):
+            parent_key = f"proj2.{key.removeprefix('projection.2.')}"
+        else:
+            raise AssertionError(f"Unexpected model key: {key}")
+        parent_state[parent_key] = value
+    checkpoint = tmp_path / "parent.pt"
+    torch.save({"model_state": parent_state}, checkpoint)
+
+    restored = FNO2D(
+        in_channels=4,
+        out_channels=50,
+        width=4,
+        modes1=2,
+        modes2=2,
+        depth=1,
+        padding=1,
+    )
+    _load_initial_checkpoint(restored, checkpoint)
+    for key, value in model.state_dict().items():
+        assert torch.equal(value, restored.state_dict()[key])
 
 
 def test_training_resumes_from_last_checkpoint_without_overwriting_history(

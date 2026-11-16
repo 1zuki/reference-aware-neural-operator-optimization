@@ -1,0 +1,47 @@
+schema_version: reference-gradient.smoke.v1
+description: >-
+  Synthetic train/validation smoke run for gated reference-gradient balancing.
+  Test access is forbidden.
+
+seed: 42
+device: auto
+output_dir: experiments/reference_gradient_smoke
+
+data:
+  train_path: data/synthetic/train.npz
+  val_path: data/synthetic/val.npz
+  batch_size: 8
+  diagnostic_batch_size: 8
+  num_workers: 0
+
+model:
+  name: conditioned_fno2d
+  width: 16
+  modes1: 6
+  modes2: 6
+  depth: 2
+  padding: 2
+  reference_embedding_dim: 8
+  use_grid: true
+
+train:
+  epochs: 3
+  lr: 0.001
+  weight_decay: 1.0e-6
+  loss: horizon_weighted_mse
+  horizon_min_weight: 0.8
+  horizon_max_weight: 2.0
+  horizon_power: 1.7
+  grad_clip: null
+  checkpoint_metric: val_worst_reference_rel_l2
+  reference_gradient_balancing:
+    enabled: true
+    norm_ratio_threshold: 1.5
+    alignment_threshold: 0.2
+    exponent: 1.0
+    min_weight: 0.5
+    max_weight: 2.0
+    ema_decay: 0.9
+
+gate:
+  test_access: forbidden
