@@ -228,6 +228,7 @@ def create_reference_loader(
     shuffle: bool,
     seed: int,
     num_workers: int = 0,
+    persistent_workers: bool = False,
 ):
     from torch.utils.data import DataLoader
 
@@ -246,6 +247,7 @@ def create_reference_loader(
             num_workers=int(num_workers),
             generator=generator,
             pin_memory=torch.cuda.is_available(),
+            persistent_workers=bool(persistent_workers and num_workers > 0),
         )
     return DataLoader(
         dataset,
@@ -254,13 +256,47 @@ def create_reference_loader(
         num_workers=int(num_workers),
         generator=generator,
         pin_memory=torch.cuda.is_available(),
+        persistent_workers=bool(persistent_workers and num_workers > 0),
     )
 
 
-def load_reference_dataset(path: str | Path) -> MatchedReferenceDataset:
+def create_parent_row_loader(
+    dataset,
+    batch_size: int,
+    shuffle: bool,
+    seed: int,
+    num_workers: int = 0,
+    persistent_workers: bool = False,
+):
+    from torch.utils.data import DataLoader
+
+    if shuffle:
+        from .pooled_adapter import ParentCompatibleBatchSampler
+
+        return DataLoader(
+            dataset,
+            batch_sampler=ParentCompatibleBatchSampler(dataset, batch_size, seed),
+            num_workers=int(num_workers),
+            pin_memory=torch.cuda.is_available(),
+            persistent_workers=bool(persistent_workers and num_workers > 0),
+        )
+    return DataLoader(
+        dataset,
+        batch_size=int(batch_size),
+        shuffle=False,
+        num_workers=int(num_workers),
+        pin_memory=torch.cuda.is_available(),
+        persistent_workers=bool(persistent_workers and num_workers > 0),
+    )
+
+
+def load_reference_dataset(
+    path: str | Path,
+    fast_cache_dir: str | Path | None = None,
+) -> MatchedReferenceDataset:
     candidate = Path(path)
     if candidate.is_dir() and (candidate / "shards_manifest.json").is_file():
         from .pooled_adapter import PooledReferenceDataset
 
-        return PooledReferenceDataset(candidate)
+        return PooledReferenceDataset(candidate, fast_cache_dir=fast_cache_dir)
     return MatchedReferenceDataset(path)

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 from collections import defaultdict
 from collections.abc import Iterable
 from dataclasses import dataclass, replace
@@ -14,14 +15,17 @@ from torch.utils.data import Dataset, Sampler
 
 from src.data.reference_dataset import save_reference_dataset
 from src.parent_surrogate.data.dataset import (
+    LoadedArrays,
     PROCESSED_MANIFEST_SCHEMA_ID,
     ShardedTsunamiDataset,
+    _load_arrays,
     _canonical_solver_name,
 )
 from src.parent_surrogate.utils.hashing import sha256_file
 
 DEFAULT_SOLVERS = ("hydrostatic", "muscl_hr", "boussinesq")
 ADAPTER_SCHEMA_ID = "reference-aware.pooled-shard-adapter.v1"
+FAST_CACHE_SCHEMA_ID = "reference-aware.pooled-shard-mmap-cache.v1"
 
 
 @dataclass(frozen=True)
@@ -94,6 +98,163 @@ def _validate_processed_manifest(
     if sha256_file(normalization_path) != expected_normalization_hash:
         raise RuntimeError(f"Normalization hash mismatch: {normalization_path}")
     return manifest
+
+
+def _write_npy_atomic(path: Path, values: np.ndarray) -> None:
+    temporary = path.with_name(f".{path.name}.tmp-{os.getpid()}")
+    with temporary.open("wb") as handle:
+        np.save(handle, values, allow_pickle=False)
+    os.replace(temporary, path)
+
+
+def _write_json_atomic(path: Path, value: dict[str, Any]) -> None:
+    temporary = path.with_name(f".{path.name}.tmp-{os.getpid()}")
+    temporary.write_text(json.dumps(value, sort_keys=True) + "\n", encoding="utf-8")
+    os.replace(temporary, path)
+
+
+def _cache_manifest_matches(
+    cache_manifest: dict[str, Any],
+    source_root: Path,
+    source_manifest: dict[str, Any],
+    cache_root: Path,
+) -> bool:
+    if cache_manifest.get("schema_id") != FAST_CACHE_SCHEMA_ID:
+        return False
+    if cache_manifest.get("source_manifest_sha256") != sha256_file(
+        source_root / "shards_manifest.json"
+    ):
+        return False
+    cached_shards = cache_manifest.get("shards")
+    source_shards = source_manifest.get("shards")
+    if not isinstance(cached_shards, list) or not isinstance(source_shards, list):
+        return False
+    if len(cached_shards) != len(source_shards):
+        return False
+    for cached, source in zip(cached_shards, source_shards):
+        if not isinstance(cached, dict) or cached.get("source_file") != source.get("file"):
+            return False
+        if cached.get("source_sha256") != source.get("sha256"):
+            return False
+        for key in ("x_file", "y_file", "metadata_file"):
+            if not isinstance(cached.get(key), str) or not (cache_root / cached[key]).is_file():
+                return False
+    return True
+
+
+def _ensure_fast_cache(source_root: Path, cache_root: Path) -> None:
+    source_manifest = _validate_processed_manifest(source_root, verify_shards=False)
+    cache_root.mkdir(parents=True, exist_ok=True)
+    manifest_path = cache_root / "cache_manifest.json"
+    if manifest_path.is_file():
+        try:
+            cached = json.loads(manifest_path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            cached = None
+        if isinstance(cached, dict) and _cache_manifest_matches(
+            cached, source_root, source_manifest, cache_root
+        ):
+            return
+
+    source_manifest = _validate_processed_manifest(source_root, verify_shards=True)
+    source_dataset = ShardedTsunamiDataset(source_root, cache_size=8)
+    cached_shards: list[dict[str, Any]] = []
+    for shard_index, source_shard in enumerate(source_manifest["shards"]):
+        arrays = source_dataset._load_shard(shard_index)
+        prefix = f"shard_{shard_index:06d}"
+        x_file = f"{prefix}.x.npy"
+        y_file = f"{prefix}.y.npy"
+        metadata_file = f"{prefix}.metadata.json"
+        _write_npy_atomic(cache_root / x_file, arrays.x)
+        _write_npy_atomic(cache_root / y_file, arrays.y)
+        metadata = {
+            "sample_id": arrays.sample_id.tolist(),
+            "source_id": arrays.source_id.tolist(),
+            "source_type": arrays.source_type.tolist(),
+            "bathymetry_type": arrays.bathymetry_type.tolist(),
+            "source_strength": arrays.source_strength.tolist(),
+            "scenario_id": arrays.scenario_id.tolist(),
+            "solver_name": arrays.solver_name.tolist(),
+        }
+        _write_json_atomic(cache_root / metadata_file, metadata)
+        cached_shards.append(
+            {
+                "source_file": source_shard["file"],
+                "source_sha256": source_shard["sha256"],
+                "x_file": x_file,
+                "y_file": y_file,
+                "metadata_file": metadata_file,
+            }
+        )
+    _write_json_atomic(
+        manifest_path,
+        {
+            "schema_id": FAST_CACHE_SCHEMA_ID,
+            "source_manifest_sha256": sha256_file(source_root / "shards_manifest.json"),
+            "shards": cached_shards,
+        },
+    )
+
+
+class _FastShardedTsunamiDataset(ShardedTsunamiDataset):
+    def __init__(self, source_root: Path, cache_root: Path, cache_size: int = 8):
+        super().__init__(source_root, cache_size=cache_size)
+        self._cache_root = cache_root
+        self._fast_manifest = json.loads(
+            (cache_root / "cache_manifest.json").read_text(encoding="utf-8")
+        )
+
+    def _load_shard(self, shard_idx: int) -> LoadedArrays:
+        cached = self._cache.get(shard_idx)
+        if cached is not None:
+            self._cache.move_to_end(shard_idx)
+            return cached
+        shard = self._fast_manifest["shards"][shard_idx]
+        x = np.load(self._cache_root / shard["x_file"], mmap_mode="r", allow_pickle=False)
+        y = np.load(self._cache_root / shard["y_file"], mmap_mode="r", allow_pickle=False)
+        metadata = json.loads(
+            (self._cache_root / shard["metadata_file"]).read_text(encoding="utf-8")
+        )
+        arrays = LoadedArrays(
+            x=x,
+            y=y,
+            sample_id=np.asarray(metadata["sample_id"], dtype=object),
+            source_id=np.asarray(metadata["source_id"], dtype=object),
+            source_type=np.asarray(metadata["source_type"], dtype=object),
+            bathymetry_type=np.asarray(metadata["bathymetry_type"], dtype=object),
+            source_strength=np.asarray(metadata["source_strength"], dtype=np.float32),
+            scenario_id=np.asarray(metadata["scenario_id"], dtype=object),
+            solver_name=np.asarray(metadata["solver_name"], dtype=object),
+        )
+        self._cache[shard_idx] = arrays
+        self._cache.move_to_end(shard_idx)
+        while len(self._cache) > self.cache_size:
+            self._cache.popitem(last=False)
+        return arrays
+
+    def __getitem__(self, idx: int) -> dict[str, Any]:
+        if torch.is_tensor(idx):
+            idx = int(idx.item())
+        idx = int(idx)
+        if idx < 0:
+            idx += self.num_samples
+        if idx < 0 or idx >= self.num_samples:
+            raise IndexError(idx)
+        shard_idx = self.shard_index_for_sample(idx)
+        shard_start = 0 if shard_idx == 0 else self.cumulative[shard_idx - 1]
+        arrays = self._load_shard(shard_idx)
+        local_idx = idx - shard_start
+        return {
+            "x": torch.from_numpy(np.array(arrays.x[local_idx], copy=True)),
+            "y": torch.from_numpy(np.array(arrays.y[local_idx], copy=True)),
+            "sample_id": str(arrays.sample_id[local_idx]),
+            "source_id": str(arrays.source_id[local_idx]),
+            "source_type": str(arrays.source_type[local_idx]),
+            "bathymetry_type": str(arrays.bathymetry_type[local_idx]),
+            "source_strength": float(arrays.source_strength[local_idx]),
+            "scenario_id": str(arrays.scenario_id[local_idx]),
+            "solver_name": str(arrays.solver_name[local_idx]),
+        }
 
 
 def validate_pooled_root(
@@ -223,6 +384,7 @@ class PooledReferenceDataset(Dataset):
         expected_solvers: Iterable[str] = DEFAULT_SOLVERS,
         expected_input_channels: int | None = None,
         cache_size: int = 8,
+        fast_cache_dir: str | Path | None = None,
     ):
         root = Path(root)
         manifest = _validate_processed_manifest(root, verify_shards=False)
@@ -277,7 +439,14 @@ class PooledReferenceDataset(Dataset):
             input_order=input_order,
             input_mode="conditioned" if "solver_id" in input_order else "anonymous",
         )
-        self._dataset = ShardedTsunamiDataset(root, cache_size=cache_size)
+        if fast_cache_dir is None:
+            self._dataset = ShardedTsunamiDataset(root, cache_size=cache_size)
+        else:
+            cache_root = Path(fast_cache_dir)
+            _ensure_fast_cache(root, cache_root)
+            self._dataset = _FastShardedTsunamiDataset(
+                root, cache_root, cache_size=cache_size
+            )
         self._index_rows(manifest)
         self.contract = replace(
             self.contract,
@@ -387,6 +556,140 @@ class PooledReferenceDataset(Dataset):
             tuple(indices[scenario_id] for indices in self._rows_by_solver)
             for scenario_id in self._scenario_ids
         )
+
+
+class PooledReferenceRowDataset(Dataset):
+    """Expose pooled solver rows for parent-compatible independent batching."""
+
+    def __init__(
+        self,
+        root: str | Path,
+        *,
+        expected_solvers: Iterable[str] = DEFAULT_SOLVERS,
+        fast_cache_dir: str | Path | None = None,
+    ):
+        matched = PooledReferenceDataset(
+            root,
+            expected_solvers=expected_solvers,
+            fast_cache_dir=fast_cache_dir,
+        )
+        self._dataset = matched._dataset
+        self._contract = matched.contract
+        self.reference_names = matched.reference_names
+        self.scenario_ids = matched.scenario_ids
+        self.metadata = dict(matched.metadata)
+        self._reference_by_solver = {
+            solver: index for index, solver in enumerate(self.reference_names)
+        }
+        self._solver_by_index = self._load_solver_index()
+        self._reference_by_index = tuple(
+            self._reference_by_solver[solver] for solver in self._solver_by_index
+        )
+
+    @property
+    def num_references(self) -> int:
+        return len(self.reference_names)
+
+    @property
+    def input_channels(self) -> int:
+        return self._contract.physical_input_channels
+
+    @property
+    def output_channels(self) -> int:
+        return self._contract.target_shape[0]
+
+    def __len__(self) -> int:
+        return len(self._dataset)
+
+    def _load_solver_index(self) -> tuple[str, ...]:
+        """Read row labels without materializing every input and target tensor."""
+        labels: list[str] = []
+        if isinstance(self._dataset, _FastShardedTsunamiDataset):
+            for shard in self._dataset._fast_manifest["shards"]:
+                metadata = json.loads(
+                    (self._dataset._cache_root / shard["metadata_file"]).read_text(
+                        encoding="utf-8"
+                    )
+                )
+                labels.extend(
+                    _canonical_solver_name(str(value))
+                    for value in metadata["solver_name"]
+                )
+        else:
+            for shard in self._dataset.shards:
+                shard_path = self._dataset.root / str(shard["file"])
+                with np.load(shard_path, allow_pickle=True) as payload:
+                    if "solver_name" not in payload:
+                        raise KeyError(f"Shard metadata is incomplete: {shard_path}")
+                    labels.extend(
+                        _canonical_solver_name(str(value))
+                        for value in np.asarray(payload["solver_name"]).reshape(-1)
+                    )
+        if len(labels) != len(self._dataset):
+            raise ValueError(
+                "Solver metadata row count mismatch: "
+                f"labels={len(labels)}, dataset={len(self._dataset)}"
+            )
+        unexpected = sorted(set(labels) - set(self.reference_names))
+        if unexpected:
+            raise ValueError(f"Unexpected solver labels: {unexpected}")
+        return tuple(labels)
+
+    def __getitem__(self, index: int) -> dict[str, Any]:
+        row = self._dataset[index]
+        solver = self._solver_by_index[int(index)]
+        return {
+            "x": torch.from_numpy(
+                _physical_input(row["x"].numpy(), solver, self._contract)
+            ),
+            "y": row["y"],
+            "reference_index": self._reference_by_solver[solver],
+            "scenario_id": row["scenario_id"],
+            "solver_name": solver,
+        }
+
+
+class ParentCompatibleBatchSampler(Sampler[list[int]]):
+    """Balanced independent solver rows like the parent training matrix."""
+
+    def __init__(self, dataset: PooledReferenceRowDataset, batch_size: int, seed: int):
+        if batch_size <= 0 or batch_size % dataset.num_references:
+            raise ValueError("batch_size must divide evenly across references")
+        self.dataset = dataset
+        self.batch_size = int(batch_size)
+        self.seed = int(seed)
+        self.epoch = 0
+        self.per_reference = self.batch_size // dataset.num_references
+        self.groups = {
+            reference: [] for reference in range(dataset.num_references)
+        }
+        for index, reference in enumerate(dataset._reference_by_index):
+            self.groups[int(reference)].append(index)
+        counts = {key: len(value) for key, value in self.groups.items()}
+        if len(set(counts.values())) != 1:
+            raise ValueError(f"solver row counts differ: {counts}")
+
+    def __iter__(self):
+        rng = np.random.default_rng(self.seed + self.epoch)
+        self.epoch += 1
+        streams = {
+            reference: list(np.asarray(indices)[rng.permutation(len(indices))])
+            for reference, indices in self.groups.items()
+        }
+        for start in range(0, len(next(iter(streams.values()))), self.per_reference):
+            batch = [
+                int(index)
+                for reference in sorted(streams)
+                for index in streams[reference][start : start + self.per_reference]
+            ]
+            rng.shuffle(batch)
+            yield batch
+
+    def __len__(self) -> int:
+        return len(next(iter(self.groups.values()))) // self.per_reference
+
+    def set_epoch(self, epoch: int) -> None:
+        self.epoch = int(epoch)
 
 
 class PooledReferenceBatchSampler(Sampler[list[int]]):

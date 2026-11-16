@@ -9,8 +9,10 @@ import pytest
 from src.parent_surrogate.data.dataset import BalancedSolverBatchSampler
 
 from src.data.pooled_adapter import (
+    ParentCompatibleBatchSampler,
     PooledReferenceBatchSampler,
     PooledReferenceDataset,
+    PooledReferenceRowDataset,
     convert_pooled_root,
     validate_pooled_root,
 )
@@ -117,6 +119,38 @@ def test_lazy_matched_dataset_reads_external_shards(tmp_path: Path):
     assert dataset[-1]["scenario_id"] == "b"
     sampler = PooledReferenceBatchSampler(dataset, batch_size=1, seed=4)
     assert sorted(sampler) == [[0], [1]]
+
+
+def test_fast_cache_preserves_lazy_dataset_values(tmp_path: Path):
+    root = tmp_path / "train"
+    _write_pooled_root(root)
+    cached = PooledReferenceDataset(root, fast_cache_dir=tmp_path / "cache")
+    plain = PooledReferenceDataset(root)
+
+    assert (tmp_path / "cache" / "cache_manifest.json").is_file()
+    for index in range(len(plain)):
+        expected = plain[index]
+        observed = cached[index]
+        assert observed["scenario_id"] == expected["scenario_id"]
+        np.testing.assert_array_equal(observed["x"].numpy(), expected["x"].numpy())
+        np.testing.assert_array_equal(observed["y"].numpy(), expected["y"].numpy())
+
+
+def test_parent_row_dataset_and_sampler_match_parent_batch_contract(tmp_path: Path):
+    root = tmp_path / "train"
+    _write_pooled_root(root, scenario_ids=tuple(str(index) for index in range(4)))
+    dataset = PooledReferenceRowDataset(root)
+    sampler = ParentCompatibleBatchSampler(dataset, batch_size=6, seed=11)
+
+    assert len(dataset) == 12
+    assert len(sampler) == 2
+    for batch in sampler:
+        counts = [sum(dataset._reference_by_index[index] == ref for index in batch) for ref in range(3)]
+        assert counts == [2, 2, 2]
+    row = dataset[0]
+    assert row["x"].shape == (3, 2, 2)
+    assert row["y"].shape == (3, 2, 2)
+    assert row["reference_index"] in {0, 1, 2}
 
 
 def test_conditioned_channel_contract_is_explicit(tmp_path: Path):

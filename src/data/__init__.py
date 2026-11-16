@@ -12,15 +12,18 @@ from .fresh_test_reservation import (
 )
 from .pooled_adapter import (
     DEFAULT_SOLVERS,
+    ParentCompatibleBatchSampler,
     PooledContract,
     PooledReferenceBatchSampler,
     PooledReferenceDataset,
+    PooledReferenceRowDataset,
     convert_pooled_root,
     validate_pooled_root,
 )
 from .reference_dataset import (
     MatchedReferenceDataset,
     ReferenceViewDataset,
+    create_parent_row_loader,
     create_reference_loader,
     load_reference_dataset,
     save_reference_dataset,
@@ -34,11 +37,14 @@ __all__ = [
     "BenchmarkValidationReport",
     "FreshTestReservationReport",
     "MatchedReferenceDataset",
+    "ParentCompatibleBatchSampler",
     "PooledContract",
     "PooledReferenceBatchSampler",
     "PooledReferenceDataset",
+    "PooledReferenceRowDataset",
     "ReferenceViewDataset",
     "convert_pooled_root",
+    "create_parent_row_loader",
     "create_reference_loader",
     "load_benchmark_contract",
     "load_fresh_test_reservation",
