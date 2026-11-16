@@ -15,6 +15,8 @@ three-seed screen did not justify a full confirmation.
 - **Working paper title:** **Parent-Compatible Reference-Aware Optimization for Solver-Conditioned Tsunami Neural Operators**
 - **Supported baseline:** equal-reference horizon-weighted MSE with AdamW and balanced independent solver rows.
 - **Historical comparator:** bounded inverse-gradient reference balancing with an AdamW base optimizer.
+- **Experimental comparator:** bounded post-Adam reference update alignment. Its
+  full confirmation is mixed and does not support a method claim.
 
 The title states the method and application while avoiding a universal-optimizer claim.
 
@@ -224,6 +226,43 @@ continuation options.
 - [x] Completed the corrected gated reference-gradient screen; it improved only
   one seed, cost 1.45x to 1.69x the null, and is closed without full confirmation.
 - [x] Kept the reserved final-test pool closed.
+
+### 2026-11-16: AdamW update-geometry audit
+
+- [x] Added a non-mutating reconstruction of the next AdamW proposal from a
+  saved optimizer state, including complex Fourier parameters.
+- [x] Audited two balanced train batches at the end of the parent-row baseline
+  for seeds `18`, `36`, and `67`.
+- [x] Confirmed raw norm ratios of `2.88` to `3.80`, occasional negative raw
+  pairwise cosines, and positive AdamW-proposal pairwise cosines of `0.568` to
+  `0.705`.
+- [x] Confirmed that the equal-reference baseline update had a negative
+  first-order loss change for every reference in the audited batches.
+- [ ] Sample more train batches and run a finite-step loss check before
+  implementing or selecting an update-level optimizer policy.
+
+The detailed evidence is in
+[`UPDATE_GEOMETRY_AUDIT.md`](UPDATE_GEOMETRY_AUDIT.md). This result closes the
+pre-Adam geometry as the primary intervention point. It does not establish a
+validation improvement or open the reserved test pool.
+
+The 50-batch exploratory screen for the post-Adam policy improved all three
+seeds on mean and worst-reference validation relative `L2`, with small paired
+deltas and a 2.0x to 2.4x wall-time cost. The result is recorded in
+[`REFERENCE_UPDATE_ALIGNMENT_PILOT_REPORT.md`](REFERENCE_UPDATE_ALIGNMENT_PILOT_REPORT.md).
+The fair four-epoch, 476-batch confirmation improved worst-reference relative
+`L2` on two of three seeds and mean-reference relative `L2` on all three, but
+both paired intervals include zero and the candidate costs 1.47x to 2.00x wall
+time. Keep it as a transparent applied-update comparator. Do not make a method
+claim or open the fresh-test pool.
+
+The stronger Adam-space proposal blend then improved worst-reference relative
+`L2` on two of three seeds with a paired mean delta of `-0.000960`, while seed
+67 regressed by `+0.000415` and the paired interval still included zero. Its
+full evidence is in
+[`REFERENCE_PROPOSAL_BLEND_REPORT.md`](REFERENCE_PROPOSAL_BLEND_REPORT.md).
+This is the strongest comparator in the current repository. The project still
+does not have a confirmed optimizer contribution.
 
 ## 14. Implementation status
 

@@ -1,0 +1,65 @@
+# Adam-space worst-reference proposal blend
+
+This report records the second applied-update candidate. It forms the next
+AdamW proposal for each solver reference, tests bounded blends against the
+equal-reference AdamW proposal, and applies a blend only when it reduces the
+worst first-order reference loss change. The equal-reference parent-row AdamW
+run remains the null. The reserved fresh-test pool stays closed.
+
+## Protocol
+
+The exploratory screen uses the parent-compatible row sampler, the fixed
+conditioned FNO, four epochs, 50 balanced train batches per epoch, and seeds
+`18`, `36`, and `67`. The full confirmation uses 476 batches per epoch and
+reuses the existing four-epoch parent-row baseline runs. The candidate uses a
+50/50 blend between the equal AdamW proposal and one reference-specific AdamW
+proposal. Selection uses only the current train batch's first-order reference
+loss changes and preserves the model's normal AdamW moment update.
+
+## Exploratory screen
+
+| seed | baseline worst rel. L2 | proposal-blend worst rel. L2 | delta | baseline mean rel. L2 | proposal-blend mean rel. L2 | delta |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 18 | 0.605350315 | 0.601421653 | -0.003928662 | 0.576580223 | 0.573151559 | -0.003428663 |
+| 36 | 0.584987498 | 0.582684828 | -0.002302670 | 0.552545981 | 0.550277755 | -0.002268226 |
+| 67 | 0.598677801 | 0.597248622 | -0.001429179 | 0.569890921 | 0.567098001 | -0.002792921 |
+
+Every reference improved in this short screen. The paired mean deltas were
+`-0.002554` for worst-reference relative `L2` and `-0.002830` for
+mean-reference relative `L2`. The blend gate activated on about 44% to 56% of
+batches. Runtime was about 2.3× the baseline because the candidate computes
+three reference gradients per batch.
+
+## Full confirmation
+
+| seed | baseline worst rel. L2 | proposal-blend worst rel. L2 | delta | baseline mean rel. L2 | proposal-blend mean rel. L2 | delta |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 18 | 0.342430170 | 0.340492091 | -0.001938079 | 0.314127871 | 0.312424573 | -0.001703298 |
+| 36 | 0.343852954 | 0.342497072 | -0.001355882 | 0.315292313 | 0.313978607 | -0.001313707 |
+| 67 | 0.341424103 | 0.341838776 | +0.000414673 | 0.312174329 | 0.312484891 | +0.000310562 |
+
+The candidate improved worst-reference relative `L2` on two of three seeds.
+The paired mean delta was `-0.000960` with approximate 95% interval
+`[-0.002924, 0.001004]`. Mean-reference relative `L2` had a paired mean delta
+of `-0.000902` with interval `[-0.002614, 0.000810]`. Both intervals include
+zero. The candidate used 1,428 backward passes per epoch versus 476 for the
+baseline, with selected-epoch runtimes of 269.5s, 261.3s, and 259.9s for
+seeds 18, 36, and 67.
+
+The seed-67 regression shows that the current first-order selection rule does
+not reliably transfer from train-batch geometry to validation error. Keep this
+candidate as the strongest applied-update comparator. Do not claim a confirmed
+optimizer improvement or open the fresh-test pool.
+
+## Reproduction
+
+```bash
+.venv/bin/python scripts/run_update_alignment_pilot.py \
+  --config configs/experiment/reference_proposal_blend_parent_screen.yaml \
+  --device cuda
+```
+
+The full confirmation uses
+`configs/experiment/reference_proposal_blend_parent_confirmation.yaml`.
+Machine-readable results are stored under
+`experiments/reference_proposal_blend_parent_confirmation/`.

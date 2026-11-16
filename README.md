@@ -85,7 +85,19 @@ validation evidence are recorded in
 [`PARENT_ROW_PARITY_REPORT.md`](PARENT_ROW_PARITY_REPORT.md); the gradient
 candidate result is in
 [`REFERENCE_GRADIENT_PARENT_ROW_REPORT.md`](REFERENCE_GRADIENT_PARENT_ROW_REPORT.md).
-The fresh test remains closed.
+The follow-up AdamW update-geometry audit is recorded in
+[`UPDATE_GEOMETRY_AUDIT.md`](UPDATE_GEOMETRY_AUDIT.md). It shows that raw
+reference conflicts are substantially reshaped by the saved AdamW state, so a
+future candidate must be evaluated at the applied-update level.
+The exploratory post-Adam screen is recorded in
+[`REFERENCE_UPDATE_ALIGNMENT_PILOT_REPORT.md`](REFERENCE_UPDATE_ALIGNMENT_PILOT_REPORT.md).
+The full confirmation kept the candidate's mean-reference gains but did not
+establish a reliable worst-reference improvement under the three-seed paired
+interval. The fresh test remains closed.
+The Adam-space proposal-blend comparator is documented in
+[`REFERENCE_PROPOSAL_BLEND_REPORT.md`](REFERENCE_PROPOSAL_BLEND_REPORT.md). It
+is the strongest current branch, with two of three full-confirmation seeds
+improving and one seed regressing.
 
 The canonical execution record is in [`PROJECT_DECISION_AND_ROADMAP.md`](PROJECT_DECISION_AND_ROADMAP.md).
 
