@@ -121,6 +121,7 @@ using five times the forward-pass accounting. See
 The canonical execution record is in [`PROJECT_DECISION_AND_ROADMAP.md`](PROJECT_DECISION_AND_ROADMAP.md).
 The concise claim boundary and handoff status are in [`PROJECT_STATUS.md`](PROJECT_STATUS.md).
 Exact reproduction commands are in [`REPRODUCE.md`](REPRODUCE.md).
+The literature-based claim boundary is in [`NOVELTY_BOUNDARY.md`](NOVELTY_BOUNDARY.md).
 
 Run the R0 gate after producing fixed-baseline predictions for both allowed
 splits:
