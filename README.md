@@ -109,6 +109,8 @@ The validation horizon decomposition is recorded in
 [`REFERENCE_PROPOSAL_BLEND_HORIZON_REPORT.md`](REFERENCE_PROPOSAL_BLEND_HORIZON_REPORT.md).
 The fresh-test reservation preflight and larger-target generation sequence are
 recorded in [`FINAL_TEST_PREFLIGHT.md`](FINAL_TEST_PREFLIGHT.md).
+The optimizer branch closure is recorded in
+[`OPTIMIZER_RESEARCH_EXIT_REPORT.md`](OPTIMIZER_RESEARCH_EXIT_REPORT.md).
 
 The corrected exact finite-step proposal gate is retained as an opt-in
 comparator. It evaluates the baseline and bounded Adam-space candidates at

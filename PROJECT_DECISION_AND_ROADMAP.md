@@ -387,3 +387,11 @@ source of truth rather than an inferred summary of the working tree.
 - [x] Implemented bounded radial Fourier residual weighting and a train/validation spectral-band audit.
 - [x] Completed the three-seed parent pilot against the horizon-weighted baseline; spectral weighting was slightly worse on mean and worst-reference relative `L2` for all seeds.
 - [x] Stopped spectral preference expansion; retain the loss and audit as comparator infrastructure and keep the fresh test closed.
+
+### 2026-11-18 optimizer research closure
+
+- [x] Added the named loss-only `worst_reference` control and ran the matched seed-18 pilot; it was negative against the Pareto controls.
+- [x] Added a fixed reference-loss-agreement gate to the Adam-space proposal blend; the seed-18 pilot was slightly worse on every validation summary and cost about 2.8x.
+- [x] Closed the generic optimizer-metric branch against the MAdam/GUA prior-art boundary; the existing post-Adam alignment comparator remains a control.
+- [x] Recorded the optimizer research exit decision in [`OPTIMIZER_RESEARCH_EXIT_REPORT.md`](OPTIMIZER_RESEARCH_EXIT_REPORT.md).
+- [ ] Do not run more unregistered optimizer sweeps or open the fresh-test split without a new benchmark-level hypothesis and a frozen protocol.
