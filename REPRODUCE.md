@@ -13,7 +13,7 @@ gate. The fresh final-test split remains closed.
 ./.venv/bin/pytest -q
 ```
 
-The current repository passes 89 tests.
+The current repository passes 90 tests.
 
 ## Loss-only robust control
 
