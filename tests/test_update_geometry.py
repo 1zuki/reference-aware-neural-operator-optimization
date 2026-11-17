@@ -180,6 +180,27 @@ def test_worst_reference_proposal_blend_can_score_absolute_loss_change():
     assert stats["reference_proposal_blend_gate"] == 1.0
 
 
+def test_loss_gated_proposal_blend_blocks_high_reference_loss_ratio():
+    policy = WorstReferenceProposalBlend(
+        blend_fraction=0.5,
+        max_reference_loss_ratio=1.25,
+    )
+    baseline = [torch.tensor([-0.1])]
+    reference_deltas = [[torch.tensor([-0.3])], [torch.tensor([0.1])]]
+    gradients = [[torch.tensor([1.0])], [torch.tensor([1.0])]]
+
+    selected, stats = policy.apply(
+        baseline,
+        reference_deltas,
+        gradients,
+        reference_losses=[1.0, 2.0],
+    )
+
+    assert torch.equal(selected[0], baseline[0])
+    assert stats["reference_proposal_blend_loss_gate"] == 0.0
+    assert stats["reference_proposal_blend_loss_ratio"] == 2.0
+
+
 def test_finite_step_proposal_blend_selects_exact_worst_loss_candidate():
     policy = FiniteStepWorstReferenceProposalBlend(blend_fraction=0.5)
     baseline = [torch.tensor([-0.1])]

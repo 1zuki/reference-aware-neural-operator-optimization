@@ -37,5 +37,6 @@ broader than the current prior art and evidence.
 
 The current repository has the first-order comparator, preregistered paired
 evidence, the named loss-only robust control implementation, and an existing
-post-Adam optimizer-metric control. The loss-only pilot is negative and the
-post-Adam confirmation is mixed, so the stronger novelty claim remains open.
+post-Adam optimizer-metric control. A fixed reference-loss gate on the proposal
+blend was also negative in a short pilot. The stronger novelty claim remains
+open and no fresh-test access is justified.

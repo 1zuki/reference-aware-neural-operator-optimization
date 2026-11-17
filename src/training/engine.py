@@ -217,12 +217,10 @@ def _reference_update_step(
             return losses
 
         exact_loss_evaluator = evaluate_candidates
-    current_losses_for_policy = None
-    if isinstance(policy, FiniteStepWorstReferenceProposalBlend):
-        current_losses_for_policy = [
-            float(reference_loss.detach().cpu()) for reference_loss in reference_losses
-        ]
-    elif isinstance(policy, HorizonAwareFiniteStepWorstReferenceProposalBlend):
+    current_losses_for_policy = [
+        reference_loss.detach().cpu().item() for reference_loss in reference_losses
+    ]
+    if isinstance(policy, HorizonAwareFiniteStepWorstReferenceProposalBlend):
         current_losses_for_policy = current_horizon_losses
     gradient_stats = optimizer.step_with_reference_gradients(
         reference_gradients,

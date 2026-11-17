@@ -27,6 +27,7 @@ when the normalized worst first-order reference change improves.
 | Has a new universal optimizer contribution been established? | No. All intervals that matter for the proposal-blend claim still cross zero, and the benchmark is a single tsunami surrogate. | Claim remains unsupported. |
 | Is there a loss-only robust control? | The named `worst_reference` loss computes a smooth maximum over per-reference base losses and is unit-tested. A short seed-18 pilot is worse than the matched Pareto rows. | Control is implemented; the exploratory negative result does not support a method claim. |
 | Is there an optimizer-metric control? | The existing post-Adam update-alignment comparator covers the control role; its full confirmation is mixed and overlaps GUA/MAdam-style prior art. | Do not add a generic MAdam clone; any novelty must be reference-specific. |
+| Does a reference-loss gate rescue the proposal blend? | A fixed `1.25` loss-ratio gate activated on 10% of seed-18 pilot batches, was slightly worse on all validation summaries, and cost about 2.8x wall time. | Negative short pilot; do not promote or confirm. |
 | Has the fresh final test been evaluated? | No. The external generation was intentionally paused after 20 complete three-reference scenarios. | Fresh-test claim remains closed. |
 
 ## Frozen boundaries

@@ -1,0 +1,22 @@
+defaults:
+  - reference_update_alignment_parent_pilot.yaml
+
+schema_version: reference-loss-gated-proposal.parent-pilot.v1
+description: >-
+  Train/validation-only screen for a reference-loss-agreement gate on the
+  Adam-space proposal blend. Test access is forbidden.
+output_root: experiments/reference_loss_gated_proposal_parent_pilot
+
+pilot:
+  conditions: [baseline, loss_gated_proposal]
+  seeds: [18]
+  epochs: 4
+  max_train_batches: 10
+
+train:
+  reference_update_alignment:
+    enabled: false
+    policy: worst_reference_proposal
+    blend_fraction: 0.5
+    min_improvement: 1.0e-8
+    max_reference_loss_ratio: 1.25

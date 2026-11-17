@@ -326,6 +326,7 @@ class WorstReferenceProposalBlend:
     blend_fraction: float = 0.5
     min_improvement: float = 1e-8
     normalize_reference_change: bool = True
+    max_reference_loss_ratio: float | None = None
     eps: float = 1e-12
 
     def __post_init__(self) -> None:
@@ -333,6 +334,10 @@ class WorstReferenceProposalBlend:
             raise ValueError("blend_fraction must be in (0, 1]")
         if self.min_improvement < 0.0:
             raise ValueError("min_improvement must be non-negative")
+        if self.max_reference_loss_ratio is not None and (
+            self.max_reference_loss_ratio <= 1.0
+        ):
+            raise ValueError("max_reference_loss_ratio must be greater than 1")
         if self.eps <= 0.0:
             raise ValueError("eps must be positive")
 
@@ -343,6 +348,11 @@ class WorstReferenceProposalBlend:
             min_improvement=float(config.get("min_improvement", 1e-8)),
             normalize_reference_change=bool(
                 config.get("normalize_reference_change", True)
+            ),
+            max_reference_loss_ratio=(
+                float(config["max_reference_loss_ratio"])
+                if config.get("max_reference_loss_ratio") is not None
+                else None
             ),
             eps=float(config.get("eps", 1e-12)),
         )
@@ -365,6 +375,7 @@ class WorstReferenceProposalBlend:
         baseline_delta: Sequence[Gradient],
         reference_deltas: Sequence[Sequence[Gradient]],
         reference_gradients: Sequence[Sequence[Gradient]],
+        reference_losses: Sequence[float] | None = None,
     ) -> tuple[list[Gradient], dict[str, float]]:
         if not reference_deltas or not reference_gradients:
             raise ValueError(
@@ -372,6 +383,41 @@ class WorstReferenceProposalBlend:
             )
         if len(reference_deltas) != len(reference_gradients):
             raise ValueError("proposal and gradient reference counts must match")
+        loss_ratio = 1.0
+        if self.max_reference_loss_ratio is not None:
+            if reference_losses is None or not reference_losses:
+                raise ValueError(
+                    "loss-gated proposal blending requires reference losses"
+                )
+            values = [float(value) for value in reference_losses]
+            if any(value < 0.0 for value in values):
+                raise ValueError("reference losses must be non-negative")
+            loss_ratio = max(values) / max(min(values), self.eps)
+            if loss_ratio > self.max_reference_loss_ratio:
+                baseline_worst, baseline_mean = self._score(
+                    reference_gradients, baseline_delta
+                )
+                return [
+                    None if value is None else value.clone()
+                    for value in baseline_delta
+                ], {
+                    "reference_proposal_blend_gate": 0.0,
+                    "reference_proposal_blend_selected_reference": -1.0,
+                    "reference_proposal_blend_baseline_worst_change": float(
+                        baseline_worst
+                    ),
+                    "reference_proposal_blend_selected_worst_change": float(
+                        baseline_worst
+                    ),
+                    "reference_proposal_blend_baseline_mean_change": float(
+                        baseline_mean
+                    ),
+                    "reference_proposal_blend_selected_mean_change": float(
+                        baseline_mean
+                    ),
+                    "reference_proposal_blend_loss_ratio": float(loss_ratio),
+                    "reference_proposal_blend_loss_gate": 0.0,
+                }
         baseline_worst, baseline_mean = self._score(reference_gradients, baseline_delta)
         selected = [
             None if value is None else value.clone() for value in baseline_delta
@@ -398,6 +444,8 @@ class WorstReferenceProposalBlend:
             "reference_proposal_blend_selected_worst_change": float(selected_worst),
             "reference_proposal_blend_baseline_mean_change": float(baseline_mean),
             "reference_proposal_blend_selected_mean_change": float(selected_mean),
+            "reference_proposal_blend_loss_ratio": float(loss_ratio),
+            "reference_proposal_blend_loss_gate": 1.0,
         }
 
 
@@ -675,7 +723,10 @@ class ReferenceAwareAdamW(torch.optim.AdamW):
             )
         else:
             adjusted, stats = policy.apply(
-                baseline, reference_deltas, reference_gradients
+                baseline,
+                reference_deltas,
+                reference_gradients,
+                reference_losses=current_reference_losses,
             )
         mean_values = mean_gradients or _mean_gradients(
             reference_gradients, len(parameters)
