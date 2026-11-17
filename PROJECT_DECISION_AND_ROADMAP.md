@@ -322,7 +322,7 @@ source of truth rather than an inferred summary of the working tree.
 
 ### 2026-10-08
 
-- [x] Reserve a separate fresh-test namespace and fail-closed generation contract: candidate seed 1729, exact parent generation/preprocess/evaluation config hashes, isolated raw/processed roots, and explicit Gate A/B and baseline-freeze prerequisites. No fresh split has been generated.
+- [x] Reserve a separate fresh-test namespace and fail-closed generation contract: candidate seed 1729, exact parent generation/preprocess/evaluation config hashes, isolated raw/processed roots, and explicit Gate A/B and baseline-freeze prerequisites. The complete fresh final-test split remains unopened; a partial 20-scenario generation is paused externally and is not evaluation evidence.
 - [ ] Generate and independently verify the reserved fresh final-test pool only after all model, baseline, preprocessing, and analysis choices are frozen; until then, treat the existing parent test pool as prior-test evidence only.
 
 ### 2026-10-12
