@@ -110,6 +110,14 @@ The validation horizon decomposition is recorded in
 The fresh-test reservation preflight and larger-target generation sequence are
 recorded in [`FINAL_TEST_PREFLIGHT.md`](FINAL_TEST_PREFLIGHT.md).
 
+The corrected exact finite-step proposal gate is retained as an opt-in
+comparator. It evaluates the baseline and bounded Adam-space candidates at
+the finite parameter update, then uses the same normalized worst-reference
+change scale as the first-order gate. In the three-seed screen it improved on
+equal AdamW for all seeds but beat the first-order blend on only one seed while
+using five times the forward-pass accounting. See
+[`FINITE_STEP_PROPOSAL_CORRECTED_SCREEN.md`](FINITE_STEP_PROPOSAL_CORRECTED_SCREEN.md).
+
 The canonical execution record is in [`PROJECT_DECISION_AND_ROADMAP.md`](PROJECT_DECISION_AND_ROADMAP.md).
 
 Run the R0 gate after producing fixed-baseline predictions for both allowed
