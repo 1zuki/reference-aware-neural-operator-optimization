@@ -25,6 +25,7 @@ from src.training.engine import evaluate, train_one_epoch
 from src.training.losses import build_loss
 from src.training.reference_gradient import ReferenceGradientBalancer
 from src.training.update_geometry import (
+    FiniteStepWorstReferenceProposalBlend,
     ReferenceAwareAdamW,
     SoftReferenceUpdateAlignment,
     WorstReferenceProposalBlend,
@@ -339,10 +340,14 @@ def run_training(
             reference_update_alignment = WorstReferenceProposalBlend.from_config(
                 reference_update_cfg
             )
+        elif update_policy == "finite_step_worst_reference":
+            reference_update_alignment = (
+                FiniteStepWorstReferenceProposalBlend.from_config(reference_update_cfg)
+            )
         else:
             raise ValueError(
                 "reference_update_alignment.policy must be soft or "
-                "worst_reference_proposal"
+                "worst_reference_proposal or finite_step_worst_reference"
             )
     else:
         reference_update_alignment = None

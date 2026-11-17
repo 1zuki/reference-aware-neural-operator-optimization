@@ -8,7 +8,7 @@ compared on the same batch.
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from typing import Any
 
@@ -401,6 +401,115 @@ class WorstReferenceProposalBlend:
         }
 
 
+@dataclass(frozen=True)
+class FiniteStepWorstReferenceProposalBlend:
+    """Select a bounded Adam-space proposal using exact batch losses.
+
+    The first-order proposal blend is cheap but can mis-rank candidates when
+    curvature is material. This policy keeps the same candidate family and
+    evaluates each candidate after a temporary parameter update before the
+    optimizer state is committed.
+    """
+
+    blend_fraction: float = 0.5
+    min_improvement: float = 1e-8
+    normalize_reference_change: bool = True
+    eps: float = 1e-12
+
+    def __post_init__(self) -> None:
+        if not 0.0 < self.blend_fraction <= 1.0:
+            raise ValueError("blend_fraction must be in (0, 1]")
+        if self.min_improvement < 0.0:
+            raise ValueError("min_improvement must be non-negative")
+        if self.eps <= 0.0:
+            raise ValueError("eps must be positive")
+
+    @classmethod
+    def from_config(
+        cls, config: dict[str, Any]
+    ) -> FiniteStepWorstReferenceProposalBlend:
+        return cls(
+            blend_fraction=float(config.get("blend_fraction", 0.5)),
+            min_improvement=float(config.get("min_improvement", 1e-8)),
+            normalize_reference_change=bool(
+                config.get("normalize_reference_change", True)
+            ),
+            eps=float(config.get("eps", 1e-12)),
+        )
+
+    def candidate_updates(
+        self,
+        baseline_delta: Sequence[Gradient],
+        reference_deltas: Sequence[Sequence[Gradient]],
+    ) -> list[list[Gradient]]:
+        if not reference_deltas:
+            raise ValueError(
+                "finite-step proposal blending requires reference proposals"
+            )
+        return [
+            [None if value is None else value.clone() for value in baseline_delta],
+            *[
+                _blend_updates(baseline_delta, reference_delta, self.blend_fraction)
+                for reference_delta in reference_deltas
+            ],
+        ]
+
+    def select(
+        self,
+        candidates: Sequence[Sequence[Gradient]],
+        candidate_losses: Sequence[Sequence[float]],
+        current_losses: Sequence[float],
+        reference_scales: Sequence[float],
+    ) -> tuple[list[Gradient], dict[str, float]]:
+        if not candidates or len(candidates) != len(candidate_losses):
+            raise ValueError(
+                "candidate updates and losses must have matching non-empty lengths"
+            )
+        if any(not losses for losses in candidate_losses):
+            raise ValueError("each finite-step candidate must provide reference losses")
+        if len(current_losses) != len(reference_scales) or not current_losses:
+            raise ValueError("current losses and reference scales must match")
+        if any(len(losses) != len(current_losses) for losses in candidate_losses):
+            raise ValueError(
+                "candidate loss reference counts must match current losses"
+            )
+        changes = []
+        for losses in candidate_losses:
+            values = []
+            for loss, current, scale in zip(losses, current_losses, reference_scales):
+                denominator = max(float(scale), self.eps)
+                delta = float(loss) - float(current)
+                values.append(
+                    delta / denominator if self.normalize_reference_change else delta
+                )
+            changes.append(values)
+        worst_changes = [max(values) for values in changes]
+        baseline_worst = worst_changes[0]
+        selected_index = min(range(len(worst_changes)), key=worst_changes.__getitem__)
+        if (
+            selected_index == 0
+            or worst_changes[selected_index] >= baseline_worst - self.min_improvement
+        ):
+            selected_index = 0
+        selected = [
+            None if value is None else value.clone()
+            for value in candidates[selected_index]
+        ]
+        return selected, {
+            "reference_finite_step_gate": float(selected_index > 0),
+            "reference_finite_step_selected_reference": float(selected_index - 1),
+            "reference_finite_step_baseline_worst_change": float(baseline_worst),
+            "reference_finite_step_selected_worst_change": float(
+                worst_changes[selected_index]
+            ),
+            "reference_finite_step_improvement": float(
+                baseline_worst - worst_changes[selected_index]
+            ),
+            "reference_finite_step_candidate_count": float(len(candidates)),
+            "reference_finite_step_extra_forward_passes": float(len(candidates)),
+        }
+
+
 class ReferenceAwareAdamW(torch.optim.AdamW):
     """AdamW with an optional post-transform reference update policy."""
 
@@ -410,7 +519,16 @@ class ReferenceAwareAdamW(torch.optim.AdamW):
         reference_gradients: Sequence[Sequence[Gradient]],
         *,
         mean_gradients: Sequence[Gradient] | None = None,
-        policy: SoftReferenceUpdateAlignment | WorstReferenceProposalBlend,
+        policy: (
+            SoftReferenceUpdateAlignment
+            | WorstReferenceProposalBlend
+            | FiniteStepWorstReferenceProposalBlend
+        ),
+        exact_loss_evaluator: Callable[
+            [Sequence[Sequence[Gradient]]], Sequence[Sequence[float]]
+        ]
+        | None = None,
+        current_reference_losses: Sequence[float] | None = None,
     ) -> dict[str, float]:
         self._opt_called = True
         parameters = [
@@ -427,6 +545,22 @@ class ReferenceAwareAdamW(torch.optim.AdamW):
         )
         if isinstance(policy, SoftReferenceUpdateAlignment):
             adjusted, stats = policy.apply(baseline, reference_gradients)
+        elif isinstance(policy, FiniteStepWorstReferenceProposalBlend):
+            if exact_loss_evaluator is None:
+                raise ValueError(
+                    "finite-step proposal policy requires an exact loss evaluator"
+                )
+            if current_reference_losses is None:
+                raise ValueError(
+                    "finite-step proposal policy requires current reference losses"
+                )
+            candidates = policy.candidate_updates(baseline, reference_deltas)
+            adjusted, stats = policy.select(
+                candidates,
+                exact_loss_evaluator(candidates),
+                current_reference_losses,
+                [tensor_norm(gradients) for gradients in reference_gradients],
+            )
         else:
             adjusted, stats = policy.apply(
                 baseline, reference_deltas, reference_gradients

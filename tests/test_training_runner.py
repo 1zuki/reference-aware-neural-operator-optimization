@@ -163,6 +163,59 @@ def test_training_supports_post_adam_reference_update_alignment(tmp_path: Path):
     assert history[0]["train"]["backward_passes"] == 9.0
 
 
+def test_training_supports_exact_finite_step_reference_proposals(tmp_path: Path):
+    inputs = torch.randn(6, 2, 8, 8).numpy()
+    targets = torch.randn(6, 3, 2, 8, 8).numpy()
+    names = ("hydrostatic", "muscl_hr", "boussinesq")
+    train_path = save_reference_dataset(tmp_path / "train.npz", inputs, targets, names)
+    val_path = save_reference_dataset(
+        tmp_path / "val.npz", inputs[:3], targets[:3], names
+    )
+    output = tmp_path / "finite-step-run"
+    config = {
+        "seed": 9,
+        "output_dir": str(output),
+        "data": {
+            "train_path": str(train_path),
+            "val_path": str(val_path),
+            "batch_size": 2,
+            "diagnostic_batch_size": 2,
+            "num_workers": 0,
+        },
+        "model": {
+            "name": "fno2d",
+            "width": 4,
+            "modes1": 2,
+            "modes2": 2,
+            "depth": 1,
+            "padding": 1,
+            "use_grid": True,
+        },
+        "train": {
+            "epochs": 1,
+            "lr": 0.001,
+            "loss": "mse",
+            "grad_clip": 1.0,
+            "checkpoint_metric": "val_rel_l2",
+            "early_stopping": {"patience": 2, "min_delta": 0.0},
+            "reference_update_alignment": {
+                "enabled": True,
+                "policy": "finite_step_worst_reference",
+                "blend_fraction": 0.5,
+            },
+        },
+    }
+
+    run_training(config, torch.device("cpu"))
+    history = json.loads((output / "history.json").read_text(encoding="utf-8"))
+
+    assert "reference_finite_step_gate" in history[0]["train"]
+    assert (
+        history[0]["train"]["forward_passes"] > history[0]["train"]["optimizer_steps"]
+    )
+    assert history[0]["train"]["forward_passes"] == 15.0
+
+
 def test_initialization_loads_parent_fno_checkpoint_key_layout(tmp_path: Path):
     model = FNO2D(
         in_channels=4,

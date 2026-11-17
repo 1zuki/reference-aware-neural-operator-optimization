@@ -77,9 +77,13 @@ def _summarize_run(condition: str, seed: int, output: Path) -> dict:
             key: value
             for key, value in best["train"].items()
             if key.startswith(
-                ("reference_update_alignment", "reference_proposal_blend")
+                (
+                    "reference_update_alignment",
+                    "reference_proposal_blend",
+                    "reference_finite_step",
+                )
             )
-            or key in {"loss", "wall_time_s", "backward_passes"}
+            or key in {"loss", "wall_time_s", "backward_passes", "forward_passes"}
         },
     }
 
@@ -89,7 +93,13 @@ def main() -> None:
     parser.add_argument("--config", type=Path, required=True)
     parser.add_argument("--device", default=None)
     parser.add_argument(
-        "--condition", choices=("baseline", "update_alignment", "proposal_blend")
+        "--condition",
+        choices=(
+            "baseline",
+            "update_alignment",
+            "proposal_blend",
+            "finite_step_proposal",
+        ),
     )
     parser.add_argument("--seed", type=int)
     parser.add_argument("--resume", action="store_true")

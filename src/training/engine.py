@@ -10,6 +10,7 @@ from torch import nn
 from .metrics import MetricAccumulator
 from .reference_gradient import ReferenceGradientBalancer
 from .update_geometry import (
+    FiniteStepWorstReferenceProposalBlend,
     ReferenceAwareAdamW,
     SoftReferenceUpdateAlignment,
     WorstReferenceProposalBlend,
@@ -105,13 +106,17 @@ def _reference_update_step(
     batch: dict[str, Any],
     loss_fn: Callable[..., torch.Tensor],
     optimizer: torch.optim.Optimizer,
-    policy: SoftReferenceUpdateAlignment | WorstReferenceProposalBlend,
+    policy: (
+        SoftReferenceUpdateAlignment
+        | WorstReferenceProposalBlend
+        | FiniteStepWorstReferenceProposalBlend
+    ),
     grad_clip: float | None,
 ) -> tuple[torch.Tensor, dict[str, float], int]:
     if not isinstance(optimizer, ReferenceAwareAdamW):
         raise TypeError("reference_update_alignment requires ReferenceAwareAdamW")
-    loss, reference_gradients, _, reference_count = _collect_reference_gradients(
-        model, batch, loss_fn
+    loss, reference_gradients, reference_losses, reference_count = (
+        _collect_reference_gradients(model, batch, loss_fn)
     )
     parameters = [
         parameter for parameter in model.parameters() if parameter.requires_grad
@@ -129,10 +134,54 @@ def _reference_update_step(
     if grad_clip is not None:
         torch.nn.utils.clip_grad_norm_(model.parameters(), grad_clip)
         mean_gradients = [parameter.grad for parameter in parameters]
+    exact_loss_evaluator = None
+    if isinstance(policy, FiniteStepWorstReferenceProposalBlend):
+        parameters = [
+            parameter for parameter in model.parameters() if parameter.requires_grad
+        ]
+        references = torch.unique(batch["reference_index"], sorted=True)
+
+        def evaluate_candidates(candidates):
+            losses = []
+            for candidate in candidates:
+                before = [parameter.detach().clone() for parameter in parameters]
+                try:
+                    with torch.no_grad():
+                        for parameter, delta in zip(parameters, candidate):
+                            if delta is not None:
+                                parameter.add_(delta)
+                        prediction = _forward(model, batch)
+                        candidate_losses = []
+                        for reference in references:
+                            mask = batch["reference_index"] == reference
+                            value = loss_fn(
+                                prediction[mask],
+                                batch["y"][mask],
+                                batch["reference_index"][mask],
+                            )
+                            if not bool(torch.isfinite(value).item()):
+                                raise FloatingPointError(
+                                    "Non-finite finite-step candidate loss"
+                                )
+                            candidate_losses.append(float(value.detach().cpu()))
+                        losses.append(candidate_losses)
+                finally:
+                    with torch.no_grad():
+                        for parameter, saved in zip(parameters, before):
+                            parameter.copy_(saved)
+            return losses
+
+        exact_loss_evaluator = evaluate_candidates
     gradient_stats = optimizer.step_with_reference_gradients(
         reference_gradients,
         mean_gradients=mean_gradients,
         policy=policy,
+        exact_loss_evaluator=exact_loss_evaluator,
+        current_reference_losses=[
+            float(reference_loss.detach().cpu()) for reference_loss in reference_losses
+        ]
+        if isinstance(policy, FiniteStepWorstReferenceProposalBlend)
+        else None,
     )
     return loss, gradient_stats, reference_count
 
@@ -146,7 +195,12 @@ def train_one_epoch(
     grad_clip: float | None = None,
     max_batches: int | None = None,
     reference_gradient_balancer: ReferenceGradientBalancer | None = None,
-    reference_update_alignment: SoftReferenceUpdateAlignment | None = None,
+    reference_update_alignment: (
+        SoftReferenceUpdateAlignment
+        | WorstReferenceProposalBlend
+        | FiniteStepWorstReferenceProposalBlend
+        | None
+    ) = None,
 ) -> dict[str, Any]:
     if (
         reference_gradient_balancer is not None
@@ -161,6 +215,7 @@ def train_one_epoch(
     examples = 0
     steps = 0
     backward_passes_total = 0
+    forward_passes_total = 0
     gradient_stats_total: dict[str, float] = {}
     for batch_index, raw_batch in enumerate(loader):
         if max_batches is not None and batch_index >= max_batches:
@@ -217,13 +272,16 @@ def train_one_epoch(
         examples += int(batch["x"].shape[0])
         steps += 1
         backward_passes_total += backward_passes
+        forward_passes_total += 1 + int(
+            gradient_stats.get("reference_finite_step_extra_forward_passes", 0.0)
+        )
         for name, value in gradient_stats.items():
             gradient_stats_total[name] = gradient_stats_total.get(name, 0.0) + value
     result: dict[str, Any] = {
         "loss": total_loss / max(1, examples),
         "examples": float(examples),
         "optimizer_steps": float(steps),
-        "forward_passes": float(steps),
+        "forward_passes": float(forward_passes_total),
         "backward_passes": float(backward_passes_total),
         "wall_time_s": float(time.perf_counter() - started),
     }

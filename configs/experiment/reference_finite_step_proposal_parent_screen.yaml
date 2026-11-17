@@ -1,0 +1,25 @@
+defaults:
+  - reference_update_alignment_parent_pilot.yaml
+
+schema_version: reference-finite-step-proposal.parent-screen.v1
+description: >-
+  Train/validation-only screen for an exact finite-step worst-reference
+  proposal gate against equal AdamW. Test access is forbidden.
+output_root: experiments/reference_finite_step_proposal_corrected_parent_screen
+
+pilot:
+  conditions: [baseline, finite_step_proposal]
+  seeds: [18, 36, 67]
+  epochs: 4
+  max_train_batches: 50
+
+train:
+  reference_update_alignment:
+    enabled: false
+    policy: finite_step_worst_reference
+    blend_fraction: 0.5
+    min_improvement: 1.0e-8
+    normalize_reference_change: true
+
+gate:
+  test_access: forbidden
