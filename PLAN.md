@@ -1,12 +1,16 @@
-# Superseded DCRP plan
+# Historical DCRP plan (superseded)
 
 The disagreement-conditioned branch below is historical. Full R0 failed, and
-the Pareto and spectral continuations also stopped. The active method is now
-documented in [`REFERENCE_GRADIENT_PLAN.md`](REFERENCE_GRADIENT_PLAN.md).
+the Pareto and spectral continuations also stopped. The final research
+direction is documented in
+[`OPTIMIZER_RESEARCH_EXIT_REPORT.md`](OPTIMIZER_RESEARCH_EXIT_REPORT.md).
 
 ## Status and purpose
 
-This is the locked post-Gate-A plan for the DS106 optimization-and-applications project and a possible research-paper continuation. The full R0 gate is now complete and failed; the active deliverable is the conditioned AdamW baseline plus a defensible null result.
+This file preserves the historical post-Gate-A design for the DS106
+optimization-and-applications project. The full R0 gate failed, the later
+optimizer controls are mixed or negative, and the active deliverable is the
+conditioned AdamW baseline plus a defensible benchmark/null result.
 
 The active direction is **combined disagreement-conditioned robust/Pareto allocation**. The training optimizer remains ordinary AdamW. The candidate contribution is a bounded allocation policy that decides how much attention goes to matched scenarios, horizons, and numerical-reference objectives when their targets disagree.
 
@@ -254,13 +258,14 @@ Stop the method branch if disagreement adds no information, shuffled disagreemen
 
 Recommended signup title:
 
-> **DCRP: Disagreement-Conditioned Pareto Optimization for Solver-Conditioned Tsunami Neural Operators**
+> **When the Solver Is the Label: A Multi-Reference Benchmark for Tsunami Neural Operators**
 
 Short description:
 
-> A fixed-budget study of whether matched numerical-solver disagreement can improve the mean-versus-worst-reference trade-off of a shared tsunami neural operator.
+> A controlled train/validation study of how numerical-reference choice, solver conditioning, and optimizer updates affect a tsunami neural operator, with explicit null and negative results.
 
-This title is attractive while stating the method, application, and research question. It avoids promising a universal optimizer or a final-test improvement before the gates pass.
+This title is attractive and honest about the final evidence. It does not promise
+a universal optimizer or a final-test improvement.
 
 ## 11. Deferred extensions
 

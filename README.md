@@ -28,7 +28,7 @@ update is the equal AdamW baseline. The reserved test split remains closed.
 
 ## Project identity
 
-- **Working paper title:** Parent-Compatible Reference-Aware Optimization for Solver-Conditioned Tsunami Neural Operators
+- **Working paper title:** Reference-Aware Evaluation and Optimizer Diagnostics for Solver-Conditioned Tsunami Neural Operators
 - **Supported baseline:** equal-reference AdamW with balanced independent solver rows.
 - **Historical comparator:** bounded inverse-gradient reference balancing with an AdamW base optimizer.
 

@@ -12,7 +12,7 @@ three-seed screen did not justify a full confirmation.
 
 - **Repository name:** `reference-aware-neural-operator-optimization`
 - **Repository description:** Evidence-gated, parent-compatible optimization experiments for solver-conditioned tsunami neural operators with numerical references.
-- **Working paper title:** **Parent-Compatible Reference-Aware Optimization for Solver-Conditioned Tsunami Neural Operators**
+- **Working paper title:** **Reference-Aware Evaluation and Optimizer Diagnostics for Solver-Conditioned Tsunami Neural Operators**
 - **Supported baseline:** equal-reference horizon-weighted MSE with AdamW and balanced independent solver rows.
 - **Historical comparator:** bounded inverse-gradient reference balancing with an AdamW base optimizer.
 - **Experimental comparator:** bounded post-Adam reference update alignment. Its
