@@ -510,6 +510,107 @@ class FiniteStepWorstReferenceProposalBlend:
         }
 
 
+@dataclass(frozen=True)
+class HorizonAwareFiniteStepWorstReferenceProposalBlend:
+    """Select Adam-space proposals using normalized reference-horizon changes."""
+
+    blend_fraction: float = 0.5
+    min_improvement: float = 1e-8
+    eps: float = 1e-12
+
+    def __post_init__(self) -> None:
+        if not 0.0 < self.blend_fraction <= 1.0:
+            raise ValueError("blend_fraction must be in (0, 1]")
+        if self.min_improvement < 0.0:
+            raise ValueError("min_improvement must be non-negative")
+        if self.eps <= 0.0:
+            raise ValueError("eps must be positive")
+
+    @classmethod
+    def from_config(
+        cls, config: dict[str, Any]
+    ) -> HorizonAwareFiniteStepWorstReferenceProposalBlend:
+        return cls(
+            blend_fraction=float(config.get("blend_fraction", 0.5)),
+            min_improvement=float(config.get("min_improvement", 1e-8)),
+            eps=float(config.get("eps", 1e-12)),
+        )
+
+    def candidate_updates(
+        self,
+        baseline_delta: Sequence[Gradient],
+        reference_deltas: Sequence[Sequence[Gradient]],
+    ) -> list[list[Gradient]]:
+        if not reference_deltas:
+            raise ValueError(
+                "horizon-aware proposal blending requires reference proposals"
+            )
+        return [
+            [None if value is None else value.clone() for value in baseline_delta],
+            *[
+                _blend_updates(baseline_delta, reference_delta, self.blend_fraction)
+                for reference_delta in reference_deltas
+            ],
+        ]
+
+    def select(
+        self,
+        candidates: Sequence[Sequence[Gradient]],
+        candidate_losses: Sequence[Sequence[Sequence[float]]],
+        current_losses: Sequence[Sequence[float]],
+    ) -> tuple[list[Gradient], dict[str, float]]:
+        if not candidates or len(candidates) != len(candidate_losses):
+            raise ValueError("candidate updates and losses must match")
+        if not current_losses or any(not values for values in current_losses):
+            raise ValueError("current horizon losses must be non-empty")
+        if any(len(values) != len(current_losses) for values in candidate_losses):
+            raise ValueError("candidate reference counts must match current losses")
+        scores: list[float] = []
+        for losses in candidate_losses:
+            if any(
+                len(values) != len(current_losses[index])
+                for index, values in enumerate(losses)
+            ):
+                raise ValueError("candidate horizon counts must match current losses")
+            changes = []
+            for reference_index, values in enumerate(losses):
+                for value, current in zip(values, current_losses[reference_index]):
+                    changes.append(
+                        (float(value) - float(current)) / max(float(current), self.eps)
+                    )
+            scores.append(max(changes))
+        baseline_score = scores[0]
+        selected_index = min(range(len(scores)), key=scores.__getitem__)
+        if (
+            selected_index == 0
+            or scores[selected_index] >= baseline_score - self.min_improvement
+        ):
+            selected_index = 0
+        selected = [
+            None if value is None else value.clone()
+            for value in candidates[selected_index]
+        ]
+        return selected, {
+            "reference_horizon_finite_step_gate": float(selected_index > 0),
+            "reference_horizon_finite_step_selected_reference": float(
+                selected_index - 1
+            ),
+            "reference_horizon_finite_step_baseline_worst_change": float(
+                baseline_score
+            ),
+            "reference_horizon_finite_step_selected_worst_change": float(
+                scores[selected_index]
+            ),
+            "reference_horizon_finite_step_improvement": float(
+                baseline_score - scores[selected_index]
+            ),
+            "reference_horizon_finite_step_candidate_count": float(len(candidates)),
+            "reference_horizon_finite_step_extra_forward_passes": float(
+                len(candidates)
+            ),
+        }
+
+
 class ReferenceAwareAdamW(torch.optim.AdamW):
     """AdamW with an optional post-transform reference update policy."""
 
@@ -523,12 +624,11 @@ class ReferenceAwareAdamW(torch.optim.AdamW):
             SoftReferenceUpdateAlignment
             | WorstReferenceProposalBlend
             | FiniteStepWorstReferenceProposalBlend
+            | HorizonAwareFiniteStepWorstReferenceProposalBlend
         ),
-        exact_loss_evaluator: Callable[
-            [Sequence[Sequence[Gradient]]], Sequence[Sequence[float]]
-        ]
+        exact_loss_evaluator: Callable[[Sequence[Sequence[Gradient]]], Sequence[Any]]
         | None = None,
-        current_reference_losses: Sequence[float] | None = None,
+        current_reference_losses: Sequence[Any] | None = None,
     ) -> dict[str, float]:
         self._opt_called = True
         parameters = [
@@ -560,6 +660,18 @@ class ReferenceAwareAdamW(torch.optim.AdamW):
                 exact_loss_evaluator(candidates),
                 current_reference_losses,
                 [tensor_norm(gradients) for gradients in reference_gradients],
+            )
+        elif isinstance(policy, HorizonAwareFiniteStepWorstReferenceProposalBlend):
+            if exact_loss_evaluator is None or current_reference_losses is None:
+                raise ValueError(
+                    "horizon-aware finite-step policy requires an exact loss evaluator"
+                    " and current losses"
+                )
+            candidates = policy.candidate_updates(baseline, reference_deltas)
+            adjusted, stats = policy.select(
+                candidates,
+                exact_loss_evaluator(candidates),
+                current_reference_losses,
             )
         else:
             adjusted, stats = policy.apply(

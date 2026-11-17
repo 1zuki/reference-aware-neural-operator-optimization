@@ -11,6 +11,7 @@ from .metrics import MetricAccumulator
 from .reference_gradient import ReferenceGradientBalancer
 from .update_geometry import (
     FiniteStepWorstReferenceProposalBlend,
+    HorizonAwareFiniteStepWorstReferenceProposalBlend,
     ReferenceAwareAdamW,
     SoftReferenceUpdateAlignment,
     WorstReferenceProposalBlend,
@@ -110,6 +111,7 @@ def _reference_update_step(
         SoftReferenceUpdateAlignment
         | WorstReferenceProposalBlend
         | FiniteStepWorstReferenceProposalBlend
+        | HorizonAwareFiniteStepWorstReferenceProposalBlend
     ),
     grad_clip: float | None,
 ) -> tuple[torch.Tensor, dict[str, float], int]:
@@ -135,11 +137,35 @@ def _reference_update_step(
         torch.nn.utils.clip_grad_norm_(model.parameters(), grad_clip)
         mean_gradients = [parameter.grad for parameter in parameters]
     exact_loss_evaluator = None
-    if isinstance(policy, FiniteStepWorstReferenceProposalBlend):
+    if isinstance(
+        policy,
+        (
+            FiniteStepWorstReferenceProposalBlend,
+            HorizonAwareFiniteStepWorstReferenceProposalBlend,
+        ),
+    ):
         parameters = [
             parameter for parameter in model.parameters() if parameter.requires_grad
         ]
         references = torch.unique(batch["reference_index"], sorted=True)
+
+        horizon_mode = isinstance(
+            policy, HorizonAwareFiniteStepWorstReferenceProposalBlend
+        )
+        current_horizon_losses = None
+        if horizon_mode:
+            current_horizon_losses = []
+            prediction = batch["prediction"]
+            for reference in references:
+                mask = batch["reference_index"] == reference
+                current_horizon_losses.append(
+                    (prediction[mask] - batch["y"][mask])
+                    .square()
+                    .mean(dim=(0, 2, 3))
+                    .detach()
+                    .cpu()
+                    .tolist()
+                )
 
         def evaluate_candidates(candidates):
             losses = []
@@ -157,16 +183,30 @@ def _reference_update_step(
                             candidate_losses = []
                             for reference in references:
                                 mask = batch["reference_index"] == reference
-                                value = loss_fn(
-                                    prediction[mask],
-                                    batch["y"][mask],
-                                    batch["reference_index"][mask],
-                                )
-                                if not bool(torch.isfinite(value).item()):
-                                    raise FloatingPointError(
-                                        "Non-finite finite-step candidate loss"
+                                if horizon_mode:
+                                    values = (
+                                        (prediction[mask] - batch["y"][mask])
+                                        .square()
+                                        .mean(dim=(0, 2, 3))
                                     )
-                                candidate_losses.append(float(value.detach().cpu()))
+                                    if not bool(torch.isfinite(values).all().item()):
+                                        raise FloatingPointError(
+                                            "Non-finite horizon candidate loss"
+                                        )
+                                    candidate_losses.append(
+                                        values.detach().cpu().tolist()
+                                    )
+                                else:
+                                    value = loss_fn(
+                                        prediction[mask],
+                                        batch["y"][mask],
+                                        batch["reference_index"][mask],
+                                    )
+                                    if not bool(torch.isfinite(value).item()):
+                                        raise FloatingPointError(
+                                            "Non-finite finite-step candidate loss"
+                                        )
+                                    candidate_losses.append(float(value.detach().cpu()))
                             losses.append(candidate_losses)
                     finally:
                         with torch.no_grad():
@@ -177,16 +217,19 @@ def _reference_update_step(
             return losses
 
         exact_loss_evaluator = evaluate_candidates
+    current_losses_for_policy = None
+    if isinstance(policy, FiniteStepWorstReferenceProposalBlend):
+        current_losses_for_policy = [
+            float(reference_loss.detach().cpu()) for reference_loss in reference_losses
+        ]
+    elif isinstance(policy, HorizonAwareFiniteStepWorstReferenceProposalBlend):
+        current_losses_for_policy = current_horizon_losses
     gradient_stats = optimizer.step_with_reference_gradients(
         reference_gradients,
         mean_gradients=mean_gradients,
         policy=policy,
         exact_loss_evaluator=exact_loss_evaluator,
-        current_reference_losses=[
-            float(reference_loss.detach().cpu()) for reference_loss in reference_losses
-        ]
-        if isinstance(policy, FiniteStepWorstReferenceProposalBlend)
-        else None,
+        current_reference_losses=current_losses_for_policy,
     )
     return loss, gradient_stats, reference_count
 
@@ -204,6 +247,7 @@ def train_one_epoch(
         SoftReferenceUpdateAlignment
         | WorstReferenceProposalBlend
         | FiniteStepWorstReferenceProposalBlend
+        | HorizonAwareFiniteStepWorstReferenceProposalBlend
         | None
     ) = None,
 ) -> dict[str, Any]:
@@ -278,7 +322,12 @@ def train_one_epoch(
         steps += 1
         backward_passes_total += backward_passes
         forward_passes_total += 1 + int(
-            gradient_stats.get("reference_finite_step_extra_forward_passes", 0.0)
+            gradient_stats.get(
+                "reference_finite_step_extra_forward_passes",
+                gradient_stats.get(
+                    "reference_horizon_finite_step_extra_forward_passes", 0.0
+                ),
+            )
         )
         for name, value in gradient_stats.items():
             gradient_stats_total[name] = gradient_stats_total.get(name, 0.0) + value

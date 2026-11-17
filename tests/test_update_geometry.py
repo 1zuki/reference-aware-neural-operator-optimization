@@ -6,6 +6,7 @@ import torch
 from scripts.run_update_alignment_pilot import _merge_results
 from src.training.update_geometry import (
     FiniteStepWorstReferenceProposalBlend,
+    HorizonAwareFiniteStepWorstReferenceProposalBlend,
     ReferenceAwareAdamW,
     SoftReferenceUpdateAlignment,
     WorstReferenceProposalBlend,
@@ -196,6 +197,27 @@ def test_finite_step_proposal_blend_selects_exact_worst_loss_candidate():
     assert stats["reference_finite_step_gate"] == 1.0
     assert stats["reference_finite_step_selected_reference"] == 1.0
     assert stats["reference_finite_step_extra_forward_passes"] == 3.0
+
+
+def test_horizon_aware_proposal_blend_selects_normalized_horizon_candidate():
+    policy = HorizonAwareFiniteStepWorstReferenceProposalBlend(blend_fraction=0.5)
+    baseline = [torch.tensor([-0.1])]
+    reference_deltas = [[torch.tensor([-0.3])], [torch.tensor([-0.2])]]
+    candidates = policy.candidate_updates(baseline, reference_deltas)
+
+    selected, stats = policy.select(
+        candidates,
+        [
+            [[1.0, 1.0], [1.0, 1.0]],
+            [[0.9, 1.1], [0.9, 1.1]],
+            [[0.8, 0.7], [0.8, 0.7]],
+        ],
+        [[1.0, 1.0], [1.0, 1.0]],
+    )
+
+    assert torch.allclose(selected[0], torch.tensor([-0.15]))
+    assert stats["reference_horizon_finite_step_gate"] == 1.0
+    assert stats["reference_horizon_finite_step_selected_reference"] == 1.0
 
 
 def test_update_alignment_pilot_merges_incremental_seed_results():

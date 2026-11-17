@@ -81,6 +81,7 @@ def _summarize_run(condition: str, seed: int, output: Path) -> dict:
                     "reference_update_alignment",
                     "reference_proposal_blend",
                     "reference_finite_step",
+                    "reference_horizon_finite_step",
                 )
             )
             or key in {"loss", "wall_time_s", "backward_passes", "forward_passes"}
@@ -99,6 +100,7 @@ def main() -> None:
             "update_alignment",
             "proposal_blend",
             "finite_step_proposal",
+            "horizon_aware_proposal",
         ),
     )
     parser.add_argument("--seed", type=int)
