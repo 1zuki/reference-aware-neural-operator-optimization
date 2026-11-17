@@ -143,32 +143,37 @@ def _reference_update_step(
 
         def evaluate_candidates(candidates):
             losses = []
-            for candidate in candidates:
-                before = [parameter.detach().clone() for parameter in parameters]
-                try:
-                    with torch.no_grad():
-                        for parameter, delta in zip(parameters, candidate):
-                            if delta is not None:
-                                parameter.add_(delta)
-                        prediction = _forward(model, batch)
-                        candidate_losses = []
-                        for reference in references:
-                            mask = batch["reference_index"] == reference
-                            value = loss_fn(
-                                prediction[mask],
-                                batch["y"][mask],
-                                batch["reference_index"][mask],
-                            )
-                            if not bool(torch.isfinite(value).item()):
-                                raise FloatingPointError(
-                                    "Non-finite finite-step candidate loss"
+            was_training = model.training
+            model.eval()
+            try:
+                for candidate in candidates:
+                    before = [parameter.detach().clone() for parameter in parameters]
+                    try:
+                        with torch.no_grad():
+                            for parameter, delta in zip(parameters, candidate):
+                                if delta is not None:
+                                    parameter.add_(delta)
+                            prediction = _forward(model, batch)
+                            candidate_losses = []
+                            for reference in references:
+                                mask = batch["reference_index"] == reference
+                                value = loss_fn(
+                                    prediction[mask],
+                                    batch["y"][mask],
+                                    batch["reference_index"][mask],
                                 )
-                            candidate_losses.append(float(value.detach().cpu()))
-                        losses.append(candidate_losses)
-                finally:
-                    with torch.no_grad():
-                        for parameter, saved in zip(parameters, before):
-                            parameter.copy_(saved)
+                                if not bool(torch.isfinite(value).item()):
+                                    raise FloatingPointError(
+                                        "Non-finite finite-step candidate loss"
+                                    )
+                                candidate_losses.append(float(value.detach().cpu()))
+                            losses.append(candidate_losses)
+                    finally:
+                        with torch.no_grad():
+                            for parameter, saved in zip(parameters, before):
+                                parameter.copy_(saved)
+            finally:
+                model.train(was_training)
             return losses
 
         exact_loss_evaluator = evaluate_candidates
