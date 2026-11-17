@@ -41,6 +41,7 @@ when the normalized worst first-order reference change improves.
 - Proposal-blend results: [`REFERENCE_PROPOSAL_BLEND_REPORT.md`](REFERENCE_PROPOSAL_BLEND_REPORT.md)
 - Finite-step geometry audit: [`UPDATE_GEOMETRY_FINITE_STEP_AUDIT.md`](UPDATE_GEOMETRY_FINITE_STEP_AUDIT.md)
 - Corrected exact-gate screen: [`FINITE_STEP_PROPOSAL_CORRECTED_SCREEN.md`](FINITE_STEP_PROPOSAL_CORRECTED_SCREEN.md)
+- Preregistered paired comparison: [`PREREGISTERED_PROPOSAL_BLEND_COMPARISON.json`](PREREGISTERED_PROPOSAL_BLEND_COMPARISON.json)
 - Decision log: [`PROJECT_DECISION_AND_ROADMAP.md`](PROJECT_DECISION_AND_ROADMAP.md)
 - Fresh-test state: [`FINAL_TEST_PREFLIGHT.md`](FINAL_TEST_PREFLIGHT.md)
 

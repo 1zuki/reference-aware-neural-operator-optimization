@@ -1,0 +1,336 @@
+{
+  "schema_version": "optimizer-paired-comparison.v1",
+  "sampling_unit": "paired training seed on fixed train/validation splits",
+  "interval_method": "two-sided Student t, df = seed count minus one",
+  "interpretation": "descriptive exploratory intervals; seed replication does not measure split uncertainty",
+  "runs": [
+    {
+      "seed": 31415,
+      "baseline_path": "/home/izu/Projects/tsu-ref-aware-optimization/experiments/reference_proposal_blend_preregistered_confirmation/baseline/seed_31415",
+      "candidate_path": "/home/izu/Projects/tsu-ref-aware-optimization/experiments/reference_proposal_blend_preregistered_confirmation/proposal_blend/seed_31415",
+      "baseline_history_sha256": "e51d9757fe298c60a9f00880506d962892b49aced46112b05266f021ff84e802",
+      "candidate_history_sha256": "50d14dffee556e09bd340fe4415e4c1e296571e863e55b85a25290ccd7ae20c6",
+      "checkpoint_metric": "val_rel_l2",
+      "baseline_selected_epoch": 4,
+      "candidate_selected_epoch": 4,
+      "metrics": {
+        "loss": {
+          "baseline": 0.09847028052806854,
+          "candidate": 0.0969884879887104,
+          "candidate_minus_baseline": -0.0014817925393581372
+        },
+        "mean_reference_rel_l2": {
+          "baseline": 0.32046631339272996,
+          "candidate": 0.31789098851921566,
+          "candidate_minus_baseline": -0.0025753248735143064
+        },
+        "reference_0_rel_l2": {
+          "baseline": 0.2843405191323249,
+          "candidate": 0.28149301140399385,
+          "candidate_minus_baseline": -0.0028475077283310335
+        },
+        "reference_1_rel_l2": {
+          "baseline": 0.32841321406521307,
+          "candidate": 0.32620802328600557,
+          "candidate_minus_baseline": -0.0022051907792075
+        },
+        "reference_2_rel_l2": {
+          "baseline": 0.3486452069806521,
+          "candidate": 0.3459719308676477,
+          "candidate_minus_baseline": -0.002673276113004386
+        },
+        "rel_l2": {
+          "baseline": 0.3255763569878364,
+          "candidate": 0.3230240372460149,
+          "candidate_minus_baseline": -0.0025523197418214627
+        },
+        "worst_reference_rel_l2": {
+          "baseline": 0.3486452069806521,
+          "candidate": 0.3459719308676477,
+          "candidate_minus_baseline": -0.002673276113004386
+        }
+      },
+      "resources": {
+        "wall_time_s": {
+          "baseline_total": 393.44953922100103,
+          "candidate_total": 944.647264786996,
+          "candidate_over_baseline": 2.4009362589604826
+        },
+        "backward_passes": {
+          "baseline_total": 1904.0,
+          "candidate_total": 5712.0,
+          "candidate_over_baseline": 3.0
+        },
+        "optimizer_steps": {
+          "baseline_total": 1904.0,
+          "candidate_total": 1904.0,
+          "candidate_over_baseline": 1.0
+        },
+        "examples": {
+          "baseline_total": 119952.0,
+          "candidate_total": 119952.0,
+          "candidate_over_baseline": 1.0
+        }
+      }
+    },
+    {
+      "seed": 271828,
+      "baseline_path": "/home/izu/Projects/tsu-ref-aware-optimization/experiments/reference_proposal_blend_preregistered_confirmation/baseline/seed_271828",
+      "candidate_path": "/home/izu/Projects/tsu-ref-aware-optimization/experiments/reference_proposal_blend_preregistered_confirmation/proposal_blend/seed_271828",
+      "baseline_history_sha256": "09a4d5ba7963675415c49f8dc62f9f7ec6153b392a1955312ea50f8c4d4bb006",
+      "candidate_history_sha256": "e125baaa27c10730cb2506f18f8abe7788749d54553a403a84bb5dbf4a632183",
+      "checkpoint_metric": "val_rel_l2",
+      "baseline_selected_epoch": 4,
+      "candidate_selected_epoch": 4,
+      "metrics": {
+        "loss": {
+          "baseline": 0.10172783774510026,
+          "candidate": 0.10112562017515302,
+          "candidate_minus_baseline": -0.0006022175699472443
+        },
+        "mean_reference_rel_l2": {
+          "baseline": 0.3249537630626714,
+          "candidate": 0.3239248228138163,
+          "candidate_minus_baseline": -0.0010289402488550814
+        },
+        "reference_0_rel_l2": {
+          "baseline": 0.2902411289954871,
+          "candidate": 0.2892647491079161,
+          "candidate_minus_baseline": -0.0009763798875709884
+        },
+        "reference_1_rel_l2": {
+          "baseline": 0.3305875718278795,
+          "candidate": 0.3292592186035139,
+          "candidate_minus_baseline": -0.001328353224365586
+        },
+        "reference_2_rel_l2": {
+          "baseline": 0.3540325883646475,
+          "candidate": 0.35325050073001885,
+          "candidate_minus_baseline": -0.0007820876346286698
+        },
+        "rel_l2": {
+          "baseline": 0.3300186564276151,
+          "candidate": 0.3290144291787547,
+          "candidate_minus_baseline": -0.001004227248860401
+        },
+        "worst_reference_rel_l2": {
+          "baseline": 0.3540325883646475,
+          "candidate": 0.35325050073001885,
+          "candidate_minus_baseline": -0.0007820876346286698
+        }
+      },
+      "resources": {
+        "wall_time_s": {
+          "baseline_total": 408.79384527399816,
+          "candidate_total": 949.513009621005,
+          "candidate_over_baseline": 2.3227184572326047
+        },
+        "backward_passes": {
+          "baseline_total": 1904.0,
+          "candidate_total": 5712.0,
+          "candidate_over_baseline": 3.0
+        },
+        "optimizer_steps": {
+          "baseline_total": 1904.0,
+          "candidate_total": 1904.0,
+          "candidate_over_baseline": 1.0
+        },
+        "examples": {
+          "baseline_total": 119952.0,
+          "candidate_total": 119952.0,
+          "candidate_over_baseline": 1.0
+        }
+      }
+    },
+    {
+      "seed": 65537,
+      "baseline_path": "/home/izu/Projects/tsu-ref-aware-optimization/experiments/reference_proposal_blend_preregistered_confirmation/baseline/seed_65537",
+      "candidate_path": "/home/izu/Projects/tsu-ref-aware-optimization/experiments/reference_proposal_blend_preregistered_confirmation/proposal_blend/seed_65537",
+      "baseline_history_sha256": "5396e5029bc133d9803d3c1f90a134117d11ab08ef39f05fe2f5b70df87fd806",
+      "candidate_history_sha256": "aac15b4340a9130a0f6f34e2bbd0fadf65000230912ad6914ad7b9b7a46c33e0",
+      "checkpoint_metric": "val_rel_l2",
+      "baseline_selected_epoch": 4,
+      "candidate_selected_epoch": 4,
+      "metrics": {
+        "loss": {
+          "baseline": 0.10107206293568015,
+          "candidate": 0.09965000365301967,
+          "candidate_minus_baseline": -0.0014220592826604816
+        },
+        "mean_reference_rel_l2": {
+          "baseline": 0.32391985636472437,
+          "candidate": 0.3221158826710591,
+          "candidate_minus_baseline": -0.0018039736936652506
+        },
+        "reference_0_rel_l2": {
+          "baseline": 0.2856683034131185,
+          "candidate": 0.28470900343221917,
+          "candidate_minus_baseline": -0.0009592999808993308
+        },
+        "reference_1_rel_l2": {
+          "baseline": 0.3317453673005036,
+          "candidate": 0.329295409021404,
+          "candidate_minus_baseline": -0.0024499582790996066
+        },
+        "reference_2_rel_l2": {
+          "baseline": 0.35434589838055114,
+          "candidate": 0.3523432355595543,
+          "candidate_minus_baseline": -0.0020026628209968145
+        },
+        "rel_l2": {
+          "baseline": 0.3294436386715822,
+          "candidate": 0.32754853751909563,
+          "candidate_minus_baseline": -0.001895101152486589
+        },
+        "worst_reference_rel_l2": {
+          "baseline": 0.35434589838055114,
+          "candidate": 0.3523432355595543,
+          "candidate_minus_baseline": -0.0020026628209968145
+        }
+      },
+      "resources": {
+        "wall_time_s": {
+          "baseline_total": 413.56972905099246,
+          "candidate_total": 948.7932350970004,
+          "candidate_over_baseline": 2.294155419145814
+        },
+        "backward_passes": {
+          "baseline_total": 1904.0,
+          "candidate_total": 5712.0,
+          "candidate_over_baseline": 3.0
+        },
+        "optimizer_steps": {
+          "baseline_total": 1904.0,
+          "candidate_total": 1904.0,
+          "candidate_over_baseline": 1.0
+        },
+        "examples": {
+          "baseline_total": 119952.0,
+          "candidate_total": 119952.0,
+          "candidate_over_baseline": 1.0
+        }
+      }
+    }
+  ],
+  "metrics": {
+    "loss": {
+      "n": 3,
+      "mean": -0.0011686897973219544,
+      "std": 0.0004914876435670341,
+      "sem": 0.000283760523316802,
+      "ci95": [
+        -0.0023897113291541532,
+        5.233173451024437e-05
+      ],
+      "degrees_of_freedom": 2,
+      "improved_seeds": 3,
+      "deltas": [
+        -0.0014817925393581372,
+        -0.0006022175699472443,
+        -0.0014220592826604816
+      ]
+    },
+    "mean_reference_rel_l2": {
+      "n": 3,
+      "mean": -0.0018027462720115461,
+      "std": 0.0007731930430161345,
+      "sem": 0.0004464032115209112,
+      "ci95": [
+        -0.0037236192911860267,
+        0.00011812674716293469
+      ],
+      "degrees_of_freedom": 2,
+      "improved_seeds": 3,
+      "deltas": [
+        -0.0025753248735143064,
+        -0.0010289402488550814,
+        -0.0018039736936652506
+      ]
+    },
+    "reference_0_rel_l2": {
+      "n": 3,
+      "mean": -0.0015943958656004509,
+      "std": 0.001085260308032161,
+      "sem": 0.0006265753309831843,
+      "ci95": [
+        -0.004290549514821093,
+        0.0011017577836201914
+      ],
+      "degrees_of_freedom": 2,
+      "improved_seeds": 3,
+      "deltas": [
+        -0.0028475077283310335,
+        -0.0009763798875709884,
+        -0.0009592999808993308
+      ]
+    },
+    "reference_1_rel_l2": {
+      "n": 3,
+      "mean": -0.0019945007608908973,
+      "std": 0.0005897390843117947,
+      "sem": 0.0003404860190790581,
+      "ci95": [
+        -0.003459612100988084,
+        -0.0005293894207937105
+      ],
+      "degrees_of_freedom": 2,
+      "improved_seeds": 3,
+      "deltas": [
+        -0.0022051907792075,
+        -0.001328353224365586,
+        -0.0024499582790996066
+      ]
+    },
+    "reference_2_rel_l2": {
+      "n": 3,
+      "mean": -0.00181934218954329,
+      "std": 0.0009588291326522434,
+      "sem": 0.0005535802578436281,
+      "ci95": [
+        -0.004201398039044422,
+        0.0005627136599578415
+      ],
+      "degrees_of_freedom": 2,
+      "improved_seeds": 3,
+      "deltas": [
+        -0.002673276113004386,
+        -0.0007820876346286698,
+        -0.0020026628209968145
+      ]
+    },
+    "rel_l2": {
+      "n": 3,
+      "mean": -0.0018172160477228176,
+      "std": 0.000776979509928445,
+      "sem": 0.0004485893292120112,
+      "ci95": [
+        -0.003747495931322102,
+        0.00011306383587646662
+      ],
+      "degrees_of_freedom": 2,
+      "improved_seeds": 3,
+      "deltas": [
+        -0.0025523197418214627,
+        -0.001004227248860401,
+        -0.001895101152486589
+      ]
+    },
+    "worst_reference_rel_l2": {
+      "n": 3,
+      "mean": -0.00181934218954329,
+      "std": 0.0009588291326522434,
+      "sem": 0.0005535802578436281,
+      "ci95": [
+        -0.004201398039044422,
+        0.0005627136599578415
+      ],
+      "degrees_of_freedom": 2,
+      "improved_seeds": 3,
+      "deltas": [
+        -0.002673276113004386,
+        -0.0007820876346286698,
+        -0.0020026628209968145
+      ]
+    }
+  }
+}
