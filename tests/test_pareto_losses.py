@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import torch
 
-from src.training.losses import build_loss, pareto_scalarized_loss
+from src.training.losses import build_loss, pareto_scalarized_loss, worst_reference_loss
 
 
 def _inputs():
@@ -38,10 +38,42 @@ def test_pareto_alpha_zero_emphasizes_the_worst_reference():
     assert loss > torch.tensor(7.0)
 
 
+def test_named_worst_reference_loss_matches_pareto_alpha_zero():
+    prediction, target, reference_index = _inputs()
+    direct = worst_reference_loss(
+        prediction,
+        target,
+        reference_index,
+        torch.nn.functional.mse_loss,
+        temperature=0.05,
+    )
+    pareto = pareto_scalarized_loss(
+        prediction,
+        target,
+        reference_index,
+        torch.nn.functional.mse_loss,
+        alpha=0.0,
+        temperature=0.05,
+    )
+    assert torch.allclose(direct, pareto)
+
+
 def test_pareto_builder_requires_reference_indices():
     loss = build_loss(
         "pareto_scalarized",
         {"pareto_alpha": 0.5, "pareto_temperature": 0.05, "pareto_base_loss": "mse"},
+    )
+    prediction, target, reference_index = _inputs()
+    assert torch.isfinite(loss(prediction, target, reference_index))
+
+
+def test_named_worst_reference_builder_requires_reference_indices():
+    loss = build_loss(
+        "worst_reference",
+        {
+            "worst_reference_base_loss": "mse",
+            "worst_reference_temperature": 0.05,
+        },
     )
     prediction, target, reference_index = _inputs()
     assert torch.isfinite(loss(prediction, target, reference_index))

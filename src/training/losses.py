@@ -28,6 +28,28 @@ def horizon_weighted_mse(
     return (per_horizon * weights).sum() / weights.sum().clamp_min(1e-8)
 
 
+def _per_reference_losses(
+    prediction: torch.Tensor,
+    target: torch.Tensor,
+    reference_index: torch.Tensor,
+    base_loss: Callable[[torch.Tensor, torch.Tensor], torch.Tensor],
+) -> torch.Tensor:
+    if reference_index.ndim != 1 or reference_index.shape[0] != prediction.shape[0]:
+        raise ValueError(
+            "reference_index must be one-dimensional and match prediction batch"
+        )
+    references = torch.unique(reference_index, sorted=True)
+    per_reference = []
+    for reference in references:
+        mask = reference_index == reference
+        if not bool(mask.any()):
+            raise ValueError(
+                "reference-aware loss requires samples for every reference"
+            )
+        per_reference.append(base_loss(prediction[mask], target[mask]))
+    return torch.stack(per_reference)
+
+
 def spectral_weighted_mse(
     prediction: torch.Tensor,
     target: torch.Tensor,
@@ -79,23 +101,26 @@ def pareto_scalarized_loss(
         raise ValueError("pareto alpha must be between 0 and 1")
     if temperature <= 0.0:
         raise ValueError("pareto temperature must be positive")
-    if reference_index.ndim != 1 or reference_index.shape[0] != prediction.shape[0]:
-        raise ValueError(
-            "reference_index must be one-dimensional and match prediction batch"
-        )
-    references = torch.unique(reference_index, sorted=True)
-    per_reference = []
-    for reference in references:
-        mask = reference_index == reference
-        if not bool(mask.any()):
-            raise ValueError(
-                "pareto_scalarized loss requires samples for every reference"
-            )
-        per_reference.append(base_loss(prediction[mask], target[mask]))
-    losses = torch.stack(per_reference)
+    losses = _per_reference_losses(prediction, target, reference_index, base_loss)
     mean_loss = losses.mean()
     smooth_worst = temperature * torch.logsumexp(losses / temperature, dim=0)
     return float(alpha) * mean_loss + (1.0 - float(alpha)) * smooth_worst
+
+
+def worst_reference_loss(
+    prediction: torch.Tensor,
+    target: torch.Tensor,
+    reference_index: torch.Tensor,
+    base_loss: Callable[[torch.Tensor, torch.Tensor], torch.Tensor],
+    *,
+    temperature: float = 0.05,
+) -> torch.Tensor:
+    """Smooth loss-only robust control over numerical-reference groups."""
+
+    if temperature <= 0.0:
+        raise ValueError("worst-reference temperature must be positive")
+    losses = _per_reference_losses(prediction, target, reference_index, base_loss)
+    return temperature * torch.logsumexp(losses / temperature, dim=0)
 
 
 def build_loss(name: str = "mse", train_cfg: dict | None = None):
@@ -155,6 +180,27 @@ def build_loss(name: str = "mse", train_cfg: dict | None = None):
             )
 
         return loss
+    if name == "worst_reference":
+        base_name = str(train_cfg.get("worst_reference_base_loss", "horizon_weighted_mse"))
+        if base_name in {"pareto_scalarized", "worst_reference"}:
+            raise ValueError("worst_reference_base_loss must be a per-reference base loss")
+        base_loss = build_loss(base_name, train_cfg)
+        temperature = float(train_cfg.get("worst_reference_temperature", 0.05))
+
+        def loss(prediction, target, reference_index=None):
+            if reference_index is None:
+                raise ValueError("worst_reference loss requires reference_index")
+            return worst_reference_loss(
+                prediction,
+                target,
+                reference_index,
+                base_loss,
+                temperature=temperature,
+            )
+
+        return loss
     raise ValueError(
-        f"Unknown loss {name!r}; use mse, mae, horizon_weighted_mse, spectral_weighted_mse, or pareto_scalarized"
+        "Unknown loss "
+        f"{name!r}; use mse, mae, horizon_weighted_mse, spectral_weighted_mse, "
+        "pareto_scalarized, or worst_reference"
     )

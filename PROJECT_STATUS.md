@@ -25,6 +25,7 @@ when the normalized worst first-order reference change improves.
 | Does the first-order score predict a finite update? | Across 50 train batches for seeds 18, 36, and 67, correlation is `0.984–0.999`. Hydrostatic has the weakest sign agreement. | Useful local diagnostic, not a validation guarantee. |
 | Does exact finite-step candidate selection replace the first-order gate? | Corrected three-seed screen improves over equal AdamW on all seeds, but beats the first-order blend only on seed 36 and costs about five times the forward-pass accounting. | Keep as opt-in comparator. Do not promote. |
 | Has a new universal optimizer contribution been established? | No. All intervals that matter for the proposal-blend claim still cross zero, and the benchmark is a single tsunami surrogate. | Claim remains unsupported. |
+| Is there a loss-only robust control? | The named `worst_reference` loss computes a smooth maximum over per-reference base losses and is unit-tested. A short seed-18 pilot is worse than the matched Pareto rows. | Control is implemented; the exploratory negative result does not support a method claim. |
 | Has the fresh final test been evaluated? | No. The external generation was intentionally paused after 20 complete three-reference scenarios. | Fresh-test claim remains closed. |
 
 ## Frozen boundaries

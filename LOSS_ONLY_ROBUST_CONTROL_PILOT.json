@@ -1,0 +1,93 @@
+{
+  "interpretation": "The loss-only worst-reference control was worse than the matched alpha=1.0, alpha=0.75, and alpha=0.5 Pareto pilot rows on the seed-18 worst-reference validation metric. This is one short train/validation pilot, not a confirmation or final-test result.",
+  "protocol": {
+    "base_loss": "horizon_weighted_mse",
+    "batch_size": 21,
+    "epochs": 4,
+    "max_train_batches": 10,
+    "num_workers": 0,
+    "seed": 18,
+    "temperature": 0.05
+  },
+  "results": [
+    {
+      "best_epoch": 4,
+      "best_val": {
+        "mean_reference_rel_l2": 0.9813951268032838,
+        "rel_l2": 0.9808891205881427,
+        "worst_reference_rel_l2": 0.9853738375438179
+      },
+      "condition": "pareto_alpha_1",
+      "delta_vs_worst_reference": {
+        "mean_reference_rel_l2": 0.003917644737650328,
+        "rel_l2": 0.0038899892545570802,
+        "worst_reference_rel_l2": 0.003706776022906366
+      },
+      "forward_passes": 10.0,
+      "history_path": "experiments/pareto_parent_pilot/alpha_1/seed_18/history.json",
+      "optimizer_steps": 10.0,
+      "seed": 18,
+      "train_loss": 0.9211724281311036
+    },
+    {
+      "best_epoch": 4,
+      "best_val": {
+        "mean_reference_rel_l2": 0.9818198056500194,
+        "rel_l2": 0.9812122702718888,
+        "worst_reference_rel_l2": 0.9862147860655242
+      },
+      "condition": "pareto_alpha_0.75",
+      "delta_vs_worst_reference": {
+        "mean_reference_rel_l2": 0.0034929658909147454,
+        "rel_l2": 0.0035668395708109424,
+        "worst_reference_rel_l2": 0.0028658275012001244
+      },
+      "forward_passes": 10.0,
+      "history_path": "experiments/pareto_parent_pilot/alpha_0.75/seed_18/history.json",
+      "optimizer_steps": 10.0,
+      "seed": 18,
+      "train_loss": 0.9808490157127381
+    },
+    {
+      "best_epoch": 4,
+      "best_val": {
+        "mean_reference_rel_l2": 0.9823983437948122,
+        "rel_l2": 0.9816998178995602,
+        "worst_reference_rel_l2": 0.9871657698175381
+      },
+      "condition": "pareto_alpha_0.5",
+      "delta_vs_worst_reference": {
+        "mean_reference_rel_l2": 0.0029144277461219392,
+        "rel_l2": 0.003079291943139606,
+        "worst_reference_rel_l2": 0.001914843749186157
+      },
+      "forward_passes": 10.0,
+      "history_path": "experiments/pareto_parent_pilot/alpha_0.5/seed_18/history.json",
+      "optimizer_steps": 10.0,
+      "seed": 18,
+      "train_loss": 1.0400221288204192
+    },
+    {
+      "best_epoch": 3,
+      "best_val": {
+        "mean_reference_rel_l2": 0.9853127715409341,
+        "rel_l2": 0.9847791098426998,
+        "worst_reference_rel_l2": 0.9890806135667243
+      },
+      "condition": "worst_reference",
+      "delta_vs_worst_reference": {
+        "mean_reference_rel_l2": 0.0,
+        "rel_l2": 0.0,
+        "worst_reference_rel_l2": 0.0
+      },
+      "forward_passes": 10.0,
+      "history_path": "experiments/worst_reference_parent_pilot/seed_18/history.json",
+      "optimizer_steps": 10.0,
+      "seed": 18,
+      "train_loss": 1.0077055096626282
+    }
+  ],
+  "schema_id": "rps.loss-only-robust-control-pilot.v1",
+  "status": "exploratory",
+  "test_access": "forbidden"
+}

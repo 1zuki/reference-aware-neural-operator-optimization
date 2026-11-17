@@ -13,7 +13,21 @@ gate. The fresh final-test split remains closed.
 ./.venv/bin/pytest -q
 ```
 
-The current repository passes 86 tests.
+The current repository passes 89 tests.
+
+## Loss-only robust control
+
+The named loss-only robust control has a train/validation-only pilot
+configuration. It has no committed result yet:
+
+```bash
+./.venv/bin/python scripts/train.py \
+  --config configs/experiment/worst_reference_parent_pilot.yaml \
+  --device cuda
+```
+
+Run it only as a matched comparison against equal AdamW and the proposal
+comparator. The fresh final-test split remains closed.
 
 ## Proposal-blend screen
 

@@ -29,11 +29,12 @@ broader than the current prior art and evidence.
 
 1. Equal AdamW under the parent row protocol.
 2. The first-order proposal blend.
-3. A loss-only robust control such as a fixed or dynamic worst-reference
-   weighting rule.
+3. The implemented `worst_reference` loss-only robust control, or a clearly
+   scoped dynamic worst-reference weighting rule.
 4. An optimizer-metric control such as MAdam or a clearly scoped equivalent.
 5. A closed fresh test after the analysis and checkpoint rule are frozen.
 
-The current repository has the first-order comparator and preregistered paired
-evidence. It does not yet contain the full loss-only robust and optimizer-metric
-control matrix, so the stronger novelty claim remains open.
+The current repository has the first-order comparator, preregistered paired
+evidence, and the named loss-only robust control implementation. It does not
+yet contain the matched control results or an optimizer-metric control matrix,
+so the stronger novelty claim remains open.
