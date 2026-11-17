@@ -42,10 +42,13 @@ when the normalized worst first-order reference change improves.
 - Finite-step geometry audit: [`UPDATE_GEOMETRY_FINITE_STEP_AUDIT.md`](UPDATE_GEOMETRY_FINITE_STEP_AUDIT.md)
 - Corrected exact-gate screen: [`FINITE_STEP_PROPOSAL_CORRECTED_SCREEN.md`](FINITE_STEP_PROPOSAL_CORRECTED_SCREEN.md)
 - Preregistered paired comparison: [`PREREGISTERED_PROPOSAL_BLEND_COMPARISON.json`](PREREGISTERED_PROPOSAL_BLEND_COMPARISON.json)
+- Horizon-wise proposal diagnostic: [`HORIZON_PROPOSAL_AUDIT.md`](HORIZON_PROPOSAL_AUDIT.md)
 - Decision log: [`PROJECT_DECISION_AND_ROADMAP.md`](PROJECT_DECISION_AND_ROADMAP.md)
 - Fresh-test state: [`FINAL_TEST_PREFLIGHT.md`](FINAL_TEST_PREFLIGHT.md)
 
 The next scientifically meaningful action is a protocol decision, not another
 unregistered optimizer sweep: either freeze the proposal blend as the course
 comparator and write the limitations clearly, or preregister a new hypothesis
-that changes the update information or the training allocation mechanism.
+that changes the update information or the training allocation mechanism. The
+horizon audit gives one concrete candidate hypothesis, namely protecting the
+late-horizon Boussinesq objective, but it is not yet a method result.
