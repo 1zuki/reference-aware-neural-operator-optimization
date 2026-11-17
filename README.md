@@ -119,6 +119,7 @@ using five times the forward-pass accounting. See
 [`FINITE_STEP_PROPOSAL_CORRECTED_SCREEN.md`](FINITE_STEP_PROPOSAL_CORRECTED_SCREEN.md).
 
 The canonical execution record is in [`PROJECT_DECISION_AND_ROADMAP.md`](PROJECT_DECISION_AND_ROADMAP.md).
+The concise claim boundary and handoff status are in [`PROJECT_STATUS.md`](PROJECT_STATUS.md).
 
 Run the R0 gate after producing fixed-baseline predictions for both allowed
 splits:

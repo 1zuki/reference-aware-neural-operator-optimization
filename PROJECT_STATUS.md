@@ -1,0 +1,50 @@
+# Project status and claim boundary
+
+This file is the short handoff for the current research state. It separates
+implemented behavior, observed evidence, and claims that remain unsupported.
+
+## Supported training path
+
+The supported baseline is the parent-compatible row protocol:
+
+```text
+matched solver rows -> 21 rows per solver in each batch -> equal AdamW
+```
+
+The current strongest experimental comparator is the opt-in
+`WorstReferenceProposalBlend`. It reconstructs per-reference AdamW proposals,
+tests bounded blends against the equal AdamW proposal, and selects a blend only
+when the normalized worst first-order reference change improves.
+
+## Evidence matrix
+
+| Question | Evidence | Current interpretation |
+| --- | --- | --- |
+| Does raw reference-gradient conflict justify the method? | AdamW transforms raw geometry. Applied proposals are positively aligned even when raw gradients are not. | Raw-gradient surgery is not the main novelty path. |
+| Does the first-order proposal blend help? | Full confirmation improves worst-reference relative `L2` on seeds 18 and 36, with a small seed-67 regression. The preregistered three-seed replication improves all three seeds, but its paired interval includes zero. | Strongest comparator, exploratory result. |
+| Does the first-order score predict a finite update? | Across 50 train batches for seeds 18, 36, and 67, correlation is `0.984–0.999`. Hydrostatic has the weakest sign agreement. | Useful local diagnostic, not a validation guarantee. |
+| Does exact finite-step candidate selection replace the first-order gate? | Corrected three-seed screen improves over equal AdamW on all seeds, but beats the first-order blend only on seed 36 and costs about five times the forward-pass accounting. | Keep as opt-in comparator. Do not promote. |
+| Has a new universal optimizer contribution been established? | No. All intervals that matter for the proposal-blend claim still cross zero, and the benchmark is a single tsunami surrogate. | Claim remains unsupported. |
+| Has the fresh final test been evaluated? | No. The external generation was intentionally paused after 20 complete three-reference scenarios. | Fresh-test claim remains closed. |
+
+## Frozen boundaries
+
+- The parent `tsunami-surrogate` checkout is separate and may contain dirty user
+  work. This repository does not overwrite it.
+- The existing parent test split remains prior-test evidence.
+- The fresh final-test split remains closed until the protocol, analysis, and
+  checkpoint choices are explicitly frozen.
+- The partial external generation is resumable, but it is not evaluation data.
+
+## Reproducible evidence
+
+- Proposal-blend results: [`REFERENCE_PROPOSAL_BLEND_REPORT.md`](REFERENCE_PROPOSAL_BLEND_REPORT.md)
+- Finite-step geometry audit: [`UPDATE_GEOMETRY_FINITE_STEP_AUDIT.md`](UPDATE_GEOMETRY_FINITE_STEP_AUDIT.md)
+- Corrected exact-gate screen: [`FINITE_STEP_PROPOSAL_CORRECTED_SCREEN.md`](FINITE_STEP_PROPOSAL_CORRECTED_SCREEN.md)
+- Decision log: [`PROJECT_DECISION_AND_ROADMAP.md`](PROJECT_DECISION_AND_ROADMAP.md)
+- Fresh-test state: [`FINAL_TEST_PREFLIGHT.md`](FINAL_TEST_PREFLIGHT.md)
+
+The next scientifically meaningful action is a protocol decision, not another
+unregistered optimizer sweep: either freeze the proposal blend as the course
+comparator and write the limitations clearly, or preregister a new hypothesis
+that changes the update information or the training allocation mechanism.
