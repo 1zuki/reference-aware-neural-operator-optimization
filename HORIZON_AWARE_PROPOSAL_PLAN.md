@@ -59,3 +59,7 @@ The implementation should be opt-in, fail closed on non-finite candidate
 losses, restore parameters and model mode in `finally` blocks, and record the
 candidate score, selected reference, selected horizon, gate rate, and forward
 passes. The default optimizer remains equal AdamW until this protocol passes.
+
+The one-epoch, 10-batch seed-18 smoke completed without numerical failures but
+was slightly worse than equal AdamW (`0.997485` versus `0.997440`). No larger
+campaign is justified by that smoke alone.

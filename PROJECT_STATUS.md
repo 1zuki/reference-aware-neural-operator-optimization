@@ -44,6 +44,7 @@ when the normalized worst first-order reference change improves.
 - Preregistered paired comparison: [`PREREGISTERED_PROPOSAL_BLEND_COMPARISON.json`](PREREGISTERED_PROPOSAL_BLEND_COMPARISON.json)
 - Horizon-wise proposal diagnostic: [`HORIZON_PROPOSAL_AUDIT.md`](HORIZON_PROPOSAL_AUDIT.md)
 - Horizon-aware follow-up plan: [`HORIZON_AWARE_PROPOSAL_PLAN.md`](HORIZON_AWARE_PROPOSAL_PLAN.md)
+- Horizon-aware smoke result: [`HORIZON_AWARE_PROPOSAL_SMOKE.md`](HORIZON_AWARE_PROPOSAL_SMOKE.md)
 - Decision log: [`PROJECT_DECISION_AND_ROADMAP.md`](PROJECT_DECISION_AND_ROADMAP.md)
 - Fresh-test state: [`FINAL_TEST_PREFLIGHT.md`](FINAL_TEST_PREFLIGHT.md)
 
