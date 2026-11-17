@@ -51,6 +51,15 @@ not reliably transfer from train-batch geometry to validation error. Keep this
 candidate as the strongest applied-update comparator. Do not claim a confirmed
 optimizer improvement or open the fresh-test pool.
 
+An exact finite-step variant was evaluated as a controlled follow-up. After
+correcting the evaluator to include the baseline AdamW proposal and matching
+the normalized finite loss-change scale, it improved over baseline on all
+three seeds but beat the first-order blend on only seed 36. It also required
+250 forward passes per epoch versus 50 for the first-order screen. The branch
+is retained as an opt-in comparator and does not replace the current strongest
+proposal-blend result. See
+[`FINITE_STEP_PROPOSAL_CORRECTED_SCREEN.md`](FINITE_STEP_PROPOSAL_CORRECTED_SCREEN.md).
+
 The finite-step audit provides the local mechanism check that was missing from
 the initial two-batch geometry audit. Across 50 train batches for each of
 seeds `18`, `36`, and `67`, the first-order score correlated with the exact

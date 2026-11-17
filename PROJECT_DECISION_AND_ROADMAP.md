@@ -266,6 +266,13 @@ full evidence is in
 This is the strongest comparator in the current repository. The project still
 does not have a confirmed optimizer contribution.
 
+The corrected finite-step proposal gate was then screened on the same 50-batch
+train/validation protocol. It improved over equal AdamW on all three seeds,
+but beat the first-order proposal blend on only seed 36 while requiring five
+times the forward-pass accounting and about 1.5x its wall time. Keep it as an
+opt-in comparator and do not promote it as the method contribution. Results
+are in `FINITE_STEP_PROPOSAL_CORRECTED_SCREEN.md`.
+
 The 25% blend confirmation and the absolute-loss scoring check were also
 completed. The 25% blend reduced the seed-67 regression but produced a paired
 worst-reference delta of `-0.000296` with an interval crossing zero. Absolute

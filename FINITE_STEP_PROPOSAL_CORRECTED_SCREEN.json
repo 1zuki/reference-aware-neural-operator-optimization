@@ -1,0 +1,132 @@
+{
+  "protocol": {
+    "corrected_evaluator": "all_candidates_including_baseline_at_theta_plus_delta",
+    "epochs": 4,
+    "max_train_batches": 50,
+    "seeds": [
+      18,
+      36,
+      67
+    ],
+    "selection_scale": "normalized_finite_reference_loss_change_by_reference_gradient_norm",
+    "test_access": "forbidden",
+    "train_validation_only": true
+  },
+  "results": [
+    {
+      "conditions": [
+        {
+          "backward_passes": 50.0,
+          "best_epoch": 4,
+          "condition": "baseline",
+          "forward_passes": 50.0,
+          "mean_delta_vs_baseline": 0.0,
+          "mean_reference_rel_l2": 0.5765802228927585,
+          "train_wall_time_s": 10.526500559999477,
+          "worst_delta_vs_baseline": 0.0,
+          "worst_reference_rel_l2": 0.6053503152255227
+        },
+        {
+          "backward_passes": 150.0,
+          "best_epoch": 4,
+          "condition": "proposal_blend",
+          "forward_passes": 50.0,
+          "mean_delta_vs_baseline": -0.003428663457832992,
+          "mean_reference_rel_l2": 0.5731515594349255,
+          "train_wall_time_s": 25.36132765900038,
+          "worst_delta_vs_baseline": -0.003928662150217366,
+          "worst_reference_rel_l2": 0.6014216530753054
+        },
+        {
+          "backward_passes": 150.0,
+          "best_epoch": 4,
+          "condition": "finite_step_corrected",
+          "forward_passes": 250.0,
+          "mean_delta_vs_baseline": -0.0031557188606947673,
+          "mean_reference_rel_l2": 0.5734245040320637,
+          "train_wall_time_s": 38.433898073999444,
+          "worst_delta_vs_baseline": -0.0037621398255862637,
+          "worst_reference_rel_l2": 0.6015881753999365
+        }
+      ],
+      "seed": 18
+    },
+    {
+      "conditions": [
+        {
+          "backward_passes": 50.0,
+          "best_epoch": 4,
+          "condition": "baseline",
+          "forward_passes": 50.0,
+          "mean_delta_vs_baseline": 0.0,
+          "mean_reference_rel_l2": 0.5525459810452866,
+          "train_wall_time_s": 11.129981521000445,
+          "worst_delta_vs_baseline": 0.0,
+          "worst_reference_rel_l2": 0.5849874981542297
+        },
+        {
+          "backward_passes": 150.0,
+          "best_epoch": 4,
+          "condition": "proposal_blend",
+          "forward_passes": 50.0,
+          "mean_delta_vs_baseline": -0.0022682260355797457,
+          "mean_reference_rel_l2": 0.5502777550097069,
+          "train_wall_time_s": 25.667839399000513,
+          "worst_delta_vs_baseline": -0.0023026701025844476,
+          "worst_reference_rel_l2": 0.5826848280516452
+        },
+        {
+          "backward_passes": 150.0,
+          "best_epoch": 4,
+          "condition": "finite_step_corrected",
+          "forward_passes": 250.0,
+          "mean_delta_vs_baseline": -0.00275456387328632,
+          "mean_reference_rel_l2": 0.5497914171720003,
+          "train_wall_time_s": 38.73546090399759,
+          "worst_delta_vs_baseline": -0.002748639130303765,
+          "worst_reference_rel_l2": 0.5822388590239259
+        }
+      ],
+      "seed": 36
+    },
+    {
+      "conditions": [
+        {
+          "backward_passes": 50.0,
+          "best_epoch": 4,
+          "condition": "baseline",
+          "forward_passes": 50.0,
+          "mean_delta_vs_baseline": 0.0,
+          "mean_reference_rel_l2": 0.5698909207045523,
+          "train_wall_time_s": 15.826044406001529,
+          "worst_delta_vs_baseline": 0.0,
+          "worst_reference_rel_l2": 0.5986778011019978
+        },
+        {
+          "backward_passes": 150.0,
+          "best_epoch": 4,
+          "condition": "proposal_blend",
+          "forward_passes": 50.0,
+          "mean_delta_vs_baseline": -0.002792920506754948,
+          "mean_reference_rel_l2": 0.5670980001977973,
+          "train_wall_time_s": 27.738650695000615,
+          "worst_delta_vs_baseline": -0.001429178975676848,
+          "worst_reference_rel_l2": 0.5972486221263209
+        },
+        {
+          "backward_passes": 150.0,
+          "best_epoch": 4,
+          "condition": "finite_step_corrected",
+          "forward_passes": 250.0,
+          "mean_delta_vs_baseline": -0.002487163377852264,
+          "mean_reference_rel_l2": 0.5674037573267,
+          "train_wall_time_s": 38.945778920999146,
+          "worst_delta_vs_baseline": -0.0009312791441243862,
+          "worst_reference_rel_l2": 0.5977465219578734
+        }
+      ],
+      "seed": 67
+    }
+  ],
+  "schema_version": "reference-finite-step-proposal.corrected-screen.v1"
+}
