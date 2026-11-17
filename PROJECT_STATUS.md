@@ -43,6 +43,7 @@ when the normalized worst first-order reference change improves.
 - Corrected exact-gate screen: [`FINITE_STEP_PROPOSAL_CORRECTED_SCREEN.md`](FINITE_STEP_PROPOSAL_CORRECTED_SCREEN.md)
 - Preregistered paired comparison: [`PREREGISTERED_PROPOSAL_BLEND_COMPARISON.json`](PREREGISTERED_PROPOSAL_BLEND_COMPARISON.json)
 - Horizon-wise proposal diagnostic: [`HORIZON_PROPOSAL_AUDIT.md`](HORIZON_PROPOSAL_AUDIT.md)
+- Horizon-aware follow-up plan: [`HORIZON_AWARE_PROPOSAL_PLAN.md`](HORIZON_AWARE_PROPOSAL_PLAN.md)
 - Decision log: [`PROJECT_DECISION_AND_ROADMAP.md`](PROJECT_DECISION_AND_ROADMAP.md)
 - Fresh-test state: [`FINAL_TEST_PREFLIGHT.md`](FINAL_TEST_PREFLIGHT.md)
 
