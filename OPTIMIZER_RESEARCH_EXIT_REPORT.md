@@ -44,3 +44,8 @@ The machine-readable records for the latest controls are
 `LOSS_ONLY_ROBUST_CONTROL_PILOT.json` and
 `LOSS_GATED_PROPOSAL_PILOT.json`. The broader evidence remains linked from
 `PROJECT_STATUS.md` and `PROJECT_DECISION_AND_ROADMAP.md`.
+
+The proposed reference-conditional trust-region rule also failed its synthetic
+quadratic gate: 2/5 worst-objective improvements and 3/5 regressions under the
+fixed protocol. It was not integrated into the real training engine, and no
+parent pilot was run.

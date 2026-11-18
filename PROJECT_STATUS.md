@@ -59,3 +59,5 @@ comparator and write the limitations clearly, or preregister a new hypothesis
 that changes the update information or the training allocation mechanism. The
 horizon audit gives one concrete candidate hypothesis, namely protecting the
 late-horizon Boussinesq objective, but it is not yet a method result.
+
+| Does the reference-conditional trust-region rule pass a mechanism sanity test? | On five fixed conflicting anisotropic quadratics, it improved worst loss on 2/5 seeds and regressed on 3/5; all trajectories were finite. | Synthetic gate failed; do not integrate or run the parent pilot. |
