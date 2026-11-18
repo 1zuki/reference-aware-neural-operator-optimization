@@ -10,7 +10,10 @@ from typing import Any
 import torch
 
 from src.data import create_reference_loader, load_reference_dataset
-from src.data.pooled_adapter import PooledReferenceRowDataset
+from src.data.pooled_adapter import (
+    PooledReferenceRowDataset,
+    PooledReferenceRowSubsetDataset,
+)
 from src.data.reference_dataset import create_parent_row_loader
 from src.evaluation.diagnostics import (
     disagreement_metrics,
@@ -227,11 +230,26 @@ def run_training(
     val_cache_dir = Path(fast_cache_dir) / "val" if fast_cache_dir is not None else None
     parent_row_sampling = bool(data_cfg.get("parent_row_sampling", False))
     if parent_row_sampling:
-        train_dataset = PooledReferenceRowDataset(
-            data_cfg["train_path"], fast_cache_dir=train_cache_dir
+        reference_subset = data_cfg.get("reference_subset")
+        row_dataset = (
+            PooledReferenceRowSubsetDataset
+            if reference_subset is not None
+            else PooledReferenceRowDataset
         )
-        val_dataset = PooledReferenceRowDataset(
-            data_cfg["val_path"], fast_cache_dir=val_cache_dir
+        subset_kwargs = (
+            {"reference_names": tuple(str(value) for value in reference_subset)}
+            if reference_subset is not None
+            else {}
+        )
+        train_dataset = row_dataset(
+            data_cfg["train_path"],
+            fast_cache_dir=train_cache_dir,
+            **subset_kwargs,
+        )
+        val_dataset = row_dataset(
+            data_cfg["val_path"],
+            fast_cache_dir=val_cache_dir,
+            **subset_kwargs,
         )
     else:
         train_dataset = load_reference_dataset(

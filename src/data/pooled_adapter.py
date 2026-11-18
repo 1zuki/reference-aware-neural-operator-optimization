@@ -657,6 +657,82 @@ class PooledReferenceRowDataset(Dataset):
         }
 
 
+class PooledReferenceRowSubsetDataset(Dataset):
+    """Expose a strict reference subset with locally remapped reference IDs.
+
+    The parent pooled shards retain all three solver rows.  This view removes
+    unrequested references without rewriting those shards and remaps the
+    retained solver IDs to a contiguous ``0..R-1`` range for a conditioned
+    model.  The default three-reference path is unchanged.
+    """
+
+    def __init__(
+        self,
+        root: str | Path,
+        reference_names: Iterable[str],
+        *,
+        fast_cache_dir: str | Path | None = None,
+    ):
+        requested = tuple(_canonical_solver_name(value) for value in reference_names)
+        if len(requested) < 2 or len(set(requested)) != len(requested):
+            raise ValueError("reference_names must contain at least two unique references")
+        base = PooledReferenceRowDataset(root, fast_cache_dir=fast_cache_dir)
+        available = set(base.reference_names)
+        unknown = sorted(set(requested) - available)
+        if unknown:
+            raise ValueError(f"Unknown reference subset entries: {unknown}")
+        self._base = base
+        self.reference_names = requested
+        self._reference_by_solver = {
+            solver: index for index, solver in enumerate(self.reference_names)
+        }
+        self._indices = tuple(
+            index
+            for index, solver in enumerate(base._solver_by_index)
+            if solver in self._reference_by_solver
+        )
+        self._reference_by_index = tuple(
+            self._reference_by_solver[base._solver_by_index[index]]
+            for index in self._indices
+        )
+        counts = {
+            reference: self._reference_by_index.count(reference)
+            for reference in range(len(self.reference_names))
+        }
+        if len(set(counts.values())) != 1:
+            raise ValueError(f"Reference subset row counts differ: {counts}")
+        self.scenario_ids = base.scenario_ids
+        self.metadata = {
+            **base.metadata,
+            "reference_subset": list(self.reference_names),
+            "base_reference_names": list(base.reference_names),
+        }
+
+    @property
+    def num_references(self) -> int:
+        return len(self.reference_names)
+
+    @property
+    def input_channels(self) -> int:
+        return self._base.input_channels
+
+    @property
+    def output_channels(self) -> int:
+        return self._base.output_channels
+
+    def __len__(self) -> int:
+        return len(self._indices)
+
+    def __getitem__(self, index: int) -> dict[str, Any]:
+        if index < 0:
+            index += len(self)
+        if index < 0 or index >= len(self):
+            raise IndexError(index)
+        row = self._base[self._indices[index]]
+        row["reference_index"] = self._reference_by_index[index]
+        return row
+
+
 class ParentCompatibleBatchSampler(Sampler[list[int]]):
     """Balanced independent solver rows like the parent training matrix."""
 

@@ -61,3 +61,4 @@ horizon audit gives one concrete candidate hypothesis, namely protecting the
 late-horizon Boussinesq objective, but it is not yet a method result.
 
 | Does the reference-conditional trust-region rule pass a mechanism sanity test? | On five fixed conflicting anisotropic quadratics, it improved worst loss on 2/5 seeds and regressed on 3/5; all trajectories were finite. | Synthetic gate failed; do not integrate or run the parent pilot. |
+| Does removing Hydrostatic change the reference objective in a controlled sensitivity case? | The MUSCL-HR/Boussinesq pair setup passed matched-roster, input-identity, and balanced-batch checks. A four-epoch baseline pilot completed on seeds 18, 36, and 67; Boussinesq was worst on all three seeds. | Keep Hydrostatic in the primary benchmark; retain the pair as a secondary sensitivity baseline. |

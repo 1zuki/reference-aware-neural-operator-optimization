@@ -33,6 +33,14 @@ nearest-reference frequency, gate activation, wall time, and backward/forward
 passes. Do not compare pair results to three-reference results as if they were
 the same objective; compare each candidate to its own pair baseline.
 
+The pair setup diagnostic and four-epoch baseline pilot are now complete. The
+anonymous pooled rows were filtered to MUSCL-HR and Boussinesq, with solver IDs
+remapped to `0` and `1`; the primary Hydrostatic benchmark was not changed. The
+setup passed matched-roster, physical-input, and 21/21 batch-balance checks.
+The pilot's mean pair worst-reference relative $L_2$ was `0.343517` across
+seeds 18, 36, and 67, with Boussinesq worst on every seed. This is a sensitivity
+baseline only; it does not promote an optimizer.
+
 ## Promotion gate
 
 The pair candidate can be called useful only if it improves pair worst-reference

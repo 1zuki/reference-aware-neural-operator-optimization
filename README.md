@@ -1,30 +1,34 @@
 # Parent-Compatible Reference-Aware Optimization for Tsunami Neural Operators
 
-Research code for evidence-gated optimization objectives in solver-conditioned
-tsunami neural operators with matched numerical references.
+Research code for evidence-gated evaluation of solver-conditioned tsunami neural
+operators under multiple numerical references.
 
 ## Locked direction
 
-The supported result is a reproducible parent-compatible baseline:
+The supported result is a reproducible parent-compatible evaluation baseline:
 
 ```text
 pooled solver rows -> 21 rows per reference per batch -> equal AdamW
 ```
 
-The research question remains:
+The research question is:
 
-> Can an optimizer improve the solver-conditioned tsunami neural operator under the parent training protocol without losing target-specific gains?
+> What changes when the numerical solver is part of the target label, and do
+> reference-aware update rules improve the mean-versus-worst-reference trade-off
+> under a matched benchmark protocol?
 
-The null is ordinary AdamW with equal-reference horizon-weighted MSE. Gated
-reference-gradient balancing is retained as a transparent comparator:
+The null is ordinary AdamW with equal-reference horizon-weighted MSE. Existing
+reference-aware update rules are retained as transparent comparators, not as a
+confirmed optimizer contribution:
 
 ```text
 u_r = clip((mean(n) / (n_r + eps))^gamma, min_weight, max_weight)
 g   = mean_r(weight_r * g_r)
 ```
 
-The weights are smoothed, bounded, and gated. When the gate is closed, the
-update is the equal AdamW baseline. The reserved test split remains closed.
+The optimizer-invention branch is closed after mixed, null, and negative
+results. The reserved fresh-test split remains closed until the final analysis
+is frozen. See [`PLAN.md`](PLAN.md) for the paper and course roadmap.
 
 ## Project identity
 

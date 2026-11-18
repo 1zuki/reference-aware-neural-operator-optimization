@@ -1,292 +1,249 @@
-# Historical DCRP plan (superseded)
+# Final project plan: reference-aware evaluation
+
+## Decision
 
-The disagreement-conditioned branch below is historical. Full R0 failed, and
-the Pareto and spectral continuations also stopped. The final research
-direction is documented in
-[`OPTIMIZER_RESEARCH_EXIT_REPORT.md`](OPTIMIZER_RESEARCH_EXIT_REPORT.md).
+The project will not claim a new optimizer. The optimizer-invention branch is
+closed after the disagreement signal, scalarization, spectral, gradient,
+loss-only, proposal-gating, and trust-region checks produced null, mixed, or
+negative evidence. The remaining work is a controlled evaluation study with a
+paper-shaped result and a reproducible course submission.
 
-## Status and purpose
+The contribution is a protocol for evaluating neural operators when the training
+target is a numerical reference rather than a unique physical label. The study
+makes reference choice visible, measures the per-reference trade-off, compares
+solver conditioning with anonymous compromise prediction, and audits
+reference-aware update rules under matched compute. The negative and mixed
+optimizer results are part of the contribution.
 
-This file preserves the historical post-Gate-A design for the DS106
-optimization-and-applications project. The full R0 gate failed, the later
-optimizer controls are mixed or negative, and the active deliverable is the
-conditioned AdamW baseline plus a defensible benchmark/null result.
+## Proposed title and pitch
 
-The active direction is **combined disagreement-conditioned robust/Pareto allocation**. The training optimizer remains ordinary AdamW. The candidate contribution is a bounded allocation policy that decides how much attention goes to matched scenarios, horizons, and numerical-reference objectives when their targets disagree.
+**When the Solver Is the Label: Reference-Aware Evaluation of Neural Operators
+for Tsunami Surrogates**
 
-No new optimizer or training run is authorized by this document. The method branch opens only after the signal and pilot gates below pass. Until then, the repository records a research design and a literature boundary.
-
-## 1. Decision from Gate A
-
-The train/validation-only Gate A suite contains 12 final-ready runs across three seeds and four controls. The solver-conditioned model is currently best on the aggregate mean and worst-reference validation metrics, while independent training is slightly better for one reference and worse for the other two. Paired seed intervals include zero. Shared-parameter cosine diagnostics were positive in the conditioned runs and directed probes were non-harmful.
-
-Therefore:
-
-- the project does not claim negative transfer;
-- a conflict-removal optimizer is not the default method;
-- the conditioned model plus equal-weight AdamW is the primary null;
-- the research question moves from “can we remove harmful conflict?” to “can matched numerical-reference disagreement improve a declared mean-versus-worst-reference allocation?”
-
-The reserved final-test pool remains closed until the method, baseline list, metric, and analysis are frozen.
-
-## 2. Research question and contribution boundary
-
-### Main question
-
-> Does matched disagreement among plausible numerical references contain information that can improve a robust/Pareto training allocation for a shared solver-conditioned tsunami neural operator under a fixed compute budget?
-
-The proposed pathway is:
-
-```text
-matched reference disagreement
-        -> bounded scenario/reference risk allocation
-        -> mean-versus-worst-reference trade-off
-```
-
-Each arrow is an empirical claim. Disagreement is a model-form signal, not measurement noise and not a statement that one solver is ground truth.
-
-### Defensible contribution
-
-The strongest defensible claim is an application-specific optimization study:
-
-> A controlled evaluation of whether matched, scenario-dependent numerical-reference geometry improves a bounded mean/worst-reference allocation policy beyond equal scalarization, loss-only robust weighting, difficulty-only allocation, and shuffled-disagreement controls.
-
-Pareto multi-task learning, DRO, dynamic loss weighting, active PDE data allocation, multi-fidelity operator learning, and compute-aware operator training are already established families. The project cannot claim novelty from a weighted sum, a worst-case objective, a generic Pareto search, or a new name for gradient surgery. The possible novelty is the use and evaluation of **matched numerical-reference disagreement** as the conditioning signal.
-
-## 3. Scientific setting
-
-The parent benchmark evaluates identical tsunami scenarios with three numerical references:
-
-- Hydrostatic (`H`);
-- MUSCL-HR (`M`);
-- a study-defined weakly dispersive Boussinesq-type reference (`B`).
-
-The local model is a solver-conditioned neural operator:
-
-\[
-f_\theta(x,r) \rightarrow \hat y_r,
-\]
-
-where `x` is the matched scenario and `r` is the reference identity. Targets remain aligned across references and requested horizons.
-
-For reference `r`, let `E_r(\theta)` be the held-out denormalized error and define the objective vector:
-
-\[
-\mathbf E(\theta)=[E_H(\theta),E_M(\theta),E_B(\theta)].
-\]
-
-The primary reporting summaries are the full vector, its mean, and its maximum. The maximum is a worst-reference safeguard, not a claim that the worst reference is universally correct.
-
-## 4. Proposed DCRP objective
-
-### 4.1 Robust/Pareto preference
-
-Use a small, predeclared set of fixed preferences rather than a large optimizer sweep:
-
-\[
-J_\alpha(\theta)=\alpha\,\frac{1}{R}\sum_{r\in\mathcal R}E_r(\theta)+(1-\alpha)\max_{r\in\mathcal R}E_r(\theta),
-\]
-
-with `R=3` and a declared set such as `alpha ∈ {0.25, 0.5, 0.75}`. The equal-weight AdamW run corresponds to the primary null. If a smooth surrogate is required for training, use a temperature-controlled log-sum-exp and report the exact max at validation.
-
-A preference is selected using train/validation evidence only. The final test is evaluated once after the choice is frozen.
-
-### 4.2 Matched disagreement
-
-For scenario `i`, horizon `t`, and reference pair `(r,s)`, compute a declared denormalized discrepancy such as
-
-\[
-D_{i,t}^{r,s}=d(y_{i,t,r},y_{i,t,s}),
-\]
-
-and preserve both absolute and scale-normalized forms. A global score may be the robust pairwise median or mean after horizon normalization, but pairwise and horizon-level values remain available for analysis.
-
-Do not divide by a near-zero target norm without an epsilon and a stability check. Report disagreement-stratified error and target-energy controls so amplitude is not mistaken for a solver-specific signal.
-
-### 4.3 Scenario and horizon allocation
-
-Let `h_{i,t}` be a smoothed baseline difficulty score, for example an exponential moving average of reference-specific residuals or a declared precomputed difficulty proxy. Standardize `D` and `h` using training data only:
-
-```text
-q_i,t = normalize(D_i,t) + gamma * normalize(h_i,t)
-```
-
-A bounded sampling distribution is
-
-```text
-p_i,t = (1 - rho) / N + rho * softmax(beta * q_i,t),
-```
-
-where `rho < 1` supplies a uniform floor and `beta` is fixed before the final test. If horizon sampling is not implemented, retain horizon-aware weighting in the loss and state that limitation.
-
-### 4.4 Reference allocation
-
-Let `a_r` be a smoothed excess-risk score based on training or validation history available at the current checkpoint. Use a bounded reference weight:
-
-```text
-v_r = clip(1 / R + lambda * a_r, v_min, v_max)
-```
-
-The combined DCRP batch weight is the normalized product of the scenario/horizon allocation and reference weight. Every scenario and reference retains nonzero mass. A policy that collapses onto one reference, one solver pair, or a few high-disagreement cases is a failure mode.
-
-The training loss remains a weighted supervised loss optimized by AdamW. The first implementation should require one forward/backward pass per batch and use precomputed target disagreement. Per-reference gradient projection is deferred.
-
-## 5. Required controls and ablations
-
-### Baselines
-
-1. Conditioned model + equal scalarization + uniform sampling.
-2. Fixed bounded robust reference weights without disagreement.
-3. Loss-only dynamic reference weighting (L-DRO-like or a transparent bounded approximation).
-4. Difficulty-only scenario allocation.
-5. Disagreement-only scenario allocation with a uniform floor.
-6. Shuffled-disagreement allocation stratified by reference pair and horizon.
-7. Shared trunk + reference-specific heads and independent models as Gate-A context controls.
-8. One classical multi-objective optimizer control only if compute permits; it is a comparator, not the proposed contribution.
-
-### DCRP ablations
-
-- scenario allocation only;
-- reference weighting only;
-- combined allocation;
-- absolute versus normalized disagreement;
-- true versus shuffled disagreement;
-- global versus horizon-aware disagreement;
-- fixed `alpha` values;
-- several `rho`, `beta`, and weight-cap values chosen on validation only;
-- uniform floor on versus off as a stress test, with off treated as a safety failure if collapse occurs.
-
-The combined policy earns a positive result only if it adds information beyond its components and the loss-only/difficulty-only baselines.
-
-## 6. Evidence gates
-
-### Gate R0 — signal, no training
-
-Using only train/validation data, test whether disagreement predicts baseline per-scenario or per-horizon error after controlling for target energy, source amplitude, spatial variance, horizon, and single-reference difficulty. Use grouped or paired uncertainty; scenario rows are repeated measurements, not independent solver pairs.
-
-The active implementation is `src/evaluation/r0_signal.py` and
-`scripts/run_r0_signal.py`. It accepts one strict bundle per split with
-`inputs [N,C,H,W]`, `targets [N,R,T,H,W]`, fixed-baseline `predictions` with the
-same shape, unique `reference_names`, unique `scenario_id`, and metadata that
-declares exactly `split: train` or `split: val`. It fits the controls on train,
-evaluates on validation, reports grouped scenario bootstrap intervals, and
-compares true disagreement with a per-horizon stratified shuffle. Test paths and
-test metadata are rejected.
-
-**Pass:** disagreement adds out-of-sample predictive value or a stable stratified risk pattern beyond difficulty. **Fail:** continue with the conditioned baseline and report that disagreement is not actionable.
-
-**Observed full-run result (2026-11-08):** on all 10,000 train and 1,000
-validation scenarios, the augmented-minus-control validation RMSE difference
-was `+3.60e-7` with a grouped scenario bootstrap 95% interval of
-`[-3.75e-4, +4.18e-4]`. The train-cutpoint risk-stratification slope was
-`-0.14145` and was
-non-monotonic. The shuffled control was also near zero. R0 therefore fails;
-the DCRP allocation branch is stopped and R1 is not run.
-
-### Gate R1 — short pilot
-
-Run equal allocation, disagreement-only allocation, difficulty-only allocation, and one bounded robust weighting condition on a reduced train/validation budget. Keep architecture, seed, AdamW settings, checkpoint rule, and update budget fixed.
-
-**Pass:** a candidate improves the declared mean/worst objective without material per-reference regression and without a resource surprise. **Fail:** do not combine components or open the test pool.
-
-### Gate R2 — component ablation
-
-Freeze the candidate family and compare both components, the combined method, and shuffled disagreement. Require the combined method to beat or clarify its components under matched compute.
-
-### Gate R3 — three-seed confirmation
-
-Freeze the method, baseline list, metric, preference, sampler floor, caps, and resource budget. Use seeds `18`, `36`, and `67` or a predeclared replacement set. Report seed-level intervals and disagreement-stratified performance.
-
-### Gate R4 — fresh-test evaluation
-
-Open the reserved test pool once, after the method and analysis are frozen. Do not tune `alpha`, `rho`, `beta`, caps, or the primary metric from the final-test result.
-
-## 7. Evaluation contract
-
-### Accuracy and robustness
-
-- per-reference denormalized RMSE, MAE, and relative `L2`;
-- full error vector `[E_H,E_M,E_B]`;
-- mean and worst-reference error;
-- horizon-wise curves;
-- error by disagreement quantile;
-- supported tsunami trajectory, gauge, peak, or arrival-time diagnostics;
-- calibration or coverage only if an explicit uncertainty object is implemented.
-
-### Allocation behavior
-
-- effective sample count and sampling entropy;
-- reference-weight trajectories and cap/floor hits;
-- disagreement-stratified counts;
-- per-reference validation loss and contribution to `J_alpha`;
-- convergence and checkpoint behavior.
-
-### Resources and provenance
-
-- wall time, peak memory, parameter count, optimizer-state size, and forward/backward pass counts;
-- update count and matched budget across methods;
-- data and checkpoint lineage;
-- config hashes, seed list, and train/validation/test roles;
-- explicit separation of numerical-reference discrepancy from physical truth.
-
-## 8. Success and stop conditions
-
-A supported method result requires:
-
-- lower or equal `J_alpha` and worst-reference error;
-- no material unexplained regression for one reference;
-- improvement over equal scalarization, loss-only robust weighting, and difficulty-only allocation;
-- true disagreement better than the stratified shuffled control;
-- consistent direction across seeds;
-- acceptable time, memory, and effective-sample cost.
-
-Stop the method branch if disagreement adds no information, shuffled disagreement performs similarly, equal allocation dominates, the gain is only on the tuning metric, or the result disappears under matched compute or across seeds. A null result remains a valid DS106 study.
-
-## 9. Execution order
-
-1. Preserve the parent benchmark contract and Gate-A artifacts.
-2. Run R0 with no training changes.
-3. Freeze the R1 pilot configs and baseline list.
-4. Run the short train/validation pilot only if R0 passes.
-5. Run component and shuffled-control ablations.
-6. Freeze the DCRP protocol and three-seed comparison.
-7. Generate and independently verify the reserved fresh-test pool.
-8. Evaluate once on that pool.
-9. Write the DS106 report around the evidence, including null outcomes.
-
-## 10. DS106 and paper positioning
-
-Recommended signup title:
-
-> **When the Solver Is the Label: A Multi-Reference Benchmark for Tsunami Neural Operators**
-
-Short description:
-
-> A controlled train/validation study of how numerical-reference choice, solver conditioning, and optimizer updates affect a tsunami neural operator, with explicit null and negative results.
-
-This title is attractive and honest about the final evidence. It does not promise
-a universal optimizer or a final-test improvement.
-
-## 11. Deferred extensions
-
-- post-Adam update projection or GUA-style state alignment;
-- learned bilevel routing or mixture-of-experts;
-- spatial/spectral disagreement routing;
-- a physics-informed conservation objective;
-- multiple neural-operator backbones;
-- a second PDE system;
-- theory of optimal disagreement-to-risk calibration;
-- journal-scale replication beyond the DS106 core.
-
-These are continuation options only.
-
-## 12. Reading and source map
-
-The focused reference pack in [`references-note/`](references-note/) contains 28 verified or conservatively labeled sources. The 2026 refresh is especially important:
-
-- Morephy-Net shows that Pareto optimization in operator training is already established;
-- the non-trivial-fidelity benchmark shows that model-form gaps can change which multi-fidelity strategy works;
-- Operator Boosting shows a separate accuracy/parameter Pareto frontier for PDE surrogates;
-- MLMC training shows that sample allocation can define an accuracy/compute Pareto curve.
-
-Together these papers narrow the novelty boundary and strengthen the DCRP framing: the potentially new element is matched numerical-reference disagreement as a conditioning signal for a robust/Pareto allocation policy, tested with shuffled and difficulty-only controls.
+> Neural surrogates for tsunami flow are often trained against one numerical
+> solver as if it were ground truth. We build a matched three-reference
+> benchmark and test whether solver conditioning and reference-aware update
+> rules improve the mean-versus-worst-reference trade-off. Across controlled
+> train/validation experiments, conditioning gives a clear evaluation frame,
+> while optimizer gains remain mixed or negative. A MUSCL-HR/Boussinesq pair
+> sensitivity study shows that removing one reference changes the objective but
+> does not rescue the optimizer. The result is an evidence-gated benchmark and
+> an honest assessment of when numerical-reference disagreement is actionable.
+
+This is a plausible conference-style application/evaluation or workshop paper.
+It must be presented as a reference-aware benchmark and optimizer audit, not as
+a universal optimization method. Acceptance is not guaranteed; the paper earns
+its value through controlled comparisons, complete reporting, and reproducible
+artifacts.
+
+## Research questions
+
+### Q1 — What is the target being learned?
+
+When identical tsunami scenarios are solved by Hydrostatic, MUSCL-HR, and the
+study-defined Boussinesq reference, how large is the solver-to-solver spread,
+and how does it affect the error vector of a neural operator?
+
+### Q2 — Does solver conditioning change the evaluation problem?
+
+Does a model that receives the requested reference identity reduce anonymous
+compromise behavior while preserving a matched compute and data protocol?
+
+### Q3 — Can an optimizer improve the declared objective?
+
+Do reference-aware update rules improve mean and worst-reference validation error
+over equal-reference AdamW under fixed seeds, updates, architecture, and lineage?
+
+### Q4 — Is any optimizer result robust to reference selection?
+
+Does the conclusion survive a secondary MUSCL-HR/Boussinesq pair objective while
+Hydrostatic remains in the primary benchmark?
+
+## Hypotheses and claim boundaries
+
+These are analysis hypotheses, not promises:
+
+1. Matched solver targets differ enough that one anonymous output can be closer to
+   different references for different scenarios.
+2. Solver conditioning can report per-reference errors directly instead of hiding
+   them in one compromise output.
+3. Reference-aware updates are not automatically useful. A candidate must beat
+   equal AdamW on mean and worst-reference validation error under matched compute.
+4. Removing Hydrostatic can change objective geometry, but it cannot rewrite the
+   primary three-reference conclusion.
+
+The paper may claim only what the completed experiments support. It must not claim
+physical truth, solver superiority, a universal optimizer, the first
+reference-aware optimizer, or a significant improvement when the paired interval
+includes zero.
+
+## Frozen scientific scope
+
+### Primary benchmark
+
+- References: Hydrostatic, MUSCL-HR, and Boussinesq.
+- Matched scenarios and common-time targets from the parent benchmark contract.
+- Solver-conditioned FNO with equal-reference AdamW and parent-compatible row
+  sampling as the primary null.
+- Seeds `18`, `36`, and `67`.
+- Train and validation for checkpoint selection and method comparison.
+- Existing parent test results are prior-test evidence for this repository.
+- The reserved fresh-test pool remains closed until analysis and claims are frozen.
+
+### Secondary sensitivity benchmark
+
+- References: MUSCL-HR and Boussinesq only.
+- Hydrostatic remains in the primary benchmark and is not deleted.
+- Equal 50/50 row allocation, 21 rows per reference in a 42-row batch.
+- The four-epoch, three-seed baseline pilot is complete.
+- Pair target-gap RMSE is `0.003034` on train and `0.002989` on validation.
+- Boussinesq is the worst retained reference on all three pilot seeds.
+- This is sensitivity evidence, not a new optimizer result.
+
+### Closed branches
+
+Do not start new runs for these without a new written hypothesis and gate:
+
+- disagreement-conditioned allocation after failed R0;
+- Pareto scalarization preference sweeps;
+- spectral weighting;
+- raw-gradient conflict removal;
+- generic post-Adam metric correction;
+- loss-only robust weighting or loss-ratio proposal gating;
+- the reference-conditional trust-region rule, whose synthetic quadratic gate
+  improved the worst objective on only 2/5 seeds and regressed on 3/5.
+
+Existing proposal-blend and post-Adam alignment runs remain comparators. They are
+not promoted to methods.
+
+## Final comparison matrix
+
+Use completed artifacts first. Do not retrain a condition only to make the table
+look symmetrical unless a missing artifact prevents a required comparison.
+
+| Family | Condition | Role | Primary report |
+|---|---|---|---|
+| Model contract | Anonymous AdamW | compromise-output control | per-reference, mean/worst error and nearest-reference geometry |
+| Model contract | Solver-conditioned AdamW | primary null | full error vector and mean/worst error |
+| Model contract | Independent/shared-trunk controls | Gate-A context | sharing and per-reference trade-off |
+| Update rule | Equal AdamW | baseline for every comparison | matched update and resource accounting |
+| Update rule | Post-Adam alignment | applied-update control | diagnostic comparator only |
+| Update rule | Adam-space proposal blend | strongest exploratory comparator | seed deltas and paired uncertainty |
+| Update rule | Exact finite-step proposal | expensive diagnostic | quality versus forward-pass cost |
+| Robust loss | Worst-reference loss | loss-only control | negative/mixed result if included |
+| Sensitivity | MUSCL-HR/Boussinesq AdamW | secondary objective check | pair mean/worst and target-gap geometry |
+
+The trust-region rule is reported as a failed mechanism gate, not run as a parent
+optimizer condition.
+
+## Evaluation contract
+
+For every retained condition, report:
+
+- per-reference denormalized RMSE, MAE, and relative $L_2$;
+- the complete error vector, mean-reference error, and worst-reference error;
+- horizon-wise error curves and late-horizon behavior;
+- target solver gaps and disagreement-stratified error where supported;
+- seed-level deltas against matched AdamW;
+- grouped scenario bootstrap intervals and across-seed summaries;
+- optimizer steps, forward/backward passes, wall time, peak memory, and checkpoint
+  rule;
+- data, configuration, checkpoint, and parent-commit lineage.
+
+Nearest-reference frequency is reported only for anonymous compromise outputs. It
+is not meaningful for an explicitly reference-conditioned output.
+
+## Analysis panels
+
+1. **Benchmark geometry:** matched-reference setup, solver-gap distributions, and
+   anonymous nearest-reference pattern. Explain that roughly 55/33/12 is
+   compromise-output geometry, not row imbalance.
+2. **Model contract:** anonymous, conditioned, and sharing controls with the full
+   per-reference error vector.
+3. **Optimizer audit:** seed-level mean/worst deltas, uncertainty intervals, and
+   quality versus compute for proposal, alignment, robust-loss, and finite-step
+   comparators. Put null and negative results beside the best exploratory result.
+4. **Sensitivity and failure boundary:** pair baseline, Boussinesq difficulty,
+   and the failed synthetic trust-region gate.
+
+Main tables must contain exact denominators, seeds, update budgets, and interval
+definitions. Supplementary material should contain config hashes, checkpoint
+hashes, full histories, and the fresh-test reservation record.
+
+## Paper structure
+
+1. **Introduction:** numerical solver choice is part of the target contract.
+2. **Related work:** neural operators, multi-fidelity/multi-reference supervision,
+   multi-objective/DRO optimization, and evaluation under discretization uncertainty.
+3. **Benchmark and protocol:** matched scenarios, references, common time grid,
+   inputs, splits, seeds, and resource matching.
+4. **Diagnostics and update rules:** define the error vector and each comparator
+   without presenting it as a universal optimizer.
+5. **Results:** model contract, optimizer audit, pair sensitivity, uncertainty,
+   and resource cost.
+6. **Limitations:** one tsunami benchmark, numerical references are not physical
+   truth, finite seed count, no broad PDE generalization, and no positive optimizer
+   claim.
+7. **Conclusion:** reference-aware evaluation is actionable; optimizer gains are
+   conditional and currently unsupported beyond exploratory comparisons.
+
+## Exact execution roadmap
+
+### Phase 1 — Freeze the evidence set
+
+1. Do not launch new optimizer training.
+2. Verify every selected result has terminal status, history, checkpoint, seed, and
+   matching config.
+3. Build one aggregate machine-readable table with one row per seed and condition.
+4. Label prior-test evidence separately from train/validation-only evidence.
+
+### Phase 2 — Build the paper analysis bundle
+
+1. Recompute summary tables from saved artifacts, never by hand-copying numbers.
+2. Generate the four analysis panels above.
+3. Add paired scenario bootstrap intervals and across-seed summaries.
+4. Check names, units, target scales, seeds, and update counts.
+5. Keep the fresh-test reservation and manifest unchanged.
+
+### Phase 3 — Course submission
+
+Deliver a four-to-six-page conference-style report, the four evidence figures, a
+reproducibility appendix with exact commands and artifact paths, and a short oral
+explanation of why the null result is informative.
+
+The course claim is:
+
+> We tested whether reference-aware optimization helps under a controlled
+> multi-reference tsunami benchmark and found mixed/null evidence, while the
+> evaluation protocol and failure analysis remained reproducible.
+
+### Phase 4 — Final-test gate
+
+Open the reserved fresh-test pool only after tables, primary metric, checkpoint
+choices, and interpretation text are frozen. Evaluate the primary conditioned
+AdamW baseline and one predeclared strongest comparator once. Do not tune on that
+result, add methods, or reopen the failed trust-region branch. If the course
+deadline does not require it, leave the pool closed and state that the work uses
+train/validation plus prior-test evidence.
+
+### Phase 5 — Submission package
+
+Before supervisor or venue submission, verify that every numeric claim maps to a
+local artifact and output field, every citation is verified, all public-facing
+descriptions agree, and no private data, credentials, fresh-test artifacts, or
+stale checkpoints enter the archive.
+
+## Stop conditions
+
+Stop adding methods when the aggregate table is complete and remaining work is
+only another hyperparameter or optimizer sweep. Stop the paper claim at
+“controlled evaluation and mixed/null optimizer evidence” if intervals include
+zero, seed directions disagree, or a comparator costs materially more without a
+clear gain. A null result is publishable only when controls, uncertainty, and the
+failure boundary are clear.
+
+## Immediate next action
+
+Create the aggregate analysis table and the four paper figures from existing
+artifacts. Then draft the abstract, methods, and results around the evidence
+before deciding whether the one-time fresh-test gate is necessary.

@@ -17,6 +17,7 @@ from .pooled_adapter import (
     PooledReferenceBatchSampler,
     PooledReferenceDataset,
     PooledReferenceRowDataset,
+    PooledReferenceRowSubsetDataset,
     convert_pooled_root,
     validate_pooled_root,
 )
@@ -42,6 +43,7 @@ __all__ = [
     "PooledReferenceBatchSampler",
     "PooledReferenceDataset",
     "PooledReferenceRowDataset",
+    "PooledReferenceRowSubsetDataset",
     "ReferenceViewDataset",
     "convert_pooled_root",
     "create_parent_row_loader",

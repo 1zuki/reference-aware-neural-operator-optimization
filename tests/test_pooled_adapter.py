@@ -13,6 +13,7 @@ from src.data.pooled_adapter import (
     PooledReferenceBatchSampler,
     PooledReferenceDataset,
     PooledReferenceRowDataset,
+    PooledReferenceRowSubsetDataset,
     convert_pooled_root,
     validate_pooled_root,
 )
@@ -154,6 +155,28 @@ def test_parent_row_dataset_and_sampler_match_parent_batch_contract(tmp_path: Pa
     assert row["x"].shape == (3, 2, 2)
     assert row["y"].shape == (3, 2, 2)
     assert row["reference_index"] in {0, 1, 2}
+
+
+def test_reference_row_subset_remaps_ids_and_balances_pair(tmp_path: Path):
+    root = tmp_path / "train"
+    _write_pooled_root(root, scenario_ids=tuple(str(index) for index in range(4)))
+    dataset = PooledReferenceRowSubsetDataset(
+        root, ("muscl_hr", "boussinesq")
+    )
+    sampler = ParentCompatibleBatchSampler(dataset, batch_size=4, seed=11)
+
+    assert dataset.reference_names == ("muscl_hr", "boussinesq")
+    assert len(dataset) == 8
+    assert len(sampler) == 2
+    for batch in sampler:
+        assert [
+            sum(dataset._reference_by_index[index] == ref for index in batch)
+            for ref in range(2)
+        ] == [2, 2]
+    assert {dataset[index]["reference_index"] for index in range(len(dataset))} == {
+        0,
+        1,
+    }
 
 
 def test_conditioned_channel_contract_is_explicit(tmp_path: Path):

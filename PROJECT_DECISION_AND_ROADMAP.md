@@ -1,5 +1,19 @@
 # Project Decision and Roadmap
 
+## Current decision — 2026-11-18
+
+The final direction is a reference-aware evaluation paper and course report,
+not a new optimizer claim. The canonical plan is
+[`PLAN.md`](PLAN.md). Existing optimizer runs remain controlled comparators;
+the failed trust-region gate is not promoted or rerun. The MUSCL-HR/Boussinesq
+pilot is a secondary sensitivity baseline, while Hydrostatic remains in the
+primary three-reference benchmark and the fresh-test pool remains closed until
+the analysis is frozen.
+
+The next deliverable is an aggregate evidence table plus four paper figures:
+benchmark geometry, model-contract comparison, optimizer audit, and pair/failure
+sensitivity. No new optimizer training is currently justified.
+
 ## 1. Locked decision
 
 This project is now focused on a reproducible, parent-compatible baseline for

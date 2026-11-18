@@ -1,0 +1,59 @@
+schema_version: reference-pair.baseline-pilot.v1
+description: >-
+  Train/validation-only MUSCL-HR/Boussinesq pair baseline. The parent pooled
+  anonymous rows are filtered to the two retained references, remapped to local
+  IDs 0 and 1, and sampled with 21 rows per reference in each batch. Hydrostatic
+  remains in the primary three-reference benchmark. Test access is forbidden.
+
+pilot:
+  conditions: [baseline]
+  seeds: [18, 36, 67]
+  epochs: 4
+  max_train_batches: 476
+
+device: auto
+output_root: experiments/reference_pair_baseline_pilot
+
+data:
+  train_path: tsunami-surrogate/data/processed/pooled_reference_ablation/anonymous/train
+  val_path: tsunami-surrogate/data/processed/pooled_reference_ablation/anonymous/val
+  batch_size: 42
+  diagnostic_batch_size: 6
+  num_workers: 1
+  persistent_workers: true
+  parent_row_sampling: true
+  reference_subset: [muscl_hr, boussinesq]
+  fast_cache_dir: experiments/reference_gradient_parent_confirmation/fast_cache
+
+model:
+  name: solver_conditioned_fno2d
+  width: 48
+  modes1: 14
+  modes2: 14
+  depth: 6
+  padding: 6
+  use_grid: true
+
+train:
+  lr: 0.0005
+  min_lr: 0.00005
+  scheduler: cosine
+  weight_decay: 1.0e-6
+  loss: horizon_weighted_mse
+  grad_clip: 1.0
+  horizon_min_weight: 0.8
+  horizon_max_weight: 2.0
+  horizon_power: 1.7
+  checkpoint_metric: val_rel_l2
+  early_stopping:
+    patience: 4
+    min_delta: 0.0001
+  reference_gradient_balancing:
+    enabled: false
+
+pair_diagnostic:
+  pair: [muscl_hr, boussinesq]
+  output: experiments/reference_pair_baseline_pilot/pair_setup_diagnostic.json
+
+gate:
+  test_access: forbidden
