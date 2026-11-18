@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="680" viewBox="0 0 1100 680">
+<rect width="100%" height="100%" fill="white"/>
+<title>Optimizer quality versus cost audit</title>
+<style>text{font-family:DejaVu Sans,Arial,sans-serif} .axis{stroke:#334155;stroke-width:1} .grid{stroke:#e2e8f0;stroke-width:1} .muted{fill:#64748b} .small{font-size:12px} .label{font-size:14px} .title{font-size:20px;font-weight:700} .subtitle{font-size:12px}</style>
+<text x="55.00" y="38.00" font-size="22px" fill="#0f172a" text-anchor="start" font-weight="700" class="">Figure 3. Optimizer quality-versus-cost audit</text>
+<text x="55.00" y="61.00" font-size="12px" fill="#475569" text-anchor="start" font-weight="400" class="">Candidate minus matched-baseline normalized-target validation relative L2; negative values improve the metric.</text>
+<line x1="100.00" y1="525.00" x2="560.00" y2="525.00" stroke="#334155" stroke-width="1"/>
+<line x1="100.00" y1="125.00" x2="100.00" y2="525.00" stroke="#334155" stroke-width="1"/>
+<line x1="100.00" y1="525.00" x2="560.00" y2="525.00" stroke="#e2e8f0" stroke-width="1" stroke-dasharray="3,3"/>
+<text x="92.00" y="529.00" font-size="11px" fill="#475569" text-anchor="end" font-weight="400" class="">-0.00725</text>
+<line x1="100.00" y1="291.24" x2="560.00" y2="291.24" stroke="#e2e8f0" stroke-width="1" stroke-dasharray="3,3"/>
+<text x="92.00" y="295.24" font-size="11px" fill="#475569" text-anchor="end" font-weight="400" class="">0</text>
+<line x1="100.00" y1="125.00" x2="560.00" y2="125.00" stroke="#e2e8f0" stroke-width="1" stroke-dasharray="3,3"/>
+<text x="92.00" y="129.00" font-size="11px" fill="#475569" text-anchor="end" font-weight="400" class="">0.00516</text>
+<text transform="translate(52.00,325.00) rotate(-90)" font-size="13px" fill="#334155" text-anchor="middle" font-weight="400">Δ worst rel L2</text>
+<text x="284.00" y="113.00" font-size="10px" fill="#64748b" text-anchor="middle" font-weight="400" class="">Exploratory screens</text>
+<text x="514.00" y="113.00" font-size="10px" fill="#047857" text-anchor="middle" font-weight="400" class="">Preregistered replication</text>
+<line x1="468.00" y1="125.00" x2="468.00" y2="525.00" stroke="#94a3b8" stroke-width="1" stroke-dasharray="4,4"/>
+<line x1="146.00" y1="351.71" x2="146.00" y2="264.02" stroke="#2563eb" stroke-width="3"/>
+<line x1="137.00" y1="351.71" x2="155.00" y2="351.71" stroke="#2563eb" stroke-width="2"/>
+<line x1="137.00" y1="264.02" x2="155.00" y2="264.02" stroke="#2563eb" stroke-width="2"/>
+<circle cx="146.00" cy="307.87" r="6.00" fill="#2563eb" stroke="white" stroke-width="1"/>
+<text x="146.00" y="553.00" font-size="10px" fill="#0f172a" text-anchor="middle" font-weight="400" class="">alignment</text>
+<text x="146.00" y="570.00" font-size="10px" fill="#64748b" text-anchor="middle" font-weight="400" class="">n=3</text>
+<line x1="238.00" y1="407.35" x2="238.00" y2="152.71" stroke="#d97706" stroke-width="3"/>
+<line x1="229.00" y1="407.35" x2="247.00" y2="407.35" stroke="#d97706" stroke-width="2"/>
+<line x1="229.00" y1="152.71" x2="247.00" y2="152.71" stroke="#d97706" stroke-width="2"/>
+<circle cx="238.00" cy="280.03" r="6.00" fill="#d97706" stroke="white" stroke-width="1"/>
+<text x="238.00" y="553.00" font-size="10px" fill="#0f172a" text-anchor="middle" font-weight="400" class="">gated gradient</text>
+<text x="238.00" y="570.00" font-size="10px" fill="#64748b" text-anchor="middle" font-weight="400" class="">n=3</text>
+<line x1="330.00" y1="420.29" x2="330.00" y2="224.06" stroke="#0f766e" stroke-width="3"/>
+<line x1="321.00" y1="420.29" x2="339.00" y2="420.29" stroke="#0f766e" stroke-width="2"/>
+<line x1="321.00" y1="224.06" x2="339.00" y2="224.06" stroke="#0f766e" stroke-width="2"/>
+<circle cx="330.00" cy="322.18" r="6.00" fill="#0f766e" stroke="white" stroke-width="1"/>
+<text x="330.00" y="553.00" font-size="10px" fill="#0f172a" text-anchor="middle" font-weight="400" class="">proposal blend</text>
+<text x="330.00" y="570.00" font-size="10px" fill="#64748b" text-anchor="middle" font-weight="400" class="">n=3</text>
+<line x1="422.00" y1="486.04" x2="422.00" y2="256.35" stroke="#9333ea" stroke-width="3"/>
+<line x1="413.00" y1="486.04" x2="431.00" y2="486.04" stroke="#9333ea" stroke-width="2"/>
+<line x1="413.00" y1="256.35" x2="431.00" y2="256.35" stroke="#9333ea" stroke-width="2"/>
+<circle cx="422.00" cy="371.19" r="6.00" fill="#9333ea" stroke="white" stroke-width="1"/>
+<text x="422.00" y="553.00" font-size="10px" fill="#0f172a" text-anchor="middle" font-weight="400" class="">finite-step</text>
+<text x="422.00" y="570.00" font-size="10px" fill="#64748b" text-anchor="middle" font-weight="400" class="">n=3</text>
+<line x1="514.00" y1="426.65" x2="514.00" y2="273.11" stroke="#059669" stroke-width="3"/>
+<line x1="505.00" y1="426.65" x2="523.00" y2="426.65" stroke="#059669" stroke-width="2"/>
+<line x1="505.00" y1="273.11" x2="523.00" y2="273.11" stroke="#059669" stroke-width="2"/>
+<circle cx="514.00" cy="349.88" r="6.00" fill="#059669" stroke="white" stroke-width="1"/>
+<text x="514.00" y="553.00" font-size="10px" fill="#0f172a" text-anchor="middle" font-weight="400" class="">preregistered</text>
+<text x="514.00" y="570.00" font-size="10px" fill="#64748b" text-anchor="middle" font-weight="400" class="">n=3</text>
+<text x="675.00" y="125.00" font-size="16px" fill="#0f172a" text-anchor="start" font-weight="700" class="">Quality versus backward-pass cost</text>
+<text x="675.00" y="148.00" font-size="11px" fill="#64748b" text-anchor="start" font-weight="400" class="">Candidate / matched-baseline backward-pass ratio.</text>
+<text x="675.00" y="165.00" font-size="11px" fill="#64748b" text-anchor="start" font-weight="400" class="">Robust-loss point uses the α=1 scalarization baseline.</text>
+<line x1="720.00" y1="520.00" x2="1040.00" y2="520.00" stroke="#334155" stroke-width="1"/>
+<line x1="720.00" y1="190.00" x2="720.00" y2="520.00" stroke="#334155" stroke-width="1"/>
+<line x1="720.00" y1="520.00" x2="1040.00" y2="520.00" stroke="#e2e8f0" stroke-width="1" stroke-dasharray="3,3"/>
+<text x="712.00" y="524.00" font-size="11px" fill="#475569" text-anchor="end" font-weight="400" class="">-0.00725</text>
+<line x1="720.00" y1="327.15" x2="1040.00" y2="327.15" stroke="#e2e8f0" stroke-width="1" stroke-dasharray="3,3"/>
+<text x="712.00" y="331.15" font-size="11px" fill="#475569" text-anchor="end" font-weight="400" class="">0</text>
+<line x1="720.00" y1="190.00" x2="1040.00" y2="190.00" stroke="#e2e8f0" stroke-width="1" stroke-dasharray="3,3"/>
+<text x="712.00" y="194.00" font-size="11px" fill="#475569" text-anchor="end" font-weight="400" class="">0.00516</text>
+<text transform="translate(672.00,355.00) rotate(-90)" font-size="13px" fill="#334155" text-anchor="middle" font-weight="400">Δ normalized rel L2</text>
+<line x1="720.00" y1="327.15" x2="1040.00" y2="327.15" stroke="#64748b" stroke-width="1" stroke-dasharray="4,4"/>
+<circle cx="986.67" cy="340.87" r="7.00" fill="#2563eb" stroke="white" stroke-width="1"/>
+<circle cx="986.67" cy="317.90" r="7.00" fill="#d97706" stroke="white" stroke-width="1"/>
+<circle cx="986.67" cy="352.67" r="7.00" fill="#0f766e" stroke="white" stroke-width="1"/>
+<circle cx="986.67" cy="393.11" r="7.00" fill="#9333ea" stroke="white" stroke-width="1"/>
+<circle cx="986.67" cy="375.53" r="7.00" fill="#059669" stroke="white" stroke-width="1"/>
+<line x1="720.00" y1="520.00" x2="720.00" y2="526.00" stroke="#334155" stroke-width="1"/>
+<text x="720.00" y="541.00" font-size="11px" fill="#0f172a" text-anchor="middle" font-weight="400" class="">1×</text>
+<line x1="853.33" y1="520.00" x2="853.33" y2="526.00" stroke="#334155" stroke-width="1"/>
+<text x="853.33" y="541.00" font-size="11px" fill="#0f172a" text-anchor="middle" font-weight="400" class="">2×</text>
+<line x1="986.67" y1="520.00" x2="986.67" y2="526.00" stroke="#334155" stroke-width="1"/>
+<text x="986.67" y="541.00" font-size="11px" fill="#0f172a" text-anchor="middle" font-weight="400" class="">3×</text>
+<circle cx="735.00" cy="550.00" r="5.00" fill="#2563eb" stroke="none" stroke-width="1"/>
+<text x="745.00" y="554.00" font-size="10px" fill="#2563eb" text-anchor="start" font-weight="400" class="">alignment</text>
+<circle cx="735.00" cy="568.00" r="5.00" fill="#d97706" stroke="none" stroke-width="1"/>
+<text x="745.00" y="572.00" font-size="10px" fill="#d97706" text-anchor="start" font-weight="400" class="">gated gradient</text>
+<circle cx="735.00" cy="586.00" r="5.00" fill="#0f766e" stroke="none" stroke-width="1"/>
+<text x="745.00" y="590.00" font-size="10px" fill="#0f766e" text-anchor="start" font-weight="400" class="">exploratory blend</text>
+<circle cx="895.00" cy="550.00" r="5.00" fill="#9333ea" stroke="none" stroke-width="1"/>
+<text x="905.00" y="554.00" font-size="10px" fill="#9333ea" text-anchor="start" font-weight="400" class="">finite-step</text>
+<circle cx="895.00" cy="568.00" r="5.00" fill="#059669" stroke="none" stroke-width="1"/>
+<text x="905.00" y="572.00" font-size="10px" fill="#059669" text-anchor="start" font-weight="400" class="">preregistered replication</text>
+<circle cx="720.00" cy="228.59" r="6.00" fill="#dc2626" stroke="white" stroke-width="1"/>
+<text x="729.00" y="244.59" font-size="11px" fill="#dc2626" text-anchor="start" font-weight="400" class="">robust loss vs α=1 (n=1)</text>
+<text x="55.00" y="625.00" font-size="11px" fill="#64748b" text-anchor="start" font-weight="400" class="">Exploratory and preregistered intervals cross zero; the one-seed robust-loss pilot regressed.</text>
+</svg>

@@ -88,8 +88,9 @@ not the default optimizer.
   --device cuda
 ```
 
-The corrected three-seed screen is summarized in
-`FINITE_STEP_PROPOSAL_CORRECTED_SCREEN.json`.
+The corrected three-seed screen is summarized in the machine-readable
+`FINITE_STEP_PROPOSAL_CORRECTED_SCREEN.json`; its historical narrative is
+kept outside the tracked root notes.
 
 ## Paused fresh-test generation
 

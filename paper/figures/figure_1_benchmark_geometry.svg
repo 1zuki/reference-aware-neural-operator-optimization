@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="660" viewBox="0 0 1100 660">
+<rect width="100%" height="100%" fill="white"/>
+<title>Benchmark and reference geometry</title>
+<style>text{font-family:DejaVu Sans,Arial,sans-serif} .axis{stroke:#334155;stroke-width:1} .grid{stroke:#e2e8f0;stroke-width:1} .muted{fill:#64748b} .small{font-size:12px} .label{font-size:14px} .title{font-size:20px;font-weight:700} .subtitle{font-size:12px}</style>
+<text x="55.00" y="38.00" font-size="22px" fill="#0f172a" text-anchor="start" font-weight="700" class="">Figure 1. Benchmark and reference geometry</text>
+<text x="55.00" y="61.00" font-size="12px" fill="#475569" text-anchor="start" font-weight="400" class="">Validation target gaps use a matched-scenario sample; the right panel imports an existing prior-test summary.</text>
+<line x1="90.00" y1="540.00" x2="680.00" y2="540.00" stroke="#334155" stroke-width="1"/>
+<line x1="90.00" y1="120.00" x2="90.00" y2="540.00" stroke="#334155" stroke-width="1"/>
+<line x1="90.00" y1="540.00" x2="680.00" y2="540.00" stroke="#e2e8f0" stroke-width="1" stroke-dasharray="3,3"/>
+<text x="82.00" y="544.00" font-size="11px" fill="#475569" text-anchor="end" font-weight="400" class="">0</text>
+<line x1="90.00" y1="435.00" x2="680.00" y2="435.00" stroke="#e2e8f0" stroke-width="1" stroke-dasharray="3,3"/>
+<text x="82.00" y="439.00" font-size="11px" fill="#475569" text-anchor="end" font-weight="400" class="">0.00159</text>
+<line x1="90.00" y1="330.00" x2="680.00" y2="330.00" stroke="#e2e8f0" stroke-width="1" stroke-dasharray="3,3"/>
+<text x="82.00" y="334.00" font-size="11px" fill="#475569" text-anchor="end" font-weight="400" class="">0.00318</text>
+<line x1="90.00" y1="225.00" x2="680.00" y2="225.00" stroke="#e2e8f0" stroke-width="1" stroke-dasharray="3,3"/>
+<text x="82.00" y="229.00" font-size="11px" fill="#475569" text-anchor="end" font-weight="400" class="">0.00477</text>
+<line x1="90.00" y1="120.00" x2="680.00" y2="120.00" stroke="#e2e8f0" stroke-width="1" stroke-dasharray="3,3"/>
+<text x="82.00" y="124.00" font-size="11px" fill="#475569" text-anchor="end" font-weight="400" class="">0.00636</text>
+<text transform="translate(42.00,330.00) rotate(-90)" font-size="13px" fill="#334155" text-anchor="middle" font-weight="400">gap (m RMSE)</text>
+<line x1="188.33" y1="511.24" x2="188.33" y2="370.34" stroke="#2563eb" stroke-width="2"/>
+<line x1="176.33" y1="511.24" x2="200.33" y2="511.24" stroke="#2563eb" stroke-width="2"/>
+<line x1="176.33" y1="370.34" x2="200.33" y2="370.34" stroke="#2563eb" stroke-width="2"/>
+<rect x="164.33" y="411.93" width="48.00" height="72.41" fill="#2563eb" stroke="#2563eb" stroke-width="1" rx="3"/>
+<line x1="164.33" y1="447.83" x2="212.33" y2="447.83" stroke="white" stroke-width="2"/>
+<text x="188.33" y="568.00" font-size="12px" fill="#0f172a" text-anchor="middle" font-weight="400" class="">hydrostatic–muscl_hr</text>
+<text x="188.33" y="437.83" font-size="10px" fill="#334155" text-anchor="middle" font-weight="400" class="">median 0.0014</text>
+<line x1="385.00" y1="474.20" x2="385.00" y2="174.78" stroke="#d97706" stroke-width="2"/>
+<line x1="373.00" y1="474.20" x2="397.00" y2="474.20" stroke="#d97706" stroke-width="2"/>
+<line x1="373.00" y1="174.78" x2="397.00" y2="174.78" stroke="#d97706" stroke-width="2"/>
+<rect x="361.00" y="257.14" width="48.00" height="169.79" fill="#d97706" stroke="#d97706" stroke-width="1" rx="3"/>
+<line x1="361.00" y1="346.28" x2="409.00" y2="346.28" stroke="white" stroke-width="2"/>
+<text x="385.00" y="568.00" font-size="12px" fill="#0f172a" text-anchor="middle" font-weight="400" class="">hydrostatic–boussinesq</text>
+<text x="385.00" y="336.28" font-size="10px" fill="#334155" text-anchor="middle" font-weight="400" class="">median 0.00293</text>
+<line x1="581.67" y1="491.31" x2="581.67" y2="250.50" stroke="#9333ea" stroke-width="2"/>
+<line x1="569.67" y1="491.31" x2="593.67" y2="491.31" stroke="#9333ea" stroke-width="2"/>
+<line x1="569.67" y1="250.50" x2="593.67" y2="250.50" stroke="#9333ea" stroke-width="2"/>
+<rect x="557.67" y="318.86" width="48.00" height="137.78" fill="#9333ea" stroke="#9333ea" stroke-width="1" rx="3"/>
+<line x1="557.67" y1="394.91" x2="605.67" y2="394.91" stroke="white" stroke-width="2"/>
+<text x="581.67" y="568.00" font-size="12px" fill="#0f172a" text-anchor="middle" font-weight="400" class="">muscl_hr–boussinesq</text>
+<text x="581.67" y="384.91" font-size="10px" fill="#334155" text-anchor="middle" font-weight="400" class="">median 0.0022</text>
+<text x="820.00" y="125.00" font-size="16px" fill="#0f172a" text-anchor="start" font-weight="700" class="">Anonymous nearest-reference</text>
+<text x="820.00" y="148.00" font-size="11px" fill="#b91c1c" text-anchor="start" font-weight="700" class="">PRIOR PARENT TEST · 2,500 scenarios/seed</text>
+<text x="820.00" y="166.00" font-size="11px" fill="#64748b" text-anchor="start" font-weight="400" class="">Mean over seeds 18, 36, 67 [E11]</text>
+<text x="820.00" y="218.00" font-size="13px" fill="#0f172a" text-anchor="start" font-weight="400" class="">Hydrostatic</text>
+<rect x="820.00" y="228.00" width="210.00" height="24.00" fill="#e2e8f0" stroke="none" stroke-width="1" rx="4"/>
+<rect x="820.00" y="228.00" width="193.62" height="24.00" fill="#2563eb" stroke="none" stroke-width="1" rx="4"/>
+<text x="1040.00" y="246.00" font-size="13px" fill="#0f172a" text-anchor="start" font-weight="700" class="">55.3%</text>
+<text x="820.00" y="286.00" font-size="13px" fill="#0f172a" text-anchor="start" font-weight="400" class="">MUSCL-HR</text>
+<rect x="820.00" y="296.00" width="210.00" height="24.00" fill="#e2e8f0" stroke="none" stroke-width="1" rx="4"/>
+<rect x="820.00" y="296.00" width="115.13" height="24.00" fill="#d97706" stroke="none" stroke-width="1" rx="4"/>
+<text x="1040.00" y="314.00" font-size="13px" fill="#0f172a" text-anchor="start" font-weight="700" class="">32.9%</text>
+<text x="820.00" y="354.00" font-size="13px" fill="#0f172a" text-anchor="start" font-weight="400" class="">Boussinesq</text>
+<rect x="820.00" y="364.00" width="210.00" height="24.00" fill="#e2e8f0" stroke="none" stroke-width="1" rx="4"/>
+<rect x="820.00" y="364.00" width="41.25" height="24.00" fill="#9333ea" stroke="none" stroke-width="1" rx="4"/>
+<text x="1040.00" y="382.00" font-size="13px" fill="#0f172a" text-anchor="start" font-weight="700" class="">11.8%</text>
+<text x="820.00" y="430.00" font-size="12px" fill="#334155" text-anchor="start" font-weight="400" class="">≈55/33/12 nearest-reference assignments.</text>
+<text x="820.00" y="450.00" font-size="12px" fill="#334155" text-anchor="start" font-weight="400" class="">Not unequal row sampling.</text>
+<text x="820.00" y="500.00" font-size="15px" fill="#0f172a" text-anchor="start" font-weight="700" class="">Full validation pair check</text>
+<text x="820.00" y="526.00" font-size="12px" fill="#0f172a" text-anchor="start" font-weight="400" class="">MUSCL-HR/Boussinesq RMSE: 0.0030 m</text>
+<text x="820.00" y="548.00" font-size="12px" fill="#0f172a" text-anchor="start" font-weight="400" class="">Median MSE: 5.01e-06 m²</text>
+<text x="820.00" y="570.00" font-size="12px" fill="#0f172a" text-anchor="start" font-weight="400" class="">95th percentile MSE: 3.24e-05 m²</text>
+<text x="55.00" y="610.00" font-size="11px" fill="#64748b" text-anchor="start" font-weight="400" class="">Gap panels: n=512 of 1,000 current validation scenarios; targets are in physical units.</text>
+<text x="55.00" y="630.00" font-size="11px" fill="#64748b" text-anchor="start" font-weight="400" class="">Nearest-reference frequencies: imported parent prior-test summary; the reserved fresh-test pool was not accessed.</text>
+</svg>

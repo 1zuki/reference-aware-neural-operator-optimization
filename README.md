@@ -82,54 +82,27 @@ These are continuation options, not promises of multiple papers.
 
 ## Current status
 
-The disagreement R0 gate, Pareto scalarization, spectral weighting, and gated
-reference-gradient balancing all failed their corrected improvement gates. They
-remain historical comparators. The parent-compatible row baseline and its
-validation evidence are recorded in
-[`PARENT_ROW_PARITY_REPORT.md`](PARENT_ROW_PARITY_REPORT.md); the gradient
-candidate result is in
-[`REFERENCE_GRADIENT_PARENT_ROW_REPORT.md`](REFERENCE_GRADIENT_PARENT_ROW_REPORT.md).
-The follow-up AdamW update-geometry audit is recorded in
-[`UPDATE_GEOMETRY_AUDIT.md`](UPDATE_GEOMETRY_AUDIT.md). It shows that raw
-reference conflicts are substantially reshaped by the saved AdamW state, so a
-future candidate must be evaluated at the applied-update level.
-The exploratory post-Adam screen is recorded in
-[`REFERENCE_UPDATE_ALIGNMENT_PILOT_REPORT.md`](REFERENCE_UPDATE_ALIGNMENT_PILOT_REPORT.md).
-The full confirmation kept the candidate's mean-reference gains but did not
-establish a reliable worst-reference improvement under the three-seed paired
-interval. The fresh test remains closed.
-The Adam-space proposal-blend comparator is documented in
-[`REFERENCE_PROPOSAL_BLEND_REPORT.md`](REFERENCE_PROPOSAL_BLEND_REPORT.md). It
-is the strongest current branch, with two of three full-confirmation seeds
-improving and one seed regressing.
-Two independent replication seeds also improved under the full parent-row
-budget, but those seeds were selected after the original result, so the pooled
-evidence remains exploratory.
-The next fixed-seed protocol is recorded in
-[`PREREGISTERED_PROPOSAL_BLEND_REPLICATION.md`](PREREGISTERED_PROPOSAL_BLEND_REPLICATION.md).
-Its three seeds all improved under full training. The paired interval still
-crosses zero, so the result remains exploratory.
-The validation horizon decomposition is recorded in
-[`REFERENCE_PROPOSAL_BLEND_HORIZON_REPORT.md`](REFERENCE_PROPOSAL_BLEND_HORIZON_REPORT.md).
-The fresh-test reservation preflight and larger-target generation sequence are
-recorded in [`FINAL_TEST_PREFLIGHT.md`](FINAL_TEST_PREFLIGHT.md).
-The optimizer branch closure is recorded in
+The disagreement R0 gate, Pareto scalarization, spectral weighting, gated
+reference-gradient balancing, and finite-step branches remain historical
+comparators after corrected null, mixed, or negative gates. Their detailed
+narratives were moved to the local ignored `notes/archive/` directory; the
+machine-readable evidence used by the paper remains in the root JSON files and
+`paper/analysis/`. The optimizer-exit boundary is in
 [`OPTIMIZER_RESEARCH_EXIT_REPORT.md`](OPTIMIZER_RESEARCH_EXIT_REPORT.md).
-The secondary MUSCL-HR/Boussinesq sensitivity plan is recorded in
-[`REFERENCE_PAIR_ABLATION_PLAN.md`](REFERENCE_PAIR_ABLATION_PLAN.md).
 
-The corrected exact finite-step proposal gate is retained as an opt-in
-comparator. It evaluates the baseline and bounded Adam-space candidates at
-the finite parameter update, then uses the same normalized worst-reference
-change scale as the first-order gate. In the three-seed screen it improved on
-equal AdamW for all seeds but beat the first-order blend on only one seed while
-using five times the forward-pass accounting. See
-[`FINITE_STEP_PROPOSAL_CORRECTED_SCREEN.md`](FINITE_STEP_PROPOSAL_CORRECTED_SCREEN.md).
+The four-epoch matched CAGrad-to-AdamW screen completed on seeds 18, 36, and
+67. CAGrad was worse on the worst-reference validation metric for all three
+seeds and used about 1.78 times the training wall time. A fresh 256-epoch
+matched campaign is now configured under
+[`configs/experiment/cagrad_parent_256.yaml`](configs/experiment/cagrad_parent_256.yaml);
+its output root is ignored until the campaign is complete and audited. This
+longer run is a convergence comparison, not a new optimizer claim.
 
 The canonical execution record is in [`PROJECT_DECISION_AND_ROADMAP.md`](PROJECT_DECISION_AND_ROADMAP.md).
-The concise claim boundary and handoff status are in [`PROJECT_STATUS.md`](PROJECT_STATUS.md).
+The concise claim boundary is in [`PROJECT_STATUS.md`](PROJECT_STATUS.md).
 Exact reproduction commands are in [`REPRODUCE.md`](REPRODUCE.md).
 The literature-based claim boundary is in [`NOVELTY_BOUNDARY.md`](NOVELTY_BOUNDARY.md).
+The CAGrad protocol and recovery rules are in [`CAGRAD_PILOT_PROTOCOL.md`](CAGRAD_PILOT_PROTOCOL.md).
 
 Run the R0 gate after producing fixed-baseline predictions for both allowed
 splits:

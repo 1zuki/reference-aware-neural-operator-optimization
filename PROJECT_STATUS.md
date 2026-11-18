@@ -41,24 +41,19 @@ when the normalized worst first-order reference change improves.
 
 ## Reproducible evidence
 
-- Proposal-blend results: [`REFERENCE_PROPOSAL_BLEND_REPORT.md`](REFERENCE_PROPOSAL_BLEND_REPORT.md)
-- Finite-step geometry audit: [`UPDATE_GEOMETRY_FINITE_STEP_AUDIT.md`](UPDATE_GEOMETRY_FINITE_STEP_AUDIT.md)
-- Corrected exact-gate screen: [`FINITE_STEP_PROPOSAL_CORRECTED_SCREEN.md`](FINITE_STEP_PROPOSAL_CORRECTED_SCREEN.md)
+- Paper aggregate and evidence manifest: [`paper/analysis/aggregate_results.json`](paper/analysis/aggregate_results.json), [`paper/analysis/evidence_manifest.json`](paper/analysis/evidence_manifest.json)
 - Preregistered paired comparison: [`PREREGISTERED_PROPOSAL_BLEND_COMPARISON.json`](PREREGISTERED_PROPOSAL_BLEND_COMPARISON.json)
-- Horizon-wise proposal diagnostic: [`HORIZON_PROPOSAL_AUDIT.md`](HORIZON_PROPOSAL_AUDIT.md)
-- Horizon-aware follow-up plan: [`HORIZON_AWARE_PROPOSAL_PLAN.md`](HORIZON_AWARE_PROPOSAL_PLAN.md)
 - Novelty boundary: [`NOVELTY_BOUNDARY.md`](NOVELTY_BOUNDARY.md)
-- Horizon-aware smoke result: [`HORIZON_AWARE_PROPOSAL_SMOKE.md`](HORIZON_AWARE_PROPOSAL_SMOKE.md)
 - Decision log: [`PROJECT_DECISION_AND_ROADMAP.md`](PROJECT_DECISION_AND_ROADMAP.md)
 - Fresh-test state: [`FINAL_TEST_PREFLIGHT.md`](FINAL_TEST_PREFLIGHT.md)
-- Pair-ablation plan: [`REFERENCE_PAIR_ABLATION_PLAN.md`](REFERENCE_PAIR_ABLATION_PLAN.md)
+- CAGrad protocol and recovery rules: [`CAGRAD_PILOT_PROTOCOL.md`](CAGRAD_PILOT_PROTOCOL.md)
 
-The next scientifically meaningful action is a protocol decision, not another
-unregistered optimizer sweep: either freeze the proposal blend as the course
-comparator and write the limitations clearly, or preregister a new hypothesis
-that changes the update information or the training allocation mechanism. The
-horizon audit gives one concrete candidate hypothesis, namely protecting the
-late-horizon Boussinesq objective, but it is not yet a method result.
+The short CAGrad screen is complete. The next registered comparison is the
+fresh 256-epoch campaign in
+[`configs/experiment/cagrad_parent_256.yaml`](configs/experiment/cagrad_parent_256.yaml).
+It uses train and validation only; the fresh test remains closed. The campaign
+must be reported as a convergence comparison, with no method claim unless its
+predeclared paired metrics support one.
 
 | Does the reference-conditional trust-region rule pass a mechanism sanity test? | On five fixed conflicting anisotropic quadratics, it improved worst loss on 2/5 seeds and regressed on 3/5; all trajectories were finite. | Synthetic gate failed; do not integrate or run the parent pilot. |
 | Does removing Hydrostatic change the reference objective in a controlled sensitivity case? | The MUSCL-HR/Boussinesq pair setup passed matched-roster, input-identity, and balanced-batch checks. A four-epoch baseline pilot completed on seeds 18, 36, and 67; Boussinesq was worst on all three seeds. | Keep Hydrostatic in the primary benchmark; retain the pair as a secondary sensitivity baseline. |
