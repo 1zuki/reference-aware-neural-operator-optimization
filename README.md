@@ -111,6 +111,8 @@ The fresh-test reservation preflight and larger-target generation sequence are
 recorded in [`FINAL_TEST_PREFLIGHT.md`](FINAL_TEST_PREFLIGHT.md).
 The optimizer branch closure is recorded in
 [`OPTIMIZER_RESEARCH_EXIT_REPORT.md`](OPTIMIZER_RESEARCH_EXIT_REPORT.md).
+The secondary MUSCL-HR/Boussinesq sensitivity plan is recorded in
+[`REFERENCE_PAIR_ABLATION_PLAN.md`](REFERENCE_PAIR_ABLATION_PLAN.md).
 
 The corrected exact finite-step proposal gate is retained as an opt-in
 comparator. It evaluates the baseline and bounded Adam-space candidates at

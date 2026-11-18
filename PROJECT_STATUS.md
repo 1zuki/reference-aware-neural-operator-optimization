@@ -51,6 +51,7 @@ when the normalized worst first-order reference change improves.
 - Horizon-aware smoke result: [`HORIZON_AWARE_PROPOSAL_SMOKE.md`](HORIZON_AWARE_PROPOSAL_SMOKE.md)
 - Decision log: [`PROJECT_DECISION_AND_ROADMAP.md`](PROJECT_DECISION_AND_ROADMAP.md)
 - Fresh-test state: [`FINAL_TEST_PREFLIGHT.md`](FINAL_TEST_PREFLIGHT.md)
+- Pair-ablation plan: [`REFERENCE_PAIR_ABLATION_PLAN.md`](REFERENCE_PAIR_ABLATION_PLAN.md)
 
 The next scientifically meaningful action is a protocol decision, not another
 unregistered optimizer sweep: either freeze the proposal blend as the course
