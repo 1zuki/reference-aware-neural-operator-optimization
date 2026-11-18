@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import hashlib
 import json
 from collections.abc import Mapping
 from copy import deepcopy
@@ -24,6 +25,7 @@ from src.evaluation.diagnostics import (
     reset_peak_memory_stats,
 )
 from src.models import build_model
+from src.training.cagrad import CAGrad
 from src.training.engine import evaluate, train_one_epoch
 from src.training.losses import build_loss
 from src.training.reference_gradient import ReferenceGradientBalancer
@@ -36,6 +38,7 @@ from src.training.update_geometry import (
 )
 from src.utils.config import save_config
 from src.utils.device import hardware_info
+from src.utils.io import atomic_write, atomic_write_text
 
 
 def _jsonable(value: Any) -> Any:
@@ -171,7 +174,7 @@ def _set_loader_epoch(loader: Any, epoch: int) -> None:
 
 
 def _write_history(path: Path, history: list[dict[str, Any]]) -> None:
-    path.write_text(json.dumps(_jsonable(history), indent=2) + "\n", encoding="utf-8")
+    atomic_write_text(path, json.dumps(_jsonable(history), indent=2) + "\n")
 
 
 def _write_run_status(path: Path, status: str, **extra: Any) -> None:
@@ -180,7 +183,7 @@ def _write_run_status(path: Path, status: str, **extra: Any) -> None:
         "updated_at": datetime.now(timezone.utc).isoformat(),
         **extra,
     }
-    path.write_text(json.dumps(_jsonable(payload), sort_keys=True) + "\n")
+    atomic_write_text(path, json.dumps(_jsonable(payload), sort_keys=True) + "\n")
 
 
 def run_training(
@@ -298,6 +301,15 @@ def run_training(
     ).to(device)
     if checkpoint is None and cfg.get("init_checkpoint"):
         _load_initial_checkpoint(model, cfg["init_checkpoint"])
+    initial_model_sha256 = (
+        checkpoint.get("initial_model_sha256") if checkpoint else None
+    )
+    if checkpoint is None and train_cfg.get("record_initial_state", False):
+        digest = hashlib.sha256()
+        for name, value in model.state_dict().items():
+            digest.update(name.encode())
+            digest.update(value.detach().cpu().numpy().tobytes())
+        initial_model_sha256 = digest.hexdigest()
     reference_update_cfg = train_cfg.get("reference_update_alignment", {})
     update_alignment_enabled = isinstance(reference_update_cfg, Mapping) and bool(
         reference_update_cfg.get("enabled", False)
@@ -324,6 +336,9 @@ def run_training(
         optimizer.load_state_dict(checkpoint["optimizer"])
         if scheduler is not None and checkpoint.get("scheduler") is not None:
             scheduler.load_state_dict(checkpoint["scheduler"])
+        loader_state = checkpoint.get("train_loader_rng_state")
+        if loader_state is not None and train_loader.generator is not None:
+            train_loader.generator.set_state(loader_state.cpu())
     loss_fn = build_loss(str(train_cfg.get("loss", "mse")), train_cfg)
     reference_gradient_balancer = None
     reference_gradient_cfg = train_cfg.get("reference_gradient_balancing", {})
@@ -377,6 +392,23 @@ def run_training(
             )
     else:
         reference_update_alignment = None
+    cagrad_config = train_cfg.get("cagrad", {})
+    cagrad = (
+        CAGrad.from_config(cagrad_config)
+        if isinstance(cagrad_config, Mapping) and cagrad_config.get("enabled", False)
+        else None
+    )
+    if cagrad is not None:
+        if reference_gradient_balancer is not None or update_alignment_enabled:
+            raise ValueError(
+                "CAGrad cannot be combined with other gradient/update policies"
+            )
+        if str(train_cfg.get("loss", "mse")) not in {
+            "mse",
+            "mae",
+            "horizon_weighted_mse",
+        }:
+            raise ValueError("CAGrad requires a separable per-reference base loss")
     checkpoint_metric = str(train_cfg.get("checkpoint_metric", "val_rel_l2"))
     early_cfg = train_cfg.get("early_stopping", {})
     patience = int(early_cfg.get("patience", 10))
@@ -454,6 +486,7 @@ def run_training(
                             "kind": "run_metadata",
                             "device": hardware_info(device),
                             "reference_names": list(train_dataset.reference_names),
+                            "initial_model_sha256": initial_model_sha256,
                             "parameter_count": parameter_count(model),
                             "parameter_memory_bytes": parameter_memory_bytes(model),
                             "optimizer_state_memory_bytes": optimizer_state_memory_bytes(
@@ -490,6 +523,7 @@ def run_training(
                 max_batches=train_cfg.get("max_train_batches"),
                 reference_gradient_balancer=reference_gradient_balancer,
                 reference_update_alignment=reference_update_alignment,
+                cagrad=cagrad,
             )
             val_metrics = evaluate(model, val_loader, loss_fn, device)
             resources = {
@@ -529,6 +563,7 @@ def run_training(
             checkpoint = {
                 "epoch": epoch,
                 "model": model.state_dict(),
+                "initial_model_sha256": initial_model_sha256,
                 "optimizer": optimizer.state_dict(),
                 "scheduler": scheduler.state_dict() if scheduler else None,
                 "reference_gradient_balancer": (
@@ -539,15 +574,38 @@ def run_training(
                 "metrics": row,
                 "config": cfg,
                 "history": history,
+                "train_loader_rng_state": (
+                    train_loader.generator.get_state()
+                    if train_loader.generator is not None
+                    else None
+                ),
                 "training_state": {
                     "best_value": best_value,
                     "stale_epochs": stale_epochs,
                 },
             }
-            torch.save(checkpoint, checkpoint_path)
+            with atomic_write(checkpoint_path) as handle:
+                torch.save(checkpoint, handle)
             if improved:
-                torch.save(checkpoint, best_checkpoint_path)
+                with atomic_write(best_checkpoint_path) as handle:
+                    torch.save(checkpoint, handle)
             _write_history(history_path, history)
+            if train_cfg.get("log_epochs", False):
+                print(
+                    json.dumps(
+                        {
+                            "epoch": epoch,
+                            "output_dir": str(output_dir),
+                            "val_rel_l2": val_metrics["rel_l2"],
+                            "worst_reference_rel_l2": val_metrics[
+                                "worst_reference_rel_l2"
+                            ],
+                            "epoch_seconds": train_metrics["wall_time_s"]
+                            + val_metrics["wall_time_s"],
+                        }
+                    ),
+                    flush=True,
+                )
             if stale_epochs >= patience:
                 break
 

@@ -5,6 +5,8 @@ from typing import Any
 
 import yaml
 
+from src.utils.io import atomic_write_text
+
 
 def deep_update(base: dict[str, Any], override: dict[str, Any]) -> dict[str, Any]:
     """Recursively merge mapping values while preserving the base config."""
@@ -41,7 +43,4 @@ def load_config(path: str | Path) -> dict[str, Any]:
 
 
 def save_config(cfg: dict[str, Any], path: str | Path) -> None:
-    path = Path(path)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with path.open("w", encoding="utf-8") as handle:
-        yaml.safe_dump(cfg, handle, sort_keys=False)
+    atomic_write_text(path, yaml.safe_dump(cfg, sort_keys=False))

@@ -1,0 +1,28 @@
+defaults:
+  - parent_row_parity_pilot.yaml
+
+schema_version: cagrad.parent-pilot.v1
+description: >-
+  Fixed CAGrad-to-AdamW comparison against equal-reference AdamW on the
+  primary three-reference train/validation benchmark. No tuning or test access.
+output_root: experiments/cagrad_parent_pilot
+
+pilot:
+  conditions: [adamw, cagrad_adamw]
+  seeds: [18, 36, 67]
+  epochs: 4
+  max_train_batches: 476
+
+train:
+  log_epochs: true
+  record_initial_state: true
+  cagrad:
+    enabled: false
+    c: 0.4
+    rescale: 1
+    eps: 1.0e-12
+    tolerance: 1.0e-10
+    max_iterations: 200
+
+gate:
+  test_access: forbidden

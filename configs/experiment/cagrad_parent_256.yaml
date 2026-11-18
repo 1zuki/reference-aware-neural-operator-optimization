@@ -1,0 +1,17 @@
+defaults:
+  - cagrad_parent_pilot.yaml
+
+schema_version: cagrad.parent-pilot.v2-256
+description: >-
+  Matched 256-epoch CAGrad-to-AdamW train/validation comparison. Both
+  conditions start from fresh, seed-matched initialization under the frozen
+  three-reference parent-row protocol. No tuning or test access.
+output_root: experiments/cagrad_parent_256
+
+pilot:
+  epochs: 256
+  max_train_batches: 476
+
+train:
+  early_stopping:
+    patience: 257

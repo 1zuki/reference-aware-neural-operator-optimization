@@ -7,6 +7,7 @@ from typing import Any
 import torch
 from torch import nn
 
+from .cagrad import CAGrad
 from .metrics import MetricAccumulator
 from .reference_gradient import ReferenceGradientBalancer
 from .update_geometry import (
@@ -88,7 +89,7 @@ def _reference_gradient_step(
     model: nn.Module,
     batch: dict[str, Any],
     loss_fn: Callable[..., torch.Tensor],
-    balancer: ReferenceGradientBalancer,
+    balancer: ReferenceGradientBalancer | CAGrad,
 ) -> tuple[torch.Tensor, dict[str, float], int]:
     loss, reference_gradients, reference_losses, reference_count = (
         _collect_reference_gradients(model, batch, loss_fn)
@@ -248,13 +249,21 @@ def train_one_epoch(
         | HorizonAwareFiniteStepWorstReferenceProposalBlend
         | None
     ) = None,
+    cagrad: CAGrad | None = None,
 ) -> dict[str, Any]:
     if (
-        reference_gradient_balancer is not None
-        and reference_update_alignment is not None
+        sum(
+            policy is not None
+            for policy in (
+                reference_gradient_balancer,
+                reference_update_alignment,
+                cagrad,
+            )
+        )
+        > 1
     ):
         raise ValueError(
-            "reference gradient and update alignment policies are exclusive"
+            "reference gradient, CAGrad, and update alignment policies are exclusive"
         )
     model.train()
     started = time.perf_counter()
@@ -282,20 +291,24 @@ def train_one_epoch(
             raise ValueError(
                 f"Prediction/target mismatch: {tuple(prediction.shape)} vs {tuple(batch['y'].shape)}"
             )
-        if reference_gradient_balancer is None and reference_update_alignment is None:
+        if (
+            reference_gradient_balancer is None
+            and reference_update_alignment is None
+            and cagrad is None
+        ):
             loss = loss_fn(prediction, batch["y"], batch["reference_index"])
             if not bool(torch.isfinite(loss).item()):
                 raise FloatingPointError("Non-finite training loss")
             loss.backward()
             backward_passes = 1
             gradient_stats = {}
-        elif reference_gradient_balancer is not None:
+        elif reference_gradient_balancer is not None or cagrad is not None:
             batch["prediction"] = prediction
             loss, gradient_stats, backward_passes = _reference_gradient_step(
                 model,
                 batch,
                 loss_fn,
-                reference_gradient_balancer,
+                reference_gradient_balancer if cagrad is None else cagrad,
             )
             if not bool(torch.isfinite(loss).item()):
                 raise FloatingPointError("Non-finite balanced training loss")
@@ -340,6 +353,7 @@ def train_one_epoch(
     if (
         reference_gradient_balancer is not None
         or reference_update_alignment is not None
+        or cagrad is not None
     ):
         for name, value in gradient_stats_total.items():
             result[name] = value / max(1, steps)
