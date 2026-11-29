@@ -28,6 +28,7 @@ from src.models import build_model
 from src.training.cagrad import CAGrad
 from src.training.engine import evaluate, train_one_epoch
 from src.training.losses import build_loss
+from src.training.published_gradients import MAdam, build_gradient_policy
 from src.training.reference_gradient import ReferenceGradientBalancer
 from src.training.update_geometry import (
     FiniteStepWorstReferenceProposalBlend,
@@ -317,6 +318,13 @@ def run_training(
     optimizer_class = (
         ReferenceAwareAdamW if update_alignment_enabled else torch.optim.AdamW
     )
+    optimizer_name = str(train_cfg.get("optimizer", "adamw")).lower()
+    if optimizer_name not in {"adam", "adamw"}:
+        raise ValueError(f"Unsupported base optimizer: {optimizer_name}")
+    if optimizer_name == "adam":
+        if update_alignment_enabled:
+            raise ValueError("Historical update-alignment policies require AdamW")
+        optimizer_class = torch.optim.Adam
     optimizer = optimizer_class(
         model.parameters(),
         lr=float(train_cfg.get("lr", 1e-3)),
@@ -398,8 +406,19 @@ def run_training(
         if isinstance(cagrad_config, Mapping) and cagrad_config.get("enabled", False)
         else None
     )
-    if cagrad is not None:
-        if reference_gradient_balancer is not None or update_alignment_enabled:
+    gradient_policy = build_gradient_policy(
+        train_cfg.get("multiobjective", {}), int(cfg.get("seed", 42))
+    )
+    if isinstance(gradient_policy, MAdam) and (
+        optimizer_name != "adam" or float(train_cfg.get("weight_decay", 1e-6)) != 0
+    ):
+        raise ValueError("The MAdam comparison requires Adam with zero weight decay")
+    if cagrad is not None or gradient_policy is not None:
+        if (
+            reference_gradient_balancer is not None
+            or update_alignment_enabled
+            or (cagrad is not None and gradient_policy is not None)
+        ):
             raise ValueError(
                 "CAGrad cannot be combined with other gradient/update policies"
             )
@@ -409,6 +428,12 @@ def run_training(
             "horizon_weighted_mse",
         }:
             raise ValueError("CAGrad requires a separable per-reference base loss")
+    if gradient_policy is not None and checkpoint is not None:
+        state = checkpoint.get("gradient_policy")
+        if hasattr(gradient_policy, "load_state_dict"):
+            if state is None:
+                raise ValueError("Checkpoint is missing published-policy state")
+            gradient_policy.load_state_dict(state)
     checkpoint_metric = str(train_cfg.get("checkpoint_metric", "val_rel_l2"))
     early_cfg = train_cfg.get("early_stopping", {})
     patience = int(early_cfg.get("patience", 10))
@@ -524,6 +549,7 @@ def run_training(
                 reference_gradient_balancer=reference_gradient_balancer,
                 reference_update_alignment=reference_update_alignment,
                 cagrad=cagrad,
+                gradient_policy=gradient_policy,
             )
             val_metrics = evaluate(model, val_loader, loss_fn, device)
             resources = {
@@ -569,6 +595,11 @@ def run_training(
                 "reference_gradient_balancer": (
                     reference_gradient_balancer.state_dict()
                     if reference_gradient_balancer is not None
+                    else None
+                ),
+                "gradient_policy": (
+                    gradient_policy.state_dict()
+                    if hasattr(gradient_policy, "state_dict")
                     else None
                 ),
                 "metrics": row,
