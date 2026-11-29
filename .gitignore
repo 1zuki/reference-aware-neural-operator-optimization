@@ -6,7 +6,7 @@ references-note*/
 /data/
 /experiments/
 /artifacts/
-/tsunami-surrogate/
+/tsunami-surrogate
 /configs/generated/
 graphify-*
 presentation/*

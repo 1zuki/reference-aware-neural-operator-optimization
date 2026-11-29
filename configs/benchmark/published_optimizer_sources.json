@@ -1,0 +1,41 @@
+{
+  "pcgrad": {
+    "revision": "c5fbd7c856526373828074f06875230f7f3ee79e",
+    "paper": "https://arxiv.org/abs/2001.06782",
+    "repository": "https://github.com/tianheyu927/PCGrad",
+    "adaptations": [
+      "Algorithm1 excludes the source task; independent seeded projection orders",
+      "Mean aggregation instead of task sum",
+      "Complex gradients use real/imaginary coordinates"
+    ]
+  },
+  "config": {
+    "revision": "94862437f451f175673bce9c85f3e14bd9182c21",
+    "paper": "https://arxiv.org/abs/2408.11104",
+    "repository": "https://github.com/tum-pbs/ConFIG",
+    "adaptations": [
+      "EqualWeight plus ProjectionLength",
+      "Small double-precision Gram pseudoinverse; rtol=1e-10",
+      "Mean-length scaling; sum mode checked against official source",
+      "Complex gradients use real/imaginary coordinates"
+    ]
+  },
+  "madam": {
+    "revision": "0300799f884139cad902b9031834a5bc8b5c6ecc",
+    "paper": "https://arxiv.org/abs/2606.03904",
+    "repository": "https://github.com/lfb-1/MAdam",
+    "adaptations": [
+      "Full-pair stochastic=False variant; uniform preference; no gradient balancing",
+      "No Fisher EMA bias correction, matching pinned source",
+      "Uses the already collected task gradients, three backwards per batch",
+      "Complex Fisher state uses real/imaginary coordinates"
+    ],
+    "status": "implemented; only small CPU verification, no real-data result"
+  },
+  "gua": {
+    "revision": "8bbbcd545436493602bb82a91d08afb449b5b750",
+    "paper": "https://arxiv.org/abs/2609.01558",
+    "repository": "https://github.com/JingXiao10/GUA",
+    "status": "optional; not implemented or executable"
+  }
+}

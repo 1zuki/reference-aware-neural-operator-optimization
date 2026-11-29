@@ -1,0 +1,39 @@
+defaults:
+  - cagrad_parent_256.yaml
+
+schema_version: published-optimizers.v1
+output_root: experiments/published_optimizers_256
+campaign:
+  seeds: [18, 36, 67, 101, 137]
+  conditions:
+    - adamw
+    - cagrad_adamw
+    - pcgrad_adamw
+    - config_adamw
+    - cagrad_adam
+    - cagrad_madam_adam
+  epochs: 256
+  max_train_batches: 476
+  primary_metric: worst_reference_rel_l2
+  controls:
+    cagrad_adamw: adamw
+    pcgrad_adamw: adamw
+    config_adamw: adamw
+    cagrad_madam_adam: cagrad_adam
+
+# Full cross-task Fisher; no pair-sampling speed claim. These settings and the
+# two extra seeds are declared before any expanded-campaign training.
+train:
+  multiobjective:
+    method: none
+    reduction: mean
+    cagrad:
+      c: 0.4
+      rescale: 1
+      eps: 1.0e-12
+      tolerance: 1.0e-10
+      max_iterations: 200
+    madam:
+      beta: 0.999
+      eps_damp: 1.0e-8
+      eps_num: 1.0e-12
