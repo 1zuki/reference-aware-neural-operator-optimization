@@ -1,0 +1,36 @@
+\section{Frozen-checkpoint transfer and high-strength behavior}
+\label{sec:frozen-transfer}
+
+The pooled validation score alone cannot show whether an optimizer improves all parts of the task. We therefore evaluated every completed frozen \texttt{best.pt} checkpoint without retraining or changing any model weights. The evaluation used the existing 3,000-row conditioned validation pool, with 1,000 matched scenarios for each numerical reference. We report the full validation pool, each reference-specific slice, and an IID high-strength slice.
+
+The high-strength slice was defined before evaluation as the upper quartile of unique validation scenarios by the recorded source-strength field. Its threshold is $0.25438$ in the dataset units, and it contains 250 of the 1,000 validation scenarios. This is an in-distribution subgroup analysis: it is not a new test set, and it does not use the held-out test pool. For each slice, we report normalized-target relative $L_2$ error, mean absolute error, root mean squared error, and error as a function of the 50 output frames.
+
+\begin{table*}[t]
+\centering
+\caption{Frozen-checkpoint validation transfer. Values are means across the available completed seeds. Lower relative $L_2$ is better. The high-strength slice is the upper quartile of unique validation scenarios by source strength.}
+\label{tab:frozen-transfer}
+\small
+\begin{tabular}{lrrrrr}
+\toprule
+Condition & All & Hydrostatic & MUSCL-HR & Boussinesq & High strength \\
+\midrule
+AdamW & 0.2465 & 0.2278 & 0.2514 & 0.2601 & 0.2632 \\
+CAGrad--AdamW & 0.2438 & 0.2238 & 0.2490 & 0.2587 & 0.2623 \\
+PCGrad--AdamW & 0.2451 & 0.2267 & 0.2500 & 0.2587 & 0.2648 \\
+ConFIG--AdamW & \textbf{0.2414} & \textbf{0.2221} & \textbf{0.2463} & \textbf{0.2559} & \textbf{0.2599} \\
+CAGrad--Adam & 0.2432 & 0.2232 & 0.2483 & 0.2582 & 0.2621 \\
+CAGrad--MAdam--Adam & 0.2420 & 0.2224 & 0.2468 & 0.2568 & 0.2631 \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+ConFIG--AdamW remains the best descriptive condition on the full validation pool and on the high-strength subgroup. Its advantage is not uniform in every reference: CAGrad--MAdam--Adam is slightly lower on Hydrostatic, while ConFIG--AdamW is lowest on MUSCL-HR and Boussinesq. The result therefore supports a qualified statement: the optimizer that best protects the pooled objective also transfers well to the high-strength part of the same IID validation distribution, but no condition dominates every reference and every subgroup.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.92\textwidth]{frozen_transfer.pdf}
+\caption{Frozen-checkpoint transfer on the validation pool. Left: mean reference error for the full pool and the upper-quartile source-strength slice. Right: mean error over the 50 output frames. All curves use the same validation scenarios and the same frozen checkpoints.}
+\label{fig:frozen-transfer}
+\end{figure*}
+
+The frame-wise curves make the trade-off visible beyond one aggregate number. Differences between optimizers can change with output horizon, so an apparently small pooled improvement should not be interpreted as uniform improvement at every time. This is the empirical no-free-lunch-style finding of the study: optimizing one aggregate of several numerical targets can improve the pooled score while leaving subgroup- or horizon-specific trade-offs. We use this phrase descriptively; the experiment does not prove the formal no-free-lunch theorem.

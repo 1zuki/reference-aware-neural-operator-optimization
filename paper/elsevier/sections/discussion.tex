@@ -4,4 +4,6 @@ The experiment begins with a data fact rather than an optimizer claim: one scena
 
 Across the completed campaign, ConFIG--AdamW gives the best descriptive worst-reference summary, followed by the CAGrad--MAdam--Adam combination. The margins are small. Equal-reference AdamW remains attractive because it is competitive and substantially cheaper. The evidence supports a balanced confirmation study, not a universal recommendation.
 
+The frozen transfer analysis sharpens this conclusion. ConFIG--AdamW remains best on the full validation pool and on the upper-quartile source-strength subgroup, but the reference-specific rows do not have one universal winner. This is the useful form of the no-free-lunch warning here: an optimizer can improve a pooled objective while changing which reference or horizon is most difficult.
+
 The runtime story is also part of the scientific result. An optimizer can look attractive in an accuracy table while costing several times more to train. Our platform comparison makes the execution context visible: laptop GPU, full RTX 5070 Ti desktop GPU, and one H200 MIG partition are different measured configurations. The result demonstrates practical end-to-end cost across available platforms. It does not establish the intrinsic performance order of those GPU products.
