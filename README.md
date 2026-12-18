@@ -28,7 +28,7 @@ g   = mean_r(weight_r * g_r)
 
 The optimizer-invention branch is closed after mixed, null, and negative
 results. The reserved fresh-test split remains closed until the final analysis
-is frozen. See [`PLAN.md`](PLAN.md) for the paper and course roadmap.
+is frozen. See [`docs/PLAN.md`](docs/PLAN.md) for the paper and course roadmap.
 
 ## Project identity
 
@@ -87,8 +87,8 @@ reference-gradient balancing, and finite-step branches remain historical
 comparators after corrected null, mixed, or negative gates. Their detailed
 narratives were moved to the local ignored `notes/archive/` directory; the
 machine-readable evidence used by the paper remains in the root JSON files and
-`paper/analysis/`. The optimizer-exit boundary is in
-[`OPTIMIZER_RESEARCH_EXIT_REPORT.md`](OPTIMIZER_RESEARCH_EXIT_REPORT.md).
+`results/paper_analysis/`. The optimizer-exit boundary is in
+[`docs/OPTIMIZER_RESEARCH_EXIT_REPORT.md`](docs/OPTIMIZER_RESEARCH_EXIT_REPORT.md).
 
 The four-epoch matched CAGrad-to-AdamW screen completed on seeds 18, 36, and
 67. CAGrad was worse on the worst-reference validation metric for all three
@@ -98,11 +98,11 @@ matched campaign is now configured under
 its output root is ignored until the campaign is complete and audited. This
 longer run is a convergence comparison, not a new optimizer claim.
 
-The canonical execution record is in [`PROJECT_DECISION_AND_ROADMAP.md`](PROJECT_DECISION_AND_ROADMAP.md).
-The concise claim boundary is in [`PROJECT_STATUS.md`](PROJECT_STATUS.md).
-Exact reproduction commands are in [`REPRODUCE.md`](REPRODUCE.md).
-The literature-based claim boundary is in [`NOVELTY_BOUNDARY.md`](NOVELTY_BOUNDARY.md).
-The CAGrad protocol and recovery rules are in [`CAGRAD_PILOT_PROTOCOL.md`](CAGRAD_PILOT_PROTOCOL.md).
+The canonical execution record is in [`docs/PROJECT_DECISION_AND_ROADMAP.md`](docs/PROJECT_DECISION_AND_ROADMAP.md).
+The concise claim boundary is in [`docs/PROJECT_STATUS.md`](docs/PROJECT_STATUS.md).
+Exact reproduction commands are in [`docs/REPRODUCE.md`](docs/REPRODUCE.md).
+The literature-based claim boundary is in [`docs/NOVELTY_BOUNDARY.md`](docs/NOVELTY_BOUNDARY.md).
+The CAGrad protocol and recovery rules are in [`docs/CAGRAD_PILOT_PROTOCOL.md`](docs/CAGRAD_PILOT_PROTOCOL.md).
 
 Run the R0 gate after producing fixed-baseline predictions for both allowed
 splits:

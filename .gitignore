@@ -1,24 +1,51 @@
-sources/*
-ref/*
-notes/*
-nts.*
-references-note*/
-/data/
-/experiments/
-/artifacts/
-/tsunami-surrogate
-/configs/generated/
-graphify-*
-presentation/*
+# -----------------------------------------------------------------------------
+# Local research material
+# -----------------------------------------------------------------------------
+# Working notes, source collections, manuscript drafts, and rendered decks are
+# local research material. Keep the repository root focused on executable
+# source and reproducible configuration.
+docs/
+notes/
+paper/
+sources/
+references-note/
+presentation/
 
-note.md
-CHECKS.md
+# Local datasets, experiment runs, checkpoints, and generated evidence.
+data/
+experiments/
+artifacts/
+extracted/
+results/
+configs/generated/
+graphify-out/
+tsunami-surrogate/
+
+# Do not allow generated JSON to accumulate at the project root. Curated JSON
+# under configs/ and tests/ remains versionable.
+/*.json
 
 # The vendored parent loader is source, not generated data.
 !src/vendor/
 !src/vendor/tsunami_surrogate/
 !src/vendor/tsunami_surrogate/data/
 !src/vendor/tsunami_surrogate/data/dataset.py
+
+# -----------------------------------------------------------------------------
+# Local downloads and training outputs
+# -----------------------------------------------------------------------------
+*.pt
+*.pth
+*.ckpt
+*.tar
+*.tar.zst
+*.zip
+*.log
+*.pid
+*_checksum.txt
+*_checksums.txt
+extracted_files.txt
+download.*
 
 
 # Byte-compiled / optimized / DLL files
@@ -239,3 +266,8 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Local environments and caches
+.venv/
+.pytest_cache/
+.ruff_cache/

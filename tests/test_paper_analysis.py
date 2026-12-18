@@ -316,4 +316,4 @@ def test_evidence_manifest_distinguishes_prior_test_from_fresh_test(tmp_path: Pa
     assert manifest["fresh_test_access"] == "closed"
     assert manifest["prior_test_context"]["raw_test_data_opened"] is False
     assert "prior 2,500-scenario test split" in manifest["sources"]["E11"]["role"]
-    assert manifest["sources"]["E12"]["path"] == "PREREGISTERED_PROPOSAL_BLEND_COMPARISON.json"
+    assert manifest["sources"]["E12"]["path"] == "results/evidence/PREREGISTERED_PROPOSAL_BLEND_COMPARISON.json"
