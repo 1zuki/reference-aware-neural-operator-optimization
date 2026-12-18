@@ -1,0 +1,37 @@
+\section{From synthetic scenarios to common-time targets}
+\label{sec:data-generation}
+
+The benchmark begins with a simple promise: each numerical reference sees the same scenario. A scenario contains one bathymetry field, one source template, and metadata. The scenario is then advanced separately by Hydrostatic, MUSCL-HR, and a study-defined Boussinesq-type solver. Any difference between the resulting targets is therefore a difference between numerical references, not a change in the random input.
+
+\subsection{Bathymetry and source construction}
+
+Each master scenario is generated on a $384\times384$ grid, block-mean reduced to a $128\times128$ solver grid, padded by 32 cells on each side, and reduced after rollout to the $64\times64$ learning fields. Bathymetry is synthetic and fully wet. A low-frequency base field is combined with a smoothly warped coordinate field, a selected terrain morphology, Gaussian relief, ridge structures, and smoothed roughness. The final bed elevation $b(x,y)$ is rescaled to $[-10,-0.75]$. Terrain families are trench, continental, seamount, canyon, and island.
+
+The source template $q(x,y)$ is drawn from Gaussian, multi-Gaussian, dipole, fault, rough, and Okada-like families. The Okada-like family is a synthetic deformation pattern inspired by elastic half-space source models; it is not a rupture inversion. A sampled strength $s\in[0.15,0.30]$ gives
+\begin{equation}
+\eta_0=sq,\qquad h_0=\max\{-b+\eta_0,0\}.
+\end{equation}
+Initial horizontal momentum is zero. These fields are a reproducible benchmark device, not surveyed geography or an operational hazard forecast.
+
+\begin{figure}[pos=!htbp]
+\centering
+\includegraphics[width=\linewidth]{scenario_gallery.pdf}
+\caption{Representative paired bathymetry and source scenarios. Each reference solver receives the same scenario fields; only the numerical reference changes.}
+\label{fig:scenario-gallery}
+\end{figure}
+
+\subsection{Three references and common output times}
+
+Hydrostatic and MUSCL-HR use adaptive shallow-water steps. The Boussinesq reference uses its own CFL-selected step. None of the solvers is declared physically correct by construction. Instead, the three trajectories form the target family that the surrogate must represent.
+
+The solvers retain their natural internal time steps. We request 50 outputs at
+\begin{equation}
+t_k=8.4k,\qquad k=1,\ldots,50,
+\end{equation}
+ending at benchmark time 420. If a requested time lies between two solver states, we linearly interpolate the surface elevation between those states. This interpolation occurs only during output extraction. It is not fed back into the solver and does not impose a shared internal step.
+
+The processed benchmark contains 10,000 training scenarios, 1,000 validation scenarios, and 2,500 prior-test scenarios per reference. The train and validation pools are used in this paper. The held-out test pool remains closed. Generation rejects non-finite states, positivity violations, excessive amplitudes or velocities, sanitization, clipping, post-step CFL failures, and Boussinesq linear-solver failures.
+
+\subsection{Learning representation and lineage}
+
+The learning input is the three-channel tensor $[b,q,h_0]$ together with the reference identity and two normalized spatial coordinates. The target is the 50-frame elevation trajectory. Normalization statistics are fit on training data only and reused for validation. Scenario identifiers, reference names, source and bathymetry families, normalization statistics, and source-lineage hashes are retained with the processed shards.

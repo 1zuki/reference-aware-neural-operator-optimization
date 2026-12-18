@@ -1,0 +1,10 @@
+\section{Metrics and runtime accounting}
+\label{sec:evaluation}
+
+For reference $r$, the normalized-target relative $L_2$ error is denoted $E_r$. We report the mean and worst reference errors:
+\begin{equation}
+E_{\mathrm{mean}}=\frac{1}{3}\sum_rE_r,\qquad E_{\mathrm{worst}}=\max_rE_r.
+\end{equation}
+We also report mean absolute error, root mean squared error, and the three reference-specific relative $L_2$ values. The worst-reference score is a robustness summary. It does not imply that the worst numerical reference is less physically valid.
+
+Runtime is measured end to end for the full training run, including training, validation, data loading, and the recorded execution environment. We report seconds per epoch and total hours. Speedup from platform $A$ to platform $B$ is $S_{A\rightarrow B}=T_A/T_B$ for matched workloads. The platform comparison is descriptive: the consumer laptop, RTX 5070 Ti desktop, and H200 $1g.18gb$ MIG allocation differ in hardware allocation, host behavior, software environment, and loader settings. The H200 result is one MIG slice, not the full H200 GPU.

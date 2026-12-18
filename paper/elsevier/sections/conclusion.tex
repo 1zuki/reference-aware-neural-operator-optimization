@@ -1,0 +1,5 @@
+\section{Conclusion}
+
+We followed one matched tsunami-surrogate scenario from procedural bathymetry and source generation through three numerical references, common-time interpolation, reference-conditioned modeling, and optimizer comparison. The completed 26-run campaign shows a small descriptive advantage for ConFIG--AdamW on the worst-reference validation metric, while equal-reference AdamW remains the lowest-cost baseline. Multi-gradient methods require three backward passes per optimizer step.
+
+The practical conclusion is conditional. Reference-aware optimizers are plausible tools when several numerical targets share one surrogate, but their benefit must be judged against balanced seed replication and measured training cost. Our runtime results are end-to-end measurements across a consumer laptop GPU, an RTX 5070 Ti desktop GPU, and an H200 $1g.18gb$ MIG allocation. They are useful for planning this study, not for ranking full GPU products. The next scientifically justified step is a balanced confirmation campaign before opening the held-out test pool.

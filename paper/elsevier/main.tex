@@ -1,0 +1,63 @@
+\documentclass[a4paper,fleqn]{cas-dc}
+
+\usepackage[numbers]{natbib}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{graphicx}
+\usepackage{xurl}
+\usepackage{placeins}
+\usepackage{microtype}
+\usepackage{tikz}
+\graphicspath{{figures/}}
+\usetikzlibrary{arrows.meta, positioning, calc, fit}
+
+\begin{document}
+\let\WriteBookmarks\relax
+\def\floatpagepagefraction{1}
+\def\textpagefraction{.001}
+\emergencystretch=2em
+\Urlmuskip=0mu plus 2mu
+
+\shorttitle{Reference-aware optimization for tsunami surrogates}
+\shortauthors{Nguyen Tho Binh An}
+
+\title[mode=title]{When Numerical References Disagree: Reference-Aware Optimization for Tsunami Neural Operators}
+
+\author[1]{Nguyen Tho Binh An}[orcid=0009-0001-1635-225X]
+\ead{25520020@gm.uit.edu.vn}
+\affiliation[1]{organization={Faculty of Computer Science, University of Information Technology}, city={Ho Chi Minh City}, country={Viet Nam}}
+
+\input{sections/abstract}
+
+\begin{highlights}
+\item A common-time dataset pairs each scenario with three numerical tsunami references.
+\item A reference-conditioned Fourier neural operator keeps the numerical target identity visible.
+\item Six update rules are compared under a matched 256-epoch train/validation protocol.
+\item ConFIG--AdamW has the lowest descriptive worst-reference error in the completed campaign.
+\item Runtime is reported across laptop, desktop, and H200 MIG configurations.
+\end{highlights}
+
+\begin{keywords}
+neural operators \sep tsunami surrogates \sep multi-objective optimization \sep numerical references \sep Fourier neural operator \sep scientific machine learning
+\end{keywords}
+
+\maketitle
+
+\input{sections/introduction}
+\input{sections/data_generation}
+\input{sections/model}
+\input{sections/related_work}
+\input{sections/methods}
+\input{sections/training}
+\input{sections/evaluation}
+\input{sections/results}
+\input{sections/discussion}
+\input{sections/limitations}
+\input{sections/conclusion}
+\input{sections/declarations}
+\input{sections/data_availability}
+
+\bibliographystyle{cas-model2-names}
+\bibliography{sections/references}
+
+\end{document}

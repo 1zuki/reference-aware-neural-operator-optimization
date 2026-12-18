@@ -1,0 +1,7 @@
+\section{Introduction}
+
+Imagine asking one learned model to imitate three numerical accounts of the same wave. The bathymetry is the same, the source is the same, and the requested output time is the same. Yet the trajectories need not agree because the solvers make different approximations. A surrogate trained on these outputs is not learning one target. It is learning a family of related targets indexed by numerical reference.
+
+Neural operators can make repeated PDE evaluations inexpensive \citep{li2021fno}, but their accuracy is tied to the data-generation protocol. We therefore generate matched synthetic scenarios, advance them with three references, and place all outputs on a common time grid. The solver identity is supplied to the surrogate so that target differences are represented explicitly. No reference is treated as physical ground truth.
+
+This setup exposes a practical question: when three valid target fields are related but not identical, can a multi-objective update reduce the weakest reference enough to justify its extra computation? We compare equal-reference AdamW with PCGrad, CAGrad, ConFIG, and a CAGrad--MAdam combination. The contribution is a controlled optimizer comparison for a reference-conditioned tsunami surrogate, with accuracy and measured runtime reported together.

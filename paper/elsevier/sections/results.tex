@@ -1,0 +1,61 @@
+\section{Results: what changed, and what did not}
+
+\subsection{Accuracy across the completed campaign}
+
+The completed campaign contains 26 runs: four AdamW runs, four CAGrad--AdamW runs, five PCGrad--AdamW runs, five ConFIG--AdamW runs, five CAGrad--Adam runs, and three CAGrad--MAdam--Adam runs. Every included run reached epoch 256 and has its checkpoint, history, result record, and completion status.
+
+\begin{table*}[t]
+\centering
+\caption{Descriptive means across completed runs. Errors are normalized-target relative $L_2$ values. Runtime is measured end to end and is not a portable hardware benchmark.}
+\label{tab:optimizer-summary}
+\small
+\begin{tabular}{lrrrrrr}
+\toprule
+Condition & $n$ & mean rel-$L_2$ & worst rel-$L_2$ & s/epoch & time (h) & backward/step\\
+\midrule
+AdamW & 4 & 0.2465 & 0.2601 & 45.5 & 3.23 & 1.0\\
+CAGrad--AdamW & 4 & 0.2438 & 0.2587 & 90.2 & 6.41 & 3.0\\
+PCGrad--AdamW & 5 & 0.2451 & 0.2587 & 130.1 & 9.25 & 3.0\\
+ConFIG--AdamW & 5 & \textbf{0.2414} & \textbf{0.2559} & 149.7 & 10.65 & 3.0\\
+CAGrad--Adam & 5 & 0.2432 & 0.2582 & 117.3 & 8.34 & 3.0\\
+CAGrad--MAdam--Adam & 3 & 0.2420 & 0.2568 & 165.7 & 11.78 & 3.0\\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+ConFIG--AdamW has the lowest descriptive mean and worst-reference error in the completed record. Its mean worst-reference error is 0.0043 lower than AdamW, about 1.6\% relative to the AdamW summary. This is a candidate signal, not a definitive optimizer ranking: seed counts differ, the comparison is train/validation bound, and the difference is small compared with the observed run-to-run spread.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.88\textwidth]{optimizer_quality_cost.pdf}
+\caption{Accuracy--cost view of the completed campaign. Each point is a condition mean across its available completed seeds. Lower is better on both axes, but displayed wall time includes the measured execution platform and loader behavior.}
+\label{fig:optimizer-quality-cost}
+\end{figure*}
+
+\subsection{The three references remain visible}
+
+The Hydrostatic component is the smallest and the Boussinesq component is the largest for every condition. This ordering is not hidden by the pooled metric. The optimizer comparison therefore asks whether one update can improve all three components together, not whether it can optimize a single anonymous average.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.88\textwidth]{reference_specific_metrics.pdf}
+\caption{Reference-specific validation errors averaged across completed seeds. The Boussinesq target is the limiting component for all six conditions in this campaign.}
+\label{fig:reference-specific}
+\end{figure*}
+
+The modest separation between conditions supports a cautious interpretation. The optimizer changes the shared training path, but target-family discrepancy remains the dominant structure in the reported metric space. The result is useful for selecting follow-up candidates, not for replacing the numerical references with a single winner.
+
+\subsection{Observed runtime across available platforms}
+
+The runtime result is an end-to-end comparison across practical execution platforms. The local timing stratum uses an NVIDIA GeForce RTX 4050 Laptop GPU. The remote campaign includes an RTX 5070 Ti desktop stratum and an NVIDIA H200 node allocated as one $1g.18gb$ MIG slice. The H200 entry must therefore be read as an H200 MIG allocation, not as full-GPU performance.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.88\textwidth]{runtime_platforms.pdf}
+\caption{Observed seconds per epoch for selected optimizer conditions across the available execution platforms. Empty bars indicate that the selected condition was not recorded on that platform. Values include platform, host, loader, validation, and software configuration.}
+\label{fig:runtime-platforms}
+\end{figure*}
+
+On the RTX 5070 Ti, AdamW averages about 26.9~s per epoch across the matched seed-36/67 runs. ConFIG--AdamW averages 75.1~s per epoch and PCGrad--AdamW 61.5~s per epoch. The H200 MIG allocation records AdamW at about 64.0~s per epoch, with ConFIG--AdamW at 140.3~s and PCGrad--AdamW at 137.6~s for the available matched runs. These measurements show practical runtime impact, not intrinsic hardware ranking. The H200 job also uses the safer zero-worker loader configuration, so the difference includes data-loader and process behavior.
+
+The clearest cost conclusion is independent of platform: multi-gradient methods perform three backward passes per optimizer step. A small accuracy change must therefore be weighed against approximately threefold gradient work and the larger measured wall time.

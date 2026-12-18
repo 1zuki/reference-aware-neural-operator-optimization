@@ -1,0 +1,7 @@
+\section{Discussion}
+
+The experiment begins with a data fact rather than an optimizer claim: one scenario can have three valid numerical targets. Common-time interpolation makes those targets comparable, while reference conditioning lets the surrogate represent their differences. Once the shared model is trained, the optimizer sees three related objectives whose gradients need not agree.
+
+Across the completed campaign, ConFIG--AdamW gives the best descriptive worst-reference summary, followed by the CAGrad--MAdam--Adam combination. The margins are small. Equal-reference AdamW remains attractive because it is competitive and substantially cheaper. The evidence supports a balanced confirmation study, not a universal recommendation.
+
+The runtime story is also part of the scientific result. An optimizer can look attractive in an accuracy table while costing several times more to train. Our platform comparison makes the execution context visible: laptop GPU, full RTX 5070 Ti desktop GPU, and one H200 MIG partition are different measured configurations. The result demonstrates practical end-to-end cost across available platforms. It does not establish the intrinsic performance order of those GPU products.

@@ -1,0 +1,13 @@
+\section{Matched training protocol}
+\label{sec:training-protocol}
+
+Every condition uses the same reference-conditioned FNO, train and validation manifests, normalization, seed, batch protocol, learning-rate schedule, and maximum epoch budget. A batch contains 21 rows from each of the three references, for a batch size of 63. The campaign runs for 256 epochs with 476 optimizer steps per epoch, or 121,856 optimizer steps per completed run.
+
+The objective is a horizon-weighted mean-squared error:
+\begin{equation}
+\mathcal{L}=\frac{\sum_{t=1}^{50}w_t\operatorname{MSE}_t}{\sum_{t=1}^{50}w_t},\qquad
+w_t=0.8+1.2\left(\frac{t-1}{49}\right)^{1.7}.
+\end{equation}
+Later frames receive greater weight because long-horizon propagation is the central surrogate task. AdamW uses learning rate $5\times10^{-4}$, weight decay $10^{-6}$, gradient clipping at 1.0, and cosine decay to $5\times10^{-5}$.
+
+The completed campaign contains six conditions: AdamW, PCGrad--AdamW, CAGrad--AdamW, ConFIG--AdamW, CAGrad--Adam, and CAGrad--MAdam--Adam. The recovered campaign has 26 completed runs. Seed counts are reported in every summary because the campaign is not perfectly balanced across conditions.

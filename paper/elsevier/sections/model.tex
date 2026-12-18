@@ -1,0 +1,25 @@
+\section{The original reference-conditioned surrogate}
+\label{sec:model}
+
+The optimizer study does not change the surrogate architecture. The model maps static scenario fields and a solver identity to the full 50-frame trajectory in one forward pass. This keeps the scientific question focused on parameter updates.
+
+The input is lifted to width 48 after adding the reference identity and two coordinate channels. Six Fourier blocks retain the lowest $14\times14$ modes, apply learned complex spectral weights, add a learned pointwise path, and use GELU activation. Six cells of padding are added before the spectral blocks and removed afterward. A pointwise projection head emits the 50 elevation frames:
+\begin{equation}
+z_{\ell+1}=\operatorname{GELU}\!\left(\mathcal{F}^{-1}\!\left(R_\ell\mathcal{F}(z_\ell)\right)+W_\ell z_\ell\right).
+\end{equation}
+All Fourier weights are shared across references. The reference identity tells the shared operator which numerical target it must reproduce.
+
+\begin{figure}[pos=htbp]
+\centering
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}[font=\small,box/.style={draw,rounded corners=2pt,minimum height=8mm,align=center,inner sep=3pt},io/.style={box,fill=gray!10},lift/.style={box,fill=blue!10},block/.style={box,fill=orange!15},head/.style={box,fill=green!12},>={Stealth[length=2mm]},arr/.style={->,thick}]
+\node[io] (in) {$[b,q,h_0]$\\\scriptsize + reference ID + coordinates};
+\node[lift,right=5mm of in] (lift) {Lift\\\scriptsize width 48};
+\node[block,right=5mm of lift] (blocks) {Six Fourier blocks\\\scriptsize $14\times14$ modes};
+\node[head,right=5mm of blocks] (head) {Pointwise\\\scriptsize projection};
+\node[io,right=5mm of head] (out) {$\widehat{Y}$\\\scriptsize 50 frames};
+\draw[arr] (in)--(lift)--(blocks)--(head)--(out);
+\end{tikzpicture}}
+\caption{Reference-conditioned FNO used in every optimizer condition. The architecture and output contract remain fixed while the update rule changes.}
+\label{fig:fno-arch}
+\end{figure}

@@ -1,0 +1,10 @@
+\section{Optimizer question and update rules}
+\label{sec:optimizer-design}
+
+The three references create three losses at the same model parameters. Let $g_1,g_2,g_3$ be their flattened real gradients. Equal-reference AdamW uses the mean $g=(g_1+g_2+g_3)/3$ and then applies the usual adaptive update with decoupled weight decay \citep{loshchilov2019adamw}. Candidate methods alter the shared direction before the optimizer update.
+
+PCGrad projects a task gradient away from another gradient when their inner product is negative \citep{yu2020pcgrad}. CAGrad solves a conflict-averse combination problem over the reference-gradient Gram matrix \citep{liu2021cagrad}. ConFIG normalizes the gradients, computes a common direction from their Gram geometry, and rescales it by mean alignment \citep{liu2025config}. The CAGrad--MAdam condition applies a metric-aware adaptive transformation to the CAGrad direction \citep{liu2026madam}. These are the implementations used here; the paper does not claim byte-for-byte identity with every source implementation.
+
+The essential cost difference is direct. AdamW computes one backward pass per optimizer step. Multi-gradient conditions compute one backward pass per reference, then combine the three gradients. The optimizer-step budget is matched, but the backward-pass budget is not. This lets us separate optimization quality from measured computational cost.
+
+For every condition, the selected checkpoint is the best validation checkpoint under normalized-target relative $L_2$. No checkpoint or method decision uses the closed test pool.
