@@ -4,4 +4,19 @@ Neural operators provide a way to approximate families of PDE solution maps whil
 
 The optimizer comparisons are grounded in established multi-objective update rules. AdamW decouples weight decay from the loss-gradient update \citep{loshchilov2019adamw}. PCGrad projects conflicting task gradients before the parameter update \citep{yu2020pcgrad}, while CAGrad chooses a conflict-averse combination of task gradients \citep{liu2021cagrad}. ConFIG constructs conflict-free combinations for multi-loss training \citep{liu2025config}, and MAdam studies how multi-objective directions interact with Adam's adaptive metric \citep{liu2026madam}. These papers motivate the comparison; their reported results do not determine performance on the present tsunami task.
 
-The present comparison keeps the model, target data, and training schedule fixed while changing the update rule. It is therefore a focused study of optimization under multiple numerical targets rather than a broad optimizer survey. Because seed coverage is incomplete, the results are interpreted descriptively rather than as a universal ranking.
+\subsection{Reference identity versus fidelity}
+
+Multifidelity methods often use a cheaper approximation to reduce the cost of estimating a quantity defined by a high-fidelity model \citep{peherstorfer2018multifidelity}. That hierarchy would change the question here. If Boussinesq were the designated target, Hydrostatic errors might be acceptable whenever learning from Hydrostatic improved the Boussinesq prediction. In the present experiment a request for Hydrostatic is itself a prediction task. All three outputs enter the evaluation, and a gain on one cannot erase a loss on another in the reference-specific scores.
+
+The distinction also explains why we supply a reference label. Consider a fixed scenario with three normalized target tensors $Y_r$, their arithmetic mean $\bar Y$, and a prediction $Z$ that cannot depend on $r$. Expanding the squares gives
+\begin{equation}
+\frac{1}{3}\sum_r\|Z-Y_r\|^2 =
+\|Z-\bar Y\|^2 + \frac{1}{3}\sum_r\|Y_r-\bar Y\|^2 .
+\end{equation}
+The cross term vanishes because the deviations from $\bar Y$ sum to zero. This identity also holds for the common frame weights used below. An unconditioned prediction incurs the second term even if it reproduces the mean exactly. Conditioning permits different predictions, removing that particular constraint. It does not ensure that a finite network can fit each trajectory equally well. We do not estimate the effect of conditioning itself: every run uses it.
+
+\subsection{Why retain equal weighting?}
+
+Kurin et al.~\citep{kurin2022unitary} found that a simple sum of losses with standard training safeguards could compete with specialized multi-task methods in their experiments. The computational asymmetry matters here because the three objectives use the same output representation. Equal weighting can differentiate a single scalar loss, whereas gradient combination must retain information about each reference separately.
+
+We therefore ask two different questions. First, after the same number of parameter updates, does changing the direction improve the least accurately emulated reference? Second, how much of that difference is visible before the candidate has used as many backward passes as the complete baseline? The first comparison fixes the number of opportunities to revise the weights. The second fixes a proxy for gradient work. Neither is a substitute for measured runtime.

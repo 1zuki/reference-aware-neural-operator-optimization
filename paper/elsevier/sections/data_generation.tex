@@ -7,7 +7,7 @@ The benchmark begins with a simple promise: each numerical reference sees the sa
 
 Each master scenario is generated on a $384\times384$ grid, block-mean reduced to a $128\times128$ solver grid, padded by 32 cells on each side, and reduced after rollout to the $64\times64$ learning fields. Bathymetry is synthetic and fully wet. A low-frequency base field is combined with a smoothly warped coordinate field, a selected terrain morphology, Gaussian relief, ridge structures, and smoothed roughness. The final bed elevation $b(x,y)$ is rescaled to $[-10,-0.75]$. Terrain families are trench, continental, seamount, canyon, and island.
 
-The source template $q(x,y)$ is drawn from Gaussian, multi-Gaussian, dipole, fault, rough, and Okada-like families. The Okada-like family is a synthetic deformation pattern inspired by elastic half-space source models; it is not a rupture inversion. A sampled strength $s\in[0.15,0.30]$ gives
+The source template $q(x,y)$ is drawn from Gaussian, multi-Gaussian, dipole, fault, rough, and Okada-like families. The Okada-like family is a synthetic deformation pattern inspired by elastic half-space source models; it is not a rupture inversion. The recorded strength $s$ ranges from 0.10029 to 0.29974 in validation. It sets the initial elevation and depth:
 \begin{equation}
 \eta_0=sq,\qquad h_0=\max\{-b+\eta_0,0\}.
 \end{equation}

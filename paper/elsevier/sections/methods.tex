@@ -3,8 +3,56 @@
 
 The three references create three losses at the same model parameters. Let $g_1,g_2,g_3$ be their flattened real gradients. Equal-reference AdamW uses the mean $g=(g_1+g_2+g_3)/3$ and then applies the usual adaptive update with decoupled weight decay \citep{loshchilov2019adamw}. Candidate methods alter the shared direction before the optimizer update.
 
-PCGrad projects a task gradient away from another gradient when their inner product is negative \citep{yu2020pcgrad}. CAGrad solves a conflict-averse combination problem over the reference-gradient Gram matrix \citep{liu2021cagrad}. ConFIG normalizes the gradients, computes a common direction from their Gram geometry, and rescales it by mean alignment \citep{liu2025config}. The CAGrad--MAdam condition applies a metric-aware adaptive transformation to the CAGrad direction \citep{liu2026madam}. These are the implementations used here; the paper does not claim byte-for-byte identity with every source implementation.
+\subsection{What constitutes a conflict?}
 
-The essential cost difference is direct. AdamW computes one backward pass per optimizer step. Multi-gradient conditions compute one backward pass per reference, then combine the three gradients. The optimizer-step budget is matched, but the backward-pass budget is not. This lets us separate optimization quality from measured computational cost. The CAGrad--AdamW and CAGrad--Adam conditions use weight decay $10^{-6}$ and zero weight decay, respectively. Their shared-seed checkpoints are numerically identical in the completed campaign because this very small decay does not change the stored float32 parameters under the measured update scale; we therefore treat that pair as a recorded sensitivity control, not as evidence of a meaningful Adam-versus-AdamW separation.
+For a small displacement $-\eta d$ in real parameter coordinates, a differentiable reference loss changes to first order as
+\begin{equation}
+L_r(\theta-\eta d)-L_r(\theta)=-\eta g_r^\top d+o(\eta).
+\end{equation}
+Thus $g_i^\top g_j<0$ means that a step along $-g_j$ locally increases loss $i$. It does not imply that the mean direction increases that loss: the self term $\|g_i\|^2$ and the third gradient also contribute to $g_i^\top g$. Nor does a large difference between two target fields imply a negative gradient dot product. The residuals and the parameter derivatives of the two predictions both enter that product.
 
-For every condition, the selected checkpoint is the best validation checkpoint under normalized-target relative $L_2$. No checkpoint or method decision uses the closed test pool.
+For complex Fourier parameters we treat the real and imaginary components as separate coordinates. In this representation the dot product is the real part of the Hermitian inner product. The methods below return a direction to the optimizer. Momentum, adaptive scaling and weight decay can change the actual displacement. Alignment of this intermediate direction is therefore a diagnostic, not a guarantee about the next validation loss.
+
+\subsection{Projection and conflict aversion}
+
+PCGrad \citep{yu2020pcgrad} starts with $p_i=g_i$. For each $i$, it visits the other two original gradients in a random order generated from a private seeded stream. For nonzero $g_j$ the operation is
+\begin{equation}
+p_i\leftarrow p_i-\frac{\min(0,p_i^\top g_j)}{\|g_j\|^2}g_j,
+\qquad d_{\rm PC}=\tfrac13\sum_i p_i .
+\end{equation}
+The mean is taken after all projections. A second projection can change the alignment achieved by the first. We therefore count actual projections rather than treating the count as the number of conflicting unordered pairs. There are six directed checks per step.
+
+CAGrad \citep{liu2021cagrad} instead chooses weights jointly. Write $G$ for the matrix with rows $g_r^\top$, $u=\mathbf{1}/3$, and $K=GG^\top$. In the implementation we divide $K$ by its largest absolute entry when nonzero, giving $H$. This scaling keeps the small optimization problem numerically tractable as gradients shrink. With $c=0.4$, $\epsilon=10^{-12}$ and $\rho=c\sqrt{u^\top H u}$, we solve
+\begin{equation}
+\min_{w\geq 0,\ \mathbf{1}^\top w=1}
+w^\top H u+\rho\sqrt{w^\top H w+\epsilon}.
+\end{equation}
+The solver starts at $u$ and uses sequential least squares programming with tolerance $10^{-10}$ and at most 200 iterations. For zero $\rho$ we retain $u$. The returned direction is
+\begin{equation}
+d_{\rm CA}=\frac{1}{1+c^2}
+\left(g+\frac{\rho G^\top w}{\sqrt{w^\top H w+\epsilon}}\right).
+\end{equation}
+The weights describe the correction to $g$. A weight near zero does not remove that reference from the mean gradient.
+
+\subsection{Common direction and adaptive scaling}
+
+ConFIG \citep{liu2025config} takes a different approach. Let $U$ contain the unit gradient rows, leaving zero rows at zero. We solve the three-dimensional system using a symmetric pseudoinverse:
+\begin{equation}
+a=(UU^\top)^\dagger\mathbf{1},\quad v=U^\top a,\quad
+q=v/\|v\|.
+\end{equation}
+We set $q=0$ if $v=0$. The Gram matrix is computed in double precision with a relative pseudoinverse cutoff of $10^{-10}$. We use the mean projection length, giving
+\begin{equation}
+d_{\rm CF}=q\left(\tfrac13\sum_r g_r^\top q\right).
+\end{equation}
+When the system is consistent, $Uv=\mathbf{1}$ and each nonzero gradient has the same cosine with $q$. The pseudoinverse also returns a least-squares solution when exact equality is impossible. We check the residual and count dot products $g_r^\top d_{\rm CF}<-10^{-10}$ rather than assuming exact agreement.
+
+For CAGrad--MAdam--Adam we pass the CAGrad direction through an additional coordinate-wise transformation \citep{liu2026madam}. For each of the six pairs $i\le j$ we maintain a moving average, initialized at zero:
+\begin{equation}
+F_{ij}^{(k)}=\beta F_{ij}^{(k-1)}+(1-\beta)g_i^{(k)}\odot g_j^{(k)},
+\end{equation}
+where $\beta=0.999$ and $\odot$ denotes elementwise multiplication. Uniform preference gives $h=(\sum_i F_{ii}+2\sum_{i<j}F_{ij})/9$. The factor of two accounts for the omitted symmetric pairs. With a linear warm-up $a_k$ from zero to one over approximately 1,000 steps, the input to Adam is
+\begin{equation}
+d_{\rm MA}=\frac{d_{\rm CA}}{1-a_k+a_k\sqrt{\max(h,0)+10^{-8}}}.
+\end{equation}
+Division is elementwise with a denominator floor of $10^{-12}$. The full-pair implementation uses all three gradients. Its cost includes both this additional state and the outer Adam update.

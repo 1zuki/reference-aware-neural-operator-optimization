@@ -4,6 +4,14 @@ The experiment begins with a data fact rather than an optimizer claim: one scena
 
 Across the completed campaign, ConFIG--AdamW gives the best descriptive worst-reference summary, followed by the CAGrad--MAdam--Adam combination. The margins are small. Equal-reference AdamW remains attractive because it is competitive and substantially cheaper. The evidence supports a balanced confirmation study, not a universal recommendation.
 
-The frozen transfer analysis sharpens this conclusion. ConFIG--AdamW remains best on the full validation pool and on the upper-quartile source-strength subgroup, but the reference-specific rows do not have one universal winner. This is the useful form of the no-free-lunch warning here: an optimizer can improve a pooled objective while changing which reference or horizon is most difficult.
+\subsection{A decision depends on the available budget}
 
-The runtime story is also part of the scientific result. An optimizer can look attractive in an accuracy table while costing several times more to train. Our platform comparison makes the execution context visible: laptop GPU, full RTX 5070 Ti desktop GPU, and one H200 MIG partition are different measured configurations. The result demonstrates practical end-to-end cost across available platforms. It does not establish the intrinsic performance order of those GPU products.
+If the objective is to reduce the worst reference after a fixed number of updates, ConFIG is the most consistent candidate against AdamW across the four shared seeds. It also has the lowest descriptive error for each reference and for the high-strength subgroup. Boussinesq remains the most difficult reference. These findings concern the level of the error, not a change in which reference limits performance.
+
+If gradient work is scarce, the comparison changes. On the desktop the mean ConFIG run costs approximately 3.4 additional hours over 256 epochs, using the two available pairs. The pass-capped replay retains less than half the full paired improvement. A practitioner deciding between a longer baseline search and a multi-gradient update would also need a baseline tuned for that budget. The present experiment does not establish which use of the extra hours would give the larger return.
+
+\subsection{What the decay control can establish}
+
+CAGrad--AdamW uses weight decay $10^{-6}$; CAGrad--Adam uses zero. The stored model parameters agree exactly at the selected checkpoints on all four shared seeds. The difference between their all-run means comes from including seed 18 only for CAGrad--Adam. Counting these rows as independent confirmations would overstate replication.
+
+There is a numerical reason to expect little separation. At the maximum learning rate the nominal decoupled shrinkage is $5\times10^{-4}\times10^{-6}=5\times10^{-10}$ per step. A multiplier $1-5\times10^{-10}$ rounded directly to binary32 becomes one. This calculation makes rounding a plausible explanation, but it does not trace the arithmetic of every optimizer kernel. A sensitivity test would first verify a nonzero change in the stored weights after an isolated decay step and then repeat the matched training comparison.

@@ -1,7 +1,15 @@
 \section{Matched training protocol}
 \label{sec:training-protocol}
 
-Every condition uses the same reference-conditioned FNO, train and validation manifests, normalization, seed, batch protocol, learning-rate schedule, and maximum epoch budget. A batch contains 21 rows from each of the three references, for a batch size of 63. The campaign runs for 256 epochs with 476 optimizer steps per epoch, or 121,856 optimizer steps per completed run.
+\subsection{Balanced batches and paired runs}
+
+Every condition uses the same reference-conditioned FNO, train and validation manifests, normalization, batch protocol, learning-rate schedule and maximum epoch budget. Each epoch independently permutes the 10,000 rows within each reference. Each update draws 21 rows per reference and shuffles the resulting batch of 63. We use 476 complete batches, or 9,996 rows per reference per epoch. The remaining four rows per stream do not enter that epoch. Over 256 epochs this gives 121,856 optimizer steps per completed run.
+
+Balance here refers to counts. A batch does not generally contain three versions of each of 21 scenarios. For example, a Hydrostatic row and a Boussinesq row can have different source strengths as well as different solver labels. Consequently, training gradients can disagree because of the sampled inputs, even before any effect of the numerical reference. We recover exact scenario pairing during validation, where all three rows are available for each case.
+
+We use seed identifiers 18, 36, 67, 101 and 137. Neither AdamW nor CAGrad--AdamW has a completed seed-18 run. CAGrad--MAdam--Adam lacks seeds 36 and 67. The other three conditions cover all five seeds. Within each seed, the recorded initial parameter digests agree across the available conditions. This controls the starting weights in paired comparisons without assuming identical subsequent trajectories.
+
+\subsection{Loss and checkpoint rule}
 
 The objective is a horizon-weighted mean-squared error:
 \begin{equation}
@@ -10,4 +18,6 @@ w_t=0.8+1.2\left(\frac{t-1}{49}\right)^{1.7}.
 \end{equation}
 Later frames receive greater weight because long-horizon propagation is the central surrogate task. AdamW uses learning rate $5\times10^{-4}$, weight decay $10^{-6}$, gradient clipping at 1.0, and cosine decay to $5\times10^{-5}$.
 
-The completed campaign contains six conditions: AdamW, PCGrad--AdamW, CAGrad--AdamW, ConFIG--AdamW, CAGrad--Adam, and CAGrad--MAdam--Adam. The recovered campaign has 26 completed runs. Seed counts are reported in every summary because the campaign is not perfectly balanced across conditions.
+Each update uses one forward pass. Equal-reference AdamW differentiates the loss once. The other conditions differentiate the three masked losses separately on that forward graph and combine the results before clipping. Their backward-pass count is 365,568 per run, compared with 121,856 for AdamW. These counts measure differentiation calls, not floating-point operations.
+
+After each epoch we compute the pooled validation relative $L_2$ error. The first epoch sets the incumbent. An epoch replaces it only if its score is more than $10^{-4}$ below the incumbent score. This rule matters when several epochs give nearly identical errors. For example, AdamW seed 67 retains epoch 110 even though epoch 139 has the smallest unthresholded value. We replayed this rule on the 256 recorded epochs of each run and recovered all 26 saved selections. We did not select on the worst reference, the high-strength subset or the test pool.

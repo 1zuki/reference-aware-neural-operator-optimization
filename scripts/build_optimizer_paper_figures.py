@@ -132,32 +132,86 @@ def plot_reference_metrics(rows: list[dict]) -> None:
     plt.close(fig)
 
 
-def plot_runtime_platforms(rows: list[dict]) -> None:
-    # These are measured campaign strata, not a controlled hardware benchmark.
-    platform_order = ["RTX 4050 Laptop GPU", "RTX 5070 Ti", "NVIDIA H200 MIG 1g.18gb"]
-    platform_labels = ["RTX 4050\nLaptop", "RTX 5070 Ti\nDesktop", "H200\n1g.18gb MIG"]
-    grouped = defaultdict(list)
-    for row in rows:
-        diagnostic = RUNS / row["optimizer"] / f"seed_{row['seed']}" / "diagnostics.jsonl"
-        if diagnostic.is_file():
-            device = json.loads(diagnostic.open().readline())["device"]["gpu_name"]
-            grouped[device].append(row)
-    x = np.arange(len(platform_order))
-    fig, ax = plt.subplots(figsize=(7.2, 4.3))
-    for offset, condition, color in [(-0.24, "adamw", "#4c78a8"), (0.0, "config_adamw", "#f58518"), (0.24, "pcgrad_adamw", "#54a24b")]:
-        values = []
-        for platform in platform_order:
-            values.append(np.mean([r["seconds_per_epoch"] for r in grouped[platform] if r["optimizer"] == condition]) if [r for r in grouped[platform] if r["optimizer"] == condition] else np.nan)
-        ax.bar(x + offset, values, 0.24, label=LABELS[condition])
-    ax.set_xticks(x, platform_labels)
-    ax.set_ylabel("Observed seconds per epoch")
-    ax.grid(axis="y", alpha=0.25)
-    ax.legend(frameon=False, fontsize=8)
-    ax.text(0.02, 0.98, "End-to-end wall time; platform and loader settings are part of the measurement.",
-            transform=ax.transAxes, va="top", fontsize=8)
-    fig.tight_layout()
+def plot_runtime_platforms() -> None:
+    with (TABLES / "optimizer_history_audit.csv").open() as stream:
+        rows = list(csv.DictReader(stream))
+    devices = {
+        "Desktop (campaign record)": ("Desktop", [36, 67]),
+        "NVIDIA H200 MIG 1g.18gb": ("H200 MIG", [101, 137]),
+        "NVIDIA GeForce RTX 4050 Laptop GPU": ("RTX 4050", [18]),
+    }
+    assert len(rows) == 26 and {r["device"] for r in rows} == devices.keys()
+    fig, axes = plt.subplots(1, 3, figsize=(7.2, 2.75), sharey=True, layout="constrained")
+    for ax, (device, (label, seeds)) in zip(axes, devices.items()):
+        for seed, marker, color, dy in zip(seeds, "oD", ["#006a74", "#b74a20"], [-.11, .11]):
+            group = [r for r in rows if r["device"] == device and int(r["seed"]) == seed]
+            assert len(group) == {18: 4, 36: 5, 67: 5, 101: 6, 137: 6}[seed]
+            ax.scatter([float(r["seconds"]) for r in group],
+                       [ORDER.index(r["optimizer"]) + (dy if len(seeds)>1 else 0) for r in group],
+                       marker=marker, color=color, s=24, label=str(seed))
+        ax.set_title(label, fontsize=10, weight="bold")
+        ax.legend(loc="upper center", ncol=2, frameon=False, fontsize=8,
+                  handletextpad=.1, columnspacing=.6)
+        ax.set(ylim=(5.5, -1.5), xlim=(0, 335), xticks=[0, 100, 200, 300])
+        ax.tick_params(labelsize=8)
+        ax.grid(axis="y", color="#dfe5e8")
+        ax.set_axisbelow(True)
+        ax.spines[["top", "right", "left"]].set_visible(False)
+    axes[0].set_yticks(range(6), [LABELS[c].replace("--", "–") for c in ORDER])
+    fig.supxlabel("Elapsed seconds per epoch", fontsize=9)
     fig.savefig(OUT / "runtime_platforms.pdf")
-    fig.savefig(OUT / "runtime_platforms.png", dpi=220)
+    plt.close(fig)
+
+
+def plot_transfer() -> None:
+    root = ROOT / "results/frozen_transfer"
+    summary = json.loads((root / "summary.json").read_text())
+    assert summary["split"] == "validation"
+    stats = json.loads((root / "bootstrap_summary.json").read_text())["comparisons"]
+    # CAGrad-Adam duplicates CAGrad-AdamW on every shared control seed.
+    methods = ["config_adamw", "cagrad_adamw", "pcgrad_adamw", "cagrad_madam_adam"]
+    labels = ["ConFIG", "CAGrad", "PCGrad", "CAGrad + MAdam"]
+    colors = ["#006a74", "#5253a4", "#bd4a17", "#803968"]
+    fig = plt.figure(figsize=(7.2, 4.7), layout="constrained")
+    a, b, t = fig.subplot_mosaic("AB;TT", height_ratios=[1, 1.25]).values()
+    for ax, key, title, n in [(a, "all_validation", "(a) All scenarios", 1000),
+                              (b, "iid_high_strength_q75", "(b) High strength", 250)]:
+        ax.set_title(title, fontsize=10, loc="left", weight="bold")
+        for i, c in enumerate(methods):
+            row = stats[c][key]
+            assert row["n_scenarios"] == n
+            lo, hi = np.array(row["ci95"]) * 1000
+            ax.hlines(i, lo, hi, color=colors[i], lw=2)
+            ax.scatter(1000*row["mean_delta"], i, color=colors[i], s=32)
+        ax.set(ylim=(3.5, -.5), xlim=(-12, 6), xticks=[-10, -5, 0, 5])
+        ax.set_yticks(range(4), labels if ax is a else [""]*4)
+        ax.axvline(0, color=".3", lw=.9)
+        ax.set_xlabel(r"Scenario $\Delta$ ($10^{-3}$)", fontsize=9)
+
+    def frames(c):
+        runs = summary["results"][c]["all_validation"]["runs"]
+        return {r["seed"]: np.array(r["horizon_mean_rel_l2"]) for r in runs}
+
+    control = frames("adamw")
+    t.axhline(0, color=".3", lw=.9)
+    for c, label, color, style in zip(methods, labels, colors, ["-", "--", "-.", ":"]):
+        candidate = frames(c)
+        common = sorted(control.keys() & candidate.keys())
+        assert common == ([101, 137] if c == methods[-1] else [36, 67, 101, 137])
+        diff = np.mean([candidate[s]-control[s] for s in common], axis=0)
+        t.plot(range(1, 51), diff*1000, style, color=color, lw=2, label=label)
+    t.set_title("(c) Full validation by output frame", fontsize=10, loc="left", weight="bold")
+    t.set(xlim=(1, 50), xticks=[1, 10, 20, 30, 40, 50], ylim=(-17.5, 2))
+    t.set_xlabel("Output frame", fontsize=9)
+    t.set_ylabel(r"Frame $\Delta$ ($10^{-3}$)", fontsize=9)
+    t.legend(loc="lower left", frameon=False, fontsize=8)
+    for ax in (a, b, t):
+        ax.spines[["top", "right", "left"]].set_visible(False)
+        ax.tick_params(labelsize=9, length=0)
+        ax.set_axisbelow(True)
+        ax.grid(axis="y", color="#dfe5e8")
+    fig.savefig(OUT / "frozen_transfer.pdf")
+    fig.savefig(OUT / "frozen_transfer.png", dpi=220)
     plt.close(fig)
 
 
@@ -168,7 +222,8 @@ def main() -> None:
     write_tables(rows)
     plot_quality_cost(rows)
     plot_reference_metrics(rows)
-    plot_runtime_platforms(rows)
+    plot_runtime_platforms()
+    plot_transfer()
 
 
 if __name__ == "__main__":
