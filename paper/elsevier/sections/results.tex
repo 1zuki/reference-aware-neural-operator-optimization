@@ -43,7 +43,7 @@ The Hydrostatic component is the smallest and the Boussinesq component is the la
 \label{fig:reference-specific}
 \end{figure*}
 
-The modest separation between conditions supports a cautious interpretation. The optimizer changes the shared training path, but target-family discrepancy remains the dominant structure in the reported metric space. The result is useful for selecting follow-up candidates, not for replacing the numerical references with a single winner.
+The modest separation between conditions supports a cautious interpretation. The optimizer changes the shared training path, but target-family discrepancy remains the dominant structure in the reported metric space. The CAGrad--AdamW and CAGrad--Adam rows should be read together as a sensitivity control: their shared-seed checkpoints are exactly identical under the recorded $10^{-6}$ versus zero weight-decay settings. The result is useful for selecting follow-up candidates, not for replacing the numerical references with a single winner.
 
 \subsection{Observed runtime across available platforms}
 
