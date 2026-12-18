@@ -1,9 +1,11 @@
 \section{Frozen-checkpoint transfer and high-strength behavior}
 \label{sec:frozen-transfer}
 
-The pooled validation score alone cannot show whether an optimizer improves all parts of the task. We therefore evaluated every completed frozen \texttt{best.pt} checkpoint without retraining or changing any model weights. The evaluation used the existing 3,000-row conditioned validation pool, with 1,000 matched scenarios for each numerical reference. We report the full validation pool, each reference-specific slice, and an IID high-strength slice.
+\subsection{Does the ordering persist for stronger sources?}
 
-The high-strength slice was defined before evaluation as the upper quartile of unique validation scenarios by the recorded source-strength field. Its threshold is $0.25438$ in the dataset units, and it contains 250 of the 1,000 validation scenarios. This is an in-distribution subgroup analysis: it is not a new test set, and it does not use the held-out test pool. For each slice, we report normalized-target relative $L_2$ error, mean absolute error, root mean squared error, and error as a function of the 50 output frames.
+We evaluated the 26 retained checkpoints without further optimization. Each of the 1,000 validation scenarios contributes one row for each reference, giving 3,000 predictions per checkpoint. We use ``transfer'' to mean applying the same checkpoint and scoring rule to a subgroup without adapting the model. The subgroup already contributed to validation during training.
+
+We rank unique scenarios by the source coefficient $s$ from Section~\ref{sec:data-generation}. The upper quartile starts at approximately 0.25438 and contains 250 scenarios, or 750 conditioned rows. All three rows enter or leave the subgroup together. Strength describes the multiplier of the initial source template. It does not measure the maximum wave height attained during propagation, which also depends on the template and bathymetry.
 
 \begin{table*}[t]
 \centering
@@ -24,23 +26,35 @@ CAGrad--MAdam--Adam & 0.2420 & 0.2224 & 0.2468 & 0.2568 & 0.2631 \\
 \end{tabular}
 \end{table*}
 
-ConFIG--AdamW remains the best descriptive condition on the full validation pool and on the high-strength subgroup. Its advantage is not uniform in every reference: CAGrad--MAdam--Adam is slightly lower on Hydrostatic, while ConFIG--AdamW is lowest on MUSCL-HR and Boussinesq. The result therefore supports a qualified statement: the optimizer that best protects the pooled objective also transfers well to the high-strength part of the same IID validation distribution, but no condition dominates every reference and every subgroup.
+ConFIG--AdamW has the lowest descriptive mean in every column of Table~\ref{tab:frozen-transfer}, including Hydrostatic (0.2221 versus 0.2224 for CAGrad--MAdam--Adam). Its advantage over AdamW narrows from 0.0050 on the full pool to 0.0033 in the upper quartile. PCGrad--AdamW changes order relative to AdamW: its full-pool error is lower by 0.0013, but its high-strength error is higher by 0.0016. These comparisons still include all available seeds. We next remove the difference in seed coverage within each comparison.
+
+\subsection{Paired scenario differences}
+
+Let $J_c$ be the seeds shared by candidate $c$ and AdamW, denoted $b$. For scenario $i$, define
+\begin{equation}
+D_{ic}=\frac{1}{3|J_c|}\sum_{j\in J_c}\sum_{r=1}^3
+\left(e_{ir}^{(c,j)}-e_{ir}^{(b,j)}\right).
+\end{equation}
+Each scenario contributes one value regardless of the number of seeds. Negative values favor the candidate. The win fraction counts the proportion with $D_{ic}<0$; it does not require every seed or every reference to improve. The four common seeds are 36, 67, 101 and 137, except for the MAdam comparison, which uses only 101 and 137.
+
+For each candidate and population we draw 5,000 bootstrap samples with replacement, each as large as the original scenario set. We report the 2.5th and 97.5th percentiles of the sample means. We keep the checkpoint roster and subgroup membership fixed. Resampling the 3,000 rows separately would break the dependence between predictions of the same wave. Resampling the 50 frames would similarly mistake repeated measurements for independent cases.
 
 \begin{figure*}[t]
 \centering
-\includegraphics[width=0.92\textwidth]{frozen_transfer.pdf}
-\caption{Frozen-checkpoint transfer on the validation pool. Left: mean reference error for the full pool and the upper-quartile source-strength slice. Right: mean error over the 50 output frames. All curves use the same validation scenarios and the same frozen checkpoints.}
+\includegraphics[width=\textwidth]{frozen_transfer.pdf}
+\caption{Paired relative $L_2$ differences from AdamW, in thousandths. Negative values favor the candidate. Panels (a) and (b) show mean scenario differences and 95\% bootstrap intervals for 1,000 and 250 cases. Panel (c) shows frame-specific differences of reference means, without intervals. ConFIG, CAGrad and PCGrad use AdamW and four paired seeds. CAGrad + MAdam uses Adam and two pairs. The coincident CAGrad--Adam control is omitted.}
 \label{fig:frozen-transfer}
 \end{figure*}
 
-The frame-wise curves make the trade-off visible beyond one aggregate number. Differences between optimizers can change with output horizon, so an apparently small pooled improvement should not be interpreted as uniform improvement at every time. This is the empirical no-free-lunch-style finding of the study: optimizing one aggregate of several numerical targets can improve the pooled score while leaving subgroup- or horizon-specific trade-offs. We use this phrase descriptively; the experiment does not prove the formal no-free-lunch theorem.
+ConFIG improves 678 of 1,000 scenarios and 147 of 250 high-strength scenarios. Its mean differences are $-0.00675$ with interval $[-0.00791,-0.00557]$ and $-0.00516$ with interval $[-0.00719,-0.00312]$, respectively. These are equal-scenario averages, explaining why their magnitudes differ from the changes in Table~\ref{tab:frozen-transfer}. The high-strength sample is nested in the full pool. Comparing the overlap of the intervals would not test an interaction with source strength.
 
-To quantify the scenario-level pattern, we averaged the three reference errors for each scenario and formed candidate-minus-AdamW paired differences for the seeds available in both conditions. We then bootstrapped the 1,000 unique validation scenarios, or the 250 scenarios in the high-strength slice. ConFIG--AdamW has a mean delta of $-0.00675$ on the full pool with a 95\% interval $[-0.00791,-0.00557]$ and wins on 67.8\% of scenarios. On the high-strength slice, its mean delta is $-0.00516$, with interval $[-0.00719,-0.00312]$, and it wins on 58.8\% of scenarios. These intervals describe the observed frozen-checkpoint validation population. They do not correct the unequal seed coverage or establish a universal optimizer ranking.
+PCGrad illustrates why the mean and win fraction are complementary. It improves fewer than half of the full-pool scenarios despite a negative average difference. The gains on the improved cases outweigh the losses on the others. In the upper quartile only 84 of 250 cases improve. The mean difference there is $+0.00351$, with interval $[+0.00216,+0.00484]$. Both the sign and the reduced win fraction argue against choosing PCGrad for this subgroup on the basis of its full-pool mean.
 
 \begin{table}[t]
 \centering
-\caption{Scenario-level paired bootstrap deltas relative to AdamW. Negative values favor the candidate. Corresponding descriptive 95\% bootstrap intervals are reported in the text.}
+\caption{Paired mean differences and percentage of scenarios improved. Figure~\ref{fig:frozen-transfer} shows the intervals.}
 \label{tab:bootstrap}
+\setlength{\tabcolsep}{3pt}
 \scriptsize
 \begin{tabular}{lrrrr}
 \toprule
@@ -49,9 +63,61 @@ Condition & \multicolumn{2}{c}{All validation} & \multicolumn{2}{c}{High strengt
 \midrule
 CAGrad--AdamW & $-0.00429$ & 63.0\% & $-0.00278$ & 57.6\% \\
 PCGrad--AdamW & $-0.00092$ & 49.5\% & $+0.00351$ & 33.6\% \\
-ConFIG--AdamW & $\mathbf{-0.00675}$ & \textbf{67.8\%} & $\mathbf{-0.00516}$ & \textbf{58.8\%} \\
+ConFIG--AdamW & $-0.00675$ & \textbf{67.8\%} & $\mathbf{-0.00516}$ & \textbf{58.8\%} \\
 CAGrad--Adam & $-0.00429$ & 63.0\% & $-0.00278$ & 57.6\% \\
-CAGrad--MAdam--Adam & $-0.00908$ & 65.5\% & $-0.00260$ & 56.0\% \\
+CAGrad--MAdam--Adam & $\mathbf{-0.00908}$ & 65.5\% & $-0.00260$ & 56.0\% \\
 \bottomrule
 \end{tabular}
 \end{table}
+
+\subsection{How often do all three references improve?}
+
+A lower scenario mean can hide a loss on one reference. To measure this directly, we average the paired differences over seeds separately for each reference and count the number of negative values per scenario. Zero means that none of the three errors decreased; three means that all decreased. A count of one or two identifies a mixed outcome, regardless of the magnitude of each change. This stricter criterion uses the same predictions and seeds as Table~\ref{tab:bootstrap}.
+
+For ConFIG, the counts for zero, one, two and three improved references are 238, 82, 114 and 566. Thus 566 of the 678 mean improvements extend to every reference. The other 112 cases improve on average without improving all three. In the upper quartile, 129 of 250 scenarios improve on all references, compared with 147 on the mean criterion. The distinction matters if a user cannot specify in advance which numerical target will be requested.
+
+PCGrad has nearly equal numbers of scenarios with three improvements (390) and none (392). Among the strongest sources the balance changes: 67 cases improve on all three references and 133 improve on none. Its positive high-strength mean difference therefore accompanies broad losses across references in many scenarios. A few large errors on a single solver cannot fully describe this pattern.
+
+CAGrad--AdamW and the MAdam variant improve all references on 507 and 539 scenarios, respectively. Their corresponding upper-quartile counts are 119 and 106. These counts describe agreement after averaging over the available seeds. They do not require the improvements to occur in every training run. In particular, the MAdam counts reflect only the two shared seeds.
+
+\subsection{A disjoint comparison of source strengths}
+
+Because the full validation pool includes the upper quartile, we performed an exploratory comparison with the remaining 750 scenarios. Let $H$ denote the upper quartile and $L$ its complement. We estimate the change in the candidate's advantage as
+\begin{equation}
+T_c=\frac{1}{250}\sum_{i\in H}D_{ic}
+-\frac{1}{750}\sum_{i\in L}D_{ic}.
+\end{equation}
+A positive $T_c$ indicates a less favorable comparison with AdamW on stronger sources. This differs from simply asking whether both optimizers have greater absolute error there. If both errors rose by the same amount, the difference would be unchanged.
+
+For each of 5,000 draws we independently resample 250 cases from $H$ and 750 from $L$, with replacement within each group. We then subtract the two resampled means. We use the original threshold throughout. As a separate check on training variability, we also compute the contrast for each paired seed before averaging. Table~\ref{tab:strength} shows how often that seed-level contrast is positive.
+
+\begin{table*}[t]
+\centering
+\caption{Change in paired scenario error differences by source strength. Values are in thousandths of relative $L_2$. Intervals resample scenarios within each stratum. The last column counts seeds with a positive shift, not scenarios won. The duplicate CAGrad--Adam control is omitted.}
+\label{tab:strength}
+\small
+\begin{tabular}{lrrrrr}
+\toprule
+Condition & Lower 750 & Upper 250 & Shift $T_c$ & 95\% interval & Positive seeds\\
+\midrule
+CAGrad--AdamW & $-4.79$ & $-2.78$ & $+2.02$ & $[-0.09,4.13]$ & 2/4\\
+PCGrad--AdamW & $-2.40$ & $+3.51$ & $+5.91$ & $[4.27,7.57]$ & 3/4\\
+ConFIG--AdamW & $-7.28$ & $-5.16$ & $+2.12$ & $[-0.44,4.51]$ & 2/4\\
+CAGrad--MAdam--Adam & $-11.24$ & $-2.60$ & $+8.64$ & $[5.37,11.91]$ & 2/2\\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+For ConFIG, the two stratum means both favor the candidate. The estimated reduction in its advantage is 0.00212, but the interval includes zero and only two seeds show a positive shift. Thus the data support a lower average error in the high-strength sample more clearly than they support a change in the size of the advantage. CAGrad--AdamW shows a similar distinction.
+
+For PCGrad, the comparison reverses sign between disjoint strata. Three of four seeds show a positive shift. For MAdam, the shift is larger still, but both stratum means remain negative. The contrast measures how much of the advantage is lost, not whether the candidate ends up worse than AdamW. The MAdam result is conditional on just two training seeds. None of the intervals accounts for searching across optimizers or potential subgroups.
+
+Source strength is an observed scenario attribute. The stronger cases can also differ in source shape or terrain composition. A controlled amplitude study would hold the bathymetry and source template fixed, rerun all three solvers at several prescribed strengths, and pair those trajectories within each template. The present comparison identifies where performance differs in the existing population, without attributing the difference solely to amplitude.
+
+\subsection{Where in the trajectory do gains appear?}
+
+For each frame we recompute $E_r$ using only that frame's residuals and targets over the full validation pool. We average over references, subtract AdamW at the same seed and average over $J_c$. This is a spatial error ratio at a specified time, not the cumulative error up to that time. The network predicts all frames jointly, so a late difference does not by itself indicate that errors accumulate through autoregressive feedback.
+
+Figure~\ref{fig:frozen-transfer}(c) shows a lower mean for ConFIG at all 50 frames. Its average difference is $-0.00171$ over frames 1--10 and $-0.01295$ over frames 41--50. At the last frame alone it reaches $-0.01560$. CAGrad--AdamW also improves the frame mean throughout, but ends at $-0.00882$. PCGrad improves 44 frames and has a near-zero mean difference of $+0.00007$ over the first ten. These are descriptive summaries of correlated outputs, not 50 independent replications.
+
+The late separation is relevant because the loss emphasizes later times. All conditions use that same weighting. Establishing whether the weighting causes the separation would require repeating the comparison with a different horizon loss. The available trajectories distinguish when the difference appears, not why.

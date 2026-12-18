@@ -1,10 +1,25 @@
 \section{Metrics and runtime accounting}
 \label{sec:evaluation}
 
-For reference $r$, the normalized-target relative $L_2$ error is denoted $E_r$. We report the mean and worst reference errors:
+\subsection{Three ways to aggregate error}
+
+Let $A_{ir}$ denote the sum of squared residuals over all grid cells and frames for scenario $i$ and reference $r$. Let $B_{ir}$ denote the corresponding sum of squared normalized targets. On a set $S$ of scenarios, the checkpoint criterion pools all rows, while the reference score pools only rows from $r$:
+\begin{align}
+E_{\rm pool}^2 &= \frac{\sum_{i\in S,r} A_{ir}}{\sum_{i\in S,r} B_{ir}}, &
+E_r^2 &= \frac{\sum_{i\in S} A_{ir}}{\sum_{i\in S} B_{ir}} .
+\end{align}
+We omit numerical denominator safeguards in the notation. Unlike the training loss, these scores do not apply the horizon weights. We summarize the reference scores within each run before averaging across seeds:
 \begin{equation}
 E_{\mathrm{mean}}=\frac{1}{3}\sum_rE_r,\qquad E_{\mathrm{worst}}=\max_rE_r.
 \end{equation}
-We also report mean absolute error, root mean squared error, and the three reference-specific relative $L_2$ values. The worst-reference score is a robustness summary. It does not imply that the worst numerical reference is less physically valid.
+The pooled squared score is a weighted mean of $E_r^2$, with weights proportional to the reference target energies $\sum_i B_{ir}$. In contrast, $E_{\rm mean}$ gives each reference one third of the weight after the square root. A lower pooled score need not imply a lower maximum. We report the maximum because a user may request any one of the three references. It measures emulation error, not the physical validity of a solver.
 
-Runtime is measured end to end for the full training run, including training, validation, data loading, and the recorded execution environment. We report seconds per epoch and total hours. Speedup from platform $A$ to platform $B$ is $S_{A\rightarrow B}=T_A/T_B$ for matched workloads. The platform comparison is descriptive: the consumer laptop, RTX 5070 Ti desktop, and H200 $1g.18gb$ MIG allocation differ in hardware allocation, host behavior, software environment, and loader settings. The H200 result is one MIG slice, not the full H200 GPU.
+For the paired scenario analysis we instead compute $e_{ir}=\sqrt{A_{ir}/B_{ir}}$ before averaging. This gives a low-energy scenario the same influence as a high-energy scenario. A small denominator can amplify a modest absolute discrepancy, so we report the fraction of scenarios improved alongside the mean change. These statistics answer a different question from the ratio of sums. Their intervals are not uncertainty bounds on $E_{\rm worst}$.
+
+\subsection{Retrospective work budget}
+
+We use a post hoc replay to compare candidates under the baseline allowance of 121,856 backward passes. Each candidate uses $3\times476=1,428$ passes per epoch. The last complete validation point within the allowance is therefore epoch 85, at 121,380 passes. Epoch 86 would exceed the cap. We apply the original checkpoint rule to the first 85 records and compare the retained worst-reference error with that of the full AdamW run at the same seed. No later score enters the capped selection.
+
+The replay preserves the original cosine schedule. In particular, the learning rate at epoch 85 is not the terminal rate of an 85-epoch schedule. Candidates also have fewer validation opportunities and see fewer batches. This experiment estimates what was available at a stopping point on the recorded trajectory. It does not estimate the result of retuning a shorter run.
+
+We separately divide each run's total elapsed time by 256. This includes loading and validation as well as training. It charges the full search for the retained checkpoint, even if the selected epoch occurs early. The time required to reach that epoch alone would underestimate the cost of deciding to retain it.

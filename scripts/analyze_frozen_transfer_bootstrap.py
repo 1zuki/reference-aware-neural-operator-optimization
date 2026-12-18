@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+import csv
 import json
 from pathlib import Path
 
@@ -28,14 +29,59 @@ def bootstrap(values: np.ndarray, rng: np.random.Generator, samples: int) -> dic
     }
 
 
+def strength_contrasts(payload, samples, seed):
+    """Compare disjoint strata while retaining all reference rows of each scenario."""
+    rng = np.random.default_rng(seed)
+    strength = payload["scenario_strength"]
+    ids = sorted(strength)
+    keys = [f"{sid}|{r}" for sid in ids for r in range(3)]
+    x = np.array([strength[sid] for sid in ids])
+    high = x >= np.quantile(x, .75)
+    assert len(ids) == 1000 and high.sum() == 250 and np.isfinite(x).all()
+    runs = payload["runs"]
+
+    def scores(rows):
+        assert rows.keys() == set(keys)
+        values = np.array([rows[k] for k in keys]).reshape(-1, 3)
+        assert np.isfinite(values).all()
+        return values
+
+    for name in LABELS:
+        common = sorted(runs[name].keys() & runs["adamw"].keys())
+        assert len(common) == (2 if name == "cagrad_madam_adam" else 4)
+        differences = np.array([scores(runs[name][s]) - scores(runs["adamw"][s]) for s in common])
+        wins = (differences.mean(axis=0) < 0).sum(axis=1)
+        paired = differences.mean(axis=2)
+        lower, upper = paired[:, ~high], paired[:, high]
+        shifts = upper.mean(axis=1) - lower.mean(axis=1)
+
+        def resample(group):
+            return rng.choice(group.mean(axis=0), (samples, group.shape[1])).mean(axis=1)
+
+        lo, hi = np.quantile(resample(upper) - resample(lower), [.025, .975])
+        row = dict(condition=name, pairs=len(common), lower=lower.mean(), upper=upper.mean(),
+                   shift=shifts.mean(), low95=lo, high95=hi, positive_seeds=int(sum(shifts > 0)))
+        for label, values in (("all", wins), ("high", wins[high])):
+            for count in range(4):
+                row[f"{label}_wins_{count}"] = int(sum(values == count))
+        yield row
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--input", type=Path, default=Path("results/frozen_transfer/scenario_scores.json"))
     parser.add_argument("--output", type=Path, default=Path("results/frozen_transfer/bootstrap_summary.json"))
     parser.add_argument("--samples", type=int, default=5000)
     parser.add_argument("--seed", type=int, default=20261218)
+    parser.add_argument("--strength-csv", type=Path)
     args = parser.parse_args()
     payload = json.loads(args.input.read_text())
+    if args.strength_csv:
+        rows = list(strength_contrasts(payload, args.samples, args.seed))
+        with args.strength_csv.open("w", newline="") as stream:
+            writer = csv.DictWriter(stream, rows[0].keys(), lineterminator="\n")
+            writer.writeheader()
+            writer.writerows(rows)
     runs = payload["runs"]
     rng = np.random.default_rng(args.seed)
     output = {"schema_version": "frozen-transfer-bootstrap.v1", "control": "adamw", "bootstrap_samples": args.samples, "comparisons": {}}

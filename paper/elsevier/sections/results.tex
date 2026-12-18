@@ -43,19 +43,56 @@ The Hydrostatic component is the smallest and the Boussinesq component is the la
 \label{fig:reference-specific}
 \end{figure*}
 
-The modest separation between conditions supports a cautious interpretation. The optimizer changes the shared training path, but target-family discrepancy remains the dominant structure in the reported metric space. The CAGrad--AdamW and CAGrad--Adam rows should be read together as a sensitivity control: their shared-seed checkpoints are exactly identical under the recorded $10^{-6}$ versus zero weight-decay settings. The result is useful for selecting follow-up candidates, not for replacing the numerical references with a single winner.
+The separation inside a condition is larger than the separation between optimizers. For AdamW, Boussinesq exceeds Hydrostatic by 0.0323; for ConFIG--AdamW the gap is 0.0338. Thus the lower maximum for ConFIG does not imply a narrower spread across references. It lowers the Hydrostatic error slightly more than the Boussinesq error. These differences compare prediction errors against distinct targets. They are not distances between the solver fields themselves.
+
+\subsection{What the gradient records show}
+
+PCGrad performed an average of 0.088 projections per step across five runs. The mean fell from 0.429 in epochs 1--32 to 0.052 in epochs 225--256. All five seeds showed a decline: early means ranged from 0.370 to 0.520, while late means ranged from 0.040 to 0.070. These counts describe how often the rule intervened, not how far a projection moved the gradient. A single projection can make a large correction. Conversely, several small projections can occur in one update.
+
+For ConFIG, none of the five histories recorded a reference below the negative alignment threshold after combination. The run means of the Gram-system residual norm were below $10^{-15}$. This is evidence about the small linear solve. It does not imply that the input gradients never conflicted, or that AdamW preserved the computed angles.
+
+The CAGrad--AdamW correction assigned mean weights of 0.876, 0.109 and 0.014 to Hydrostatic, MUSCL-HR and Boussinesq, respectively. Hydrostatic had the smallest validation error, yet received the largest correction weight. This is consistent with the distinction in Section~\ref{sec:optimizer-design}: the simplex problem uses local gradient geometry, not the ordering of validation errors. The recorded weights cannot be read as fractions of training time spent on each reference.
+
+\subsection{Seed pairing and the cost of selection}
+
+\begin{table*}[t]
+\centering
+\caption{Retrospective validation comparisons. Entries are candidate minus AdamW in worst-reference relative $L_2$, multiplied by 1,000. The first three columns average only shared seeds. The last four show the individual differences for the selected full runs. A dash indicates no pair.}
+\label{tab:budget}
+\small
+\begin{tabular}{lrrrrrrr}
+\toprule
+& \multicolumn{3}{c}{Mean paired difference} & \multicolumn{4}{c}{Selected checkpoint by seed}\\
+\cmidrule(lr){2-4}\cmidrule(lr){5-8}
+Update & Pass cap & Selected & Epoch 256 & 36 & 67 & 101 & 137\\
+\midrule
+CAGrad--AdamW & $+0.08$ & $-1.39$ & $-2.15$ & $-0.11$ & $-1.22$ & $-2.44$ & $-1.77$\\
+PCGrad--AdamW & $+0.38$ & $-0.79$ & $-0.77$ & $+0.69$ & $-1.67$ & $-0.83$ & $-1.33$\\
+ConFIG--AdamW & $-1.75$ & $-3.72$ & $-5.00$ & $-3.50$ & $-5.44$ & $-1.82$ & $-4.13$\\
+CAGrad--MAdam--Adam & $-3.02$ & $-4.40$ & $-4.98$ & --- & --- & $-5.68$ & $-3.11$\\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+Table~\ref{tab:budget} separates three choices: how much gradient work to allow, whether to retain an earlier checkpoint, and which seeds to compare. ConFIG--AdamW has a lower selected worst-reference score than AdamW on each of the four paired seeds. Its mean reduction is 0.00372, smaller than the 0.0043 difference between the unpaired means. The latter includes the additional ConFIG run at seed 18, whose score of 0.25367 is lower than any of its four paired scores.
+
+Under the pass cap the ConFIG advantage falls to 0.00175. Three pairs still favor ConFIG. At seed 101 the capped score is 0.26120 versus 0.26117 for AdamW, a reversal of only 0.00003. CAGrad--AdamW and PCGrad--AdamW each improve two of four pairs under the cap. Their average differences change sign relative to the full selection. The direction of the comparison therefore depends on which resource is held fixed.
+
+The two MAdam pairs warrant a separate comparison. Restricting ConFIG to those same seeds, 101 and 137, gives a mean selected difference of $-0.00298$ versus $-0.00440$ for MAdam. MAdam has the lower score on seed 101 and ConFIG on seed 137. The larger mean reduction for MAdam is driven by one of the two pairs. Comparing its two-seed average to the four-seed ConFIG estimate would conflate method and seed composition.
+
+Finally, we compare epoch 256 directly for both members of each pair, without checkpoint selection. In every one of the 26 runs the final worst-reference score exceeds the retained score by at least 0.0022. ConFIG's larger final-epoch advantage therefore reflects a relative difference between two deteriorating endpoints. It is not evidence that the final ConFIG model should replace the retained one.
 
 \subsection{Observed runtime across available platforms}
 
-The runtime result is an end-to-end comparison across practical execution platforms. The local timing stratum uses an NVIDIA GeForce RTX 4050 Laptop GPU. The remote campaign includes an RTX 5070 Ti desktop stratum and an NVIDIA H200 node allocated as one $1g.18gb$ MIG slice. The H200 entry must therefore be read as an H200 MIG allocation, not as full-GPU performance.
+Figure~\ref{fig:runtime-platforms} groups the 26 measurements by execution setting. Device logs identify the RTX 4050 Laptop GPU for seed 18 and a single H200 $1g.18gb$ MIG partition for seeds 101 and 137. We retain the campaign's desktop designation for seeds 36 and 67. These ten runs lack per-run device logs, so we cannot independently confirm the reported RTX 5070 Ti model from those records.
 
 \begin{figure*}[t]
 \centering
-\includegraphics[width=0.88\textwidth]{runtime_platforms.pdf}
-\caption{Observed seconds per epoch for selected optimizer conditions across the available execution platforms. Empty bars indicate that the selected condition was not recorded on that platform. Values include platform, host, loader, validation, and software configuration.}
+\includegraphics[width=\textwidth]{runtime_platforms.pdf}
+\caption{Elapsed time per epoch for each completed run. Marker labels identify seeds within each panel. Blank rows indicate missing combinations, not zero runtime. The shared horizontal scale includes validation and loading.}
 \label{fig:runtime-platforms}
 \end{figure*}
 
-On the RTX 5070 Ti, AdamW averages about 26.9~s per epoch across the matched seed-36/67 runs. ConFIG--AdamW averages 75.1~s per epoch and PCGrad--AdamW 61.5~s per epoch. The H200 MIG allocation records AdamW at about 64.0~s per epoch, with ConFIG--AdamW at 140.3~s and PCGrad--AdamW at 137.6~s for the available matched runs. These measurements show practical runtime impact, not intrinsic hardware ranking. The H200 job also uses the safer zero-worker loader configuration, so the difference includes data-loader and process behavior.
+On the desktop, AdamW averages 26.9~s per epoch, ConFIG--AdamW 75.1~s and PCGrad--AdamW 61.5~s. The corresponding H200 MIG means are 64.0, 140.3 and 137.6~s. The average hides substantial variation. AdamW took 43.8~s per epoch on seed 101 with one loader worker and 84.3~s on seed 137 with none. The seed and loader setting changed together. Neither a worker effect nor a hardware speedup can be isolated from these observations.
 
 The clearest cost conclusion is independent of platform: multi-gradient methods perform three backward passes per optimizer step. A small accuracy change must therefore be weighed against approximately threefold gradient work and the larger measured wall time.
