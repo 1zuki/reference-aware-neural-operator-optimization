@@ -1,0 +1,277 @@
+#!/usr/bin/env python3
+"""Evaluate frozen optimizer checkpoints on validation transfer slices."""
+
+from __future__ import annotations
+
+import argparse
+import csv
+import json
+import sys
+from collections import defaultdict
+from pathlib import Path
+
+import numpy as np
+import torch
+from torch.utils.data import DataLoader, Dataset, Subset
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+
+from src.data.pooled_adapter import PooledReferenceRowDataset
+from src.models import build_model
+from src.utils.config import load_config
+from src.utils.device import resolve_device
+
+LABELS = {
+    "adamw": "AdamW",
+    "cagrad_adamw": "CAGrad--AdamW",
+    "pcgrad_adamw": "PCGrad--AdamW",
+    "config_adamw": "ConFIG--AdamW",
+    "cagrad_adam": "CAGrad--Adam",
+    "cagrad_madam_adam": "CAGrad--MAdam--Adam",
+}
+REFERENCE_NAMES = ("hydrostatic", "muscl_hr", "boussinesq")
+
+
+class RowSubset(Dataset):
+    def __init__(self, dataset: Dataset, indices: list[int]):
+        self.dataset = dataset
+        self.indices = tuple(int(i) for i in indices)
+
+    def __len__(self) -> int:
+        return len(self.indices)
+
+    def __getitem__(self, index: int):
+        return self.dataset[self.indices[index]]
+
+
+def _canonical_solver(value: str) -> str:
+    value = str(value).casefold()
+    return {"swe_hydrostatic": "hydrostatic", "swe_muscl_hr": "muscl_hr"}.get(value, value)
+
+
+def _validation_metadata(root: Path) -> tuple[dict[str, float], dict[int, str], dict[int, float]]:
+    scenario_strength: dict[str, float] = {}
+    row_solver: dict[int, str] = {}
+    row_strength: dict[int, float] = {}
+    offset = 0
+    manifest = json.loads((root / "shards_manifest.json").read_text())
+    for shard in manifest["shards"]:
+        with np.load(root / shard["file"], allow_pickle=False) as payload:
+            scenario = payload["scenario_id"].astype(str)
+            solver = payload["solver_name"].astype(str)
+            strength = payload["source_strength"].astype(float)
+        for local, (sid, name, value) in enumerate(zip(scenario, solver, strength)):
+            scenario_strength.setdefault(sid, float(value))
+            if abs(scenario_strength[sid] - float(value)) > 1e-7:
+                raise ValueError(f"source-strength mismatch for {sid}")
+            row_solver[offset + local] = _canonical_solver(name)
+            row_strength[offset + local] = float(value)
+        offset += len(scenario)
+    return scenario_strength, row_solver, row_strength
+
+
+def _indices(root: Path, dataset: Dataset) -> dict[str, list[int]]:
+    scenario_strength, row_solver, row_strength = _validation_metadata(root)
+    threshold = float(np.quantile(np.asarray(list(scenario_strength.values())), 0.75))
+    high = {sid for sid, value in scenario_strength.items() if value >= threshold}
+    slices = {
+        "all_validation": list(range(len(dataset))),
+        "reference_hydrostatic": [],
+        "reference_muscl_hr": [],
+        "reference_boussinesq": [],
+        "iid_high_strength_q75": high,
+    }
+    slices["metadata"] = {"high_strength_threshold": threshold, "high_strength_scenarios": len(high)}
+    return slices
+
+
+def _empty_accumulator(reference_count: int) -> dict:
+    return {
+        "error": torch.zeros(reference_count, 50, dtype=torch.float64),
+        "target": torch.zeros(reference_count, 50, dtype=torch.float64),
+        "absolute": torch.zeros(reference_count, 50, dtype=torch.float64),
+        "count": torch.zeros(reference_count, 50, dtype=torch.float64),
+    }
+
+
+def _finalize_accumulator(accumulator: dict) -> dict:
+    error = accumulator["error"]
+    target = accumulator["target"]
+    absolute = accumulator["absolute"]
+    count = accumulator["count"]
+    horizon = (error.sqrt() / target.sqrt().clamp_min(1e-12)).numpy()
+    rows = []
+    names = REFERENCE_NAMES if error.shape[0] == len(REFERENCE_NAMES) else ("selected",)
+    for index, name in enumerate(names):
+        rows.append({
+            "reference": name,
+            "rel_l2": float(np.sqrt(error[index].sum().item()) / max(np.sqrt(target[index].sum().item()), 1e-12)),
+            "mae": float((absolute[index].sum() / count[index].sum().clamp_min(1)).item()),
+            "rmse": float(np.sqrt((error[index].sum() / count[index].sum().clamp_min(1)).item())),
+            "horizon_rel_l2": horizon[index].tolist(),
+        })
+    values = [row["rel_l2"] for row in rows]
+    return {
+        "references": rows,
+        "mean_reference_rel_l2": float(np.mean(values)),
+        "worst_reference_rel_l2": float(np.max(values)),
+        "horizon_mean_rel_l2": np.mean(horizon, axis=0).tolist(),
+    }
+
+
+def _evaluate(model, loader, device: torch.device, reference_count: int, accumulators: dict[str, dict], high_scenarios: set[str]) -> dict:
+    with torch.no_grad():
+        for batch in loader:
+            x = batch["x"].to(device)
+            y = batch["y"].to(device)
+            ref = batch["reference_index"].to(device)
+            pred = model(x, ref)
+            delta = pred - y
+            _update(accumulators["all_validation"], delta, y, ref, reference_count)
+            high_mask = torch.tensor(
+                [str(value) in high_scenarios for value in batch["scenario_id"]],
+                device=device,
+                dtype=torch.bool,
+            )
+            if bool(high_mask.any()):
+                _update(
+                    accumulators["iid_high_strength_q75"],
+                    delta[high_mask],
+                    y[high_mask],
+                    ref[high_mask],
+                    reference_count,
+                )
+            for index, reference in enumerate(REFERENCE_NAMES):
+                mask = ref == index
+                if bool(mask.any()):
+                    _update(
+                        accumulators[f"reference_{reference}"],
+                        delta[mask],
+                        y[mask],
+                        torch.zeros(int(mask.sum()), dtype=ref.dtype, device=ref.device),
+                        1,
+                    )
+    return {name: _finalize_accumulator(acc) for name, acc in accumulators.items()}
+
+
+def _update(accumulator: dict, delta: torch.Tensor, target: torch.Tensor, ref: torch.Tensor, reference_count: int) -> None:
+    for index in range(reference_count):
+        mask = ref == index
+        if bool(mask.any()):
+            d = delta[mask]
+            t = target[mask]
+            accumulator["error"][index] += d.square().sum(dim=(-1, -2)).sum(dim=0).cpu().double()
+            accumulator["target"][index] += t.square().sum(dim=(-1, -2)).sum(dim=0).cpu().double()
+            accumulator["absolute"][index] += d.abs().sum(dim=(-1, -2)).sum(dim=0).cpu().double()
+            accumulator["count"][index] += d.shape[0] * d.shape[-1] * d.shape[-2]
+
+
+def _load_model(run_dir: Path, dataset: Dataset, device: torch.device):
+    config = load_config(run_dir / "config.yaml")
+    model = build_model(config, input_channels=dataset.input_channels, output_channels=dataset.output_channels, num_references=3).to(device)
+    checkpoint = torch.load(run_dir / "best.pt", map_location=device, weights_only=False)
+    model.load_state_dict(checkpoint["model"])
+    model.eval()
+    return model
+
+
+def _plot(results: dict, output: Path) -> None:
+    import matplotlib.pyplot as plt
+    conditions = list(LABELS)
+    slices = ["all_validation", "reference_hydrostatic", "reference_muscl_hr", "reference_boussinesq", "iid_high_strength_q75"]
+    fig, axes = plt.subplots(1, 2, figsize=(11, 4.2))
+    x = np.arange(len(conditions))
+    width = 0.16
+    for i, split in enumerate(slices):
+        values = [results[c][split]["mean_reference_rel_l2"] for c in conditions]
+        axes[0].bar(x + (i - 2) * width, values, width, label=split.replace("_", " "))
+    axes[0].set_xticks(x, [LABELS[c] for c in conditions], rotation=28, ha="right")
+    axes[0].set_ylabel("Mean reference relative $L_2$")
+    axes[0].grid(axis="y", alpha=.25)
+    axes[0].legend(fontsize=7, frameon=False)
+    for condition in conditions:
+        curve = results[condition]["all_validation"]["horizon_mean_rel_l2"]
+        axes[1].plot(np.arange(1, len(curve) + 1), curve, label=LABELS[condition])
+    axes[1].set_xlabel("Output frame")
+    axes[1].set_ylabel("Relative $L_2$")
+    axes[1].grid(alpha=.25)
+    axes[1].legend(fontsize=7, frameon=False)
+    fig.suptitle("Frozen-checkpoint transfer on the validation pool")
+    fig.tight_layout()
+    fig.savefig(output.with_suffix(".pdf"))
+    fig.savefig(output.with_suffix(".png"), dpi=220)
+    plt.close(fig)
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--data-root", type=Path, default=ROOT / "tsunami-surrogate/data/processed/pooled_reference_ablation/conditioned/val")
+    parser.add_argument("--runs-root", type=Path, default=ROOT / "experiments/published_optimizers_256")
+    parser.add_argument("--output", type=Path, default=ROOT / "results/frozen_transfer/summary.json")
+    parser.add_argument("--device", default="cuda")
+    parser.add_argument("--fast-cache", type=Path)
+    args = parser.parse_args()
+    if args.data_root.resolve().name.casefold() == "test" or "test" in {part.casefold() for part in args.data_root.resolve().parts}:
+        raise ValueError("Frozen transfer evaluation refuses test paths")
+    device = resolve_device(args.device)
+    base = PooledReferenceRowDataset(args.data_root, fast_cache_dir=args.fast_cache)
+    slices = _indices(args.data_root, base)
+    metadata = slices.pop("metadata")
+    high_scenarios = set()
+    scenario_strength, _, _ = _validation_metadata(args.data_root)
+    threshold = metadata["high_strength_threshold"]
+    high_scenarios = {sid for sid, value in scenario_strength.items() if value >= threshold}
+    loader_kwargs = {"batch_size": 63, "shuffle": False, "num_workers": 0, "pin_memory": device.type == "cuda"}
+    results = {}
+    completed = sorted(args.runs_root.glob("*/seed_*/best.pt"))
+    if len(completed) != 26:
+        raise ValueError(f"Expected 26 completed frozen checkpoints, found {len(completed)}")
+    for checkpoint in completed:
+        condition = checkpoint.parent.parent.name
+        run_dir = checkpoint.parent
+        model = _load_model(run_dir, base, device)
+        results.setdefault(condition, {})
+        loader = DataLoader(base, **loader_kwargs)
+        accumulators = {
+            name: _empty_accumulator(1 if name.startswith("reference_") else 3)
+            for name in slices
+        }
+        evaluated = _evaluate(model, loader, device, 3, accumulators, high_scenarios)
+        for name in slices:
+            results[condition][name] = results[condition].get(name, [])
+            results[condition][name].append({"seed": int(run_dir.name.split("_")[-1]), **evaluated[name]})
+        del model
+        if device.type == "cuda":
+            torch.cuda.empty_cache()
+    aggregate = {"schema_version": "frozen-transfer.v1", "split": "validation", "high_strength_definition": "upper quartile of unique validation scenarios", "high_strength_threshold": metadata["high_strength_threshold"], "high_strength_scenarios": metadata["high_strength_scenarios"], "results": {}}
+    for condition, splits in results.items():
+        aggregate["results"][condition] = {}
+        for name, rows in splits.items():
+            aggregate["results"][condition][name] = {
+                "runs": rows,
+                "mean_reference_rel_l2": float(np.mean([r["mean_reference_rel_l2"] for r in rows])),
+                "worst_reference_rel_l2": float(np.mean([r["worst_reference_rel_l2"] for r in rows])),
+                "horizon_mean_rel_l2": np.mean([r["horizon_mean_rel_l2"] for r in rows], axis=0).tolist(),
+            }
+    table_path = args.output.with_name("frozen_transfer_summary.csv")
+    with table_path.open("w", newline="") as handle:
+        writer = csv.writer(handle)
+        writer.writerow(["condition", "all_validation", "hydrostatic", "muscl_hr", "boussinesq", "iid_high_strength_q75"])
+        for condition in LABELS:
+            values = aggregate["results"].get(condition, {})
+            writer.writerow([condition] + [values[name]["mean_reference_rel_l2"] for name in ("all_validation", "reference_hydrostatic", "reference_muscl_hr", "reference_boussinesq", "iid_high_strength_q75")])
+    args.output.parent.mkdir(parents=True, exist_ok=True)
+    args.output.write_text(json.dumps(aggregate, indent=2) + "\n")
+    try:
+        _plot(aggregate["results"], args.output.parent / "frozen_transfer")
+        figure_status = " and figures"
+    except ModuleNotFoundError as exc:
+        if exc.name != "matplotlib":
+            raise
+        figure_status = "; figures pending because matplotlib is unavailable in this environment"
+    print(f"wrote {args.output}{figure_status}; high-strength threshold={metadata['high_strength_threshold']:.8f}")
+
+
+if __name__ == "__main__":
+    main()
