@@ -75,6 +75,11 @@ def _indices(root: Path, dataset: Dataset) -> dict[str, list[int]]:
     scenario_strength, row_solver, row_strength = _validation_metadata(root)
     threshold = float(np.quantile(np.asarray(list(scenario_strength.values())), 0.75))
     high = {sid for sid, value in scenario_strength.items() if value >= threshold}
+    if len(scenario_strength) != 1000 or len(high) != 250:
+        raise ValueError(
+            "Expected the frozen validation contract to contain 1,000 scenarios "
+            "and 250 upper-quartile high-strength scenarios"
+        )
     slices = {
         "all_validation": list(range(len(dataset))),
         "reference_hydrostatic": [],
@@ -120,7 +125,8 @@ def _finalize_accumulator(accumulator: dict) -> dict:
     }
 
 
-def _evaluate(model, loader, device: torch.device, reference_count: int, accumulators: dict[str, dict], high_scenarios: set[str]) -> dict:
+def _evaluate(model, loader, device: torch.device, reference_count: int, accumulators: dict[str, dict], high_scenarios: set[str]) -> tuple[dict, dict[str, list[float]]]:
+    scenario_scores: dict[str, list[float]] = {}
     with torch.no_grad():
         for batch in loader:
             x = batch["x"].to(device)
@@ -128,6 +134,14 @@ def _evaluate(model, loader, device: torch.device, reference_count: int, accumul
             ref = batch["reference_index"].to(device)
             pred = model(x, ref)
             delta = pred - y
+            row_scores = (
+                delta.square().sum(dim=(-1, -2, -3)).sqrt()
+                / y.square().sum(dim=(-1, -2, -3)).sqrt().clamp_min(1e-12)
+            ).detach().cpu().tolist()
+            for scenario, reference, score in zip(
+                batch["scenario_id"], ref.detach().cpu().tolist(), row_scores
+            ):
+                scenario_scores[f"{scenario}|{reference}"] = float(score)
             _update(accumulators["all_validation"], delta, y, ref, reference_count)
             high_mask = torch.tensor(
                 [str(value) in high_scenarios for value in batch["scenario_id"]],
@@ -152,7 +166,7 @@ def _evaluate(model, loader, device: torch.device, reference_count: int, accumul
                         torch.zeros(int(mask.sum()), dtype=ref.dtype, device=ref.device),
                         1,
                     )
-    return {name: _finalize_accumulator(acc) for name, acc in accumulators.items()}
+    return {name: _finalize_accumulator(acc) for name, acc in accumulators.items()}, scenario_scores
 
 
 def _update(accumulator: dict, delta: torch.Tensor, target: torch.Tensor, ref: torch.Tensor, reference_count: int) -> None:
@@ -224,6 +238,7 @@ def main() -> None:
     high_scenarios = {sid for sid, value in scenario_strength.items() if value >= threshold}
     loader_kwargs = {"batch_size": 63, "shuffle": False, "num_workers": 0, "pin_memory": device.type == "cuda"}
     results = {}
+    scenario_results = {}
     completed = sorted(args.runs_root.glob("*/seed_*/best.pt"))
     if len(completed) != 26:
         raise ValueError(f"Expected 26 completed frozen checkpoints, found {len(completed)}")
@@ -237,13 +252,19 @@ def main() -> None:
             name: _empty_accumulator(1 if name.startswith("reference_") else 3)
             for name in slices
         }
-        evaluated = _evaluate(model, loader, device, 3, accumulators, high_scenarios)
+        evaluated, scenario_scores = _evaluate(model, loader, device, 3, accumulators, high_scenarios)
+        scenario_results.setdefault(condition, {})[str(run_dir.name.split("_")[-1])] = scenario_scores
         for name in slices:
             results[condition][name] = results[condition].get(name, [])
             results[condition][name].append({"seed": int(run_dir.name.split("_")[-1]), **evaluated[name]})
         del model
         if device.type == "cuda":
             torch.cuda.empty_cache()
+    if set(results) != set(LABELS) or any(
+        len(splits["all_validation"]) != len(splits["iid_high_strength_q75"])
+        for splits in results.values()
+    ):
+        raise ValueError("Frozen transfer result roster is incomplete")
     aggregate = {"schema_version": "frozen-transfer.v1", "split": "validation", "high_strength_definition": "upper quartile of unique validation scenarios", "high_strength_threshold": metadata["high_strength_threshold"], "high_strength_scenarios": metadata["high_strength_scenarios"], "results": {}}
     for condition, splits in results.items():
         aggregate["results"][condition] = {}
@@ -263,6 +284,8 @@ def main() -> None:
             writer.writerow([condition] + [values[name]["mean_reference_rel_l2"] for name in ("all_validation", "reference_hydrostatic", "reference_muscl_hr", "reference_boussinesq", "iid_high_strength_q75")])
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(aggregate, indent=2) + "\n")
+    scenario_output = args.output.with_name("scenario_scores.json")
+    scenario_output.write_text(json.dumps({"scenario_strength": scenario_strength, "runs": scenario_results}, indent=2) + "\n")
     try:
         _plot(aggregate["results"], args.output.parent / "frozen_transfer")
         figure_status = " and figures"

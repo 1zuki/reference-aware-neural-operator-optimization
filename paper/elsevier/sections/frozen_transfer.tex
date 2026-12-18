@@ -34,3 +34,24 @@ ConFIG--AdamW remains the best descriptive condition on the full validation pool
 \end{figure*}
 
 The frame-wise curves make the trade-off visible beyond one aggregate number. Differences between optimizers can change with output horizon, so an apparently small pooled improvement should not be interpreted as uniform improvement at every time. This is the empirical no-free-lunch-style finding of the study: optimizing one aggregate of several numerical targets can improve the pooled score while leaving subgroup- or horizon-specific trade-offs. We use this phrase descriptively; the experiment does not prove the formal no-free-lunch theorem.
+
+To quantify the scenario-level pattern, we averaged the three reference errors for each scenario and formed candidate-minus-AdamW paired differences for the seeds available in both conditions. We then bootstrapped the 1,000 unique validation scenarios, or the 250 scenarios in the high-strength slice. ConFIG--AdamW has a mean delta of $-0.00675$ on the full pool with a 95\% interval $[-0.00791,-0.00557]$ and wins on 67.8\% of scenarios. On the high-strength slice, its mean delta is $-0.00516$, with interval $[-0.00719,-0.00312]$, and it wins on 58.8\% of scenarios. These intervals describe the observed frozen-checkpoint validation population. They do not correct the unequal seed coverage or establish a universal optimizer ranking.
+
+\begin{table}[t]
+\centering
+\caption{Scenario-level paired bootstrap deltas relative to AdamW. Negative values favor the candidate. Corresponding descriptive 95\% bootstrap intervals are reported in the text.}
+\label{tab:bootstrap}
+\scriptsize
+\begin{tabular}{lrrrr}
+\toprule
+Condition & \multicolumn{2}{c}{All validation} & \multicolumn{2}{c}{High strength} \\
+ & $\Delta$ & win & $\Delta$ & win \\
+\midrule
+CAGrad--AdamW & $-0.00429$ & 63.0\% & $-0.00278$ & 57.6\% \\
+PCGrad--AdamW & $-0.00092$ & 49.5\% & $+0.00351$ & 33.6\% \\
+ConFIG--AdamW & $\mathbf{-0.00675}$ & \textbf{67.8\%} & $\mathbf{-0.00516}$ & \textbf{58.8\%} \\
+CAGrad--Adam & $-0.00429$ & 63.0\% & $-0.00278$ & 57.6\% \\
+CAGrad--MAdam--Adam & $-0.00908$ & 65.5\% & $-0.00260$ & 56.0\% \\
+\bottomrule
+\end{tabular}
+\end{table}

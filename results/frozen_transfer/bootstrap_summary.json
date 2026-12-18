@@ -1,0 +1,107 @@
+{
+  "schema_version": "frozen-transfer-bootstrap.v1",
+  "control": "adamw",
+  "bootstrap_samples": 5000,
+  "comparisons": {
+    "cagrad_adamw": {
+      "all_validation": {
+        "mean_delta": -0.004289124203845859,
+        "ci95": [
+          -0.00533668151498617,
+          -0.0032333787875715647
+        ],
+        "win_fraction": 0.63,
+        "n_scenarios": 1000
+      },
+      "iid_high_strength_q75": {
+        "mean_delta": -0.002777056055764357,
+        "ci95": [
+          -0.0045271526292587315,
+          -0.0011013646125793467
+        ],
+        "win_fraction": 0.576,
+        "n_scenarios": 250
+      }
+    },
+    "pcgrad_adamw": {
+      "all_validation": {
+        "mean_delta": -0.0009220328954979778,
+        "ci95": [
+          -0.0018177543873510633,
+          -7.042943639680819e-05
+        ],
+        "win_fraction": 0.495,
+        "n_scenarios": 1000
+      },
+      "iid_high_strength_q75": {
+        "mean_delta": 0.003511095496515433,
+        "ci95": [
+          0.002159967837979396,
+          0.004836120799618461
+        ],
+        "win_fraction": 0.336,
+        "n_scenarios": 250
+      }
+    },
+    "config_adamw": {
+      "all_validation": {
+        "mean_delta": -0.0067500983905047175,
+        "ci95": [
+          -0.007914176922050924,
+          -0.005568873969876828
+        ],
+        "win_fraction": 0.678,
+        "n_scenarios": 1000
+      },
+      "iid_high_strength_q75": {
+        "mean_delta": -0.0051596848393479985,
+        "ci95": [
+          -0.007194985275901854,
+          -0.0031172821969414764
+        ],
+        "win_fraction": 0.588,
+        "n_scenarios": 250
+      }
+    },
+    "cagrad_adam": {
+      "all_validation": {
+        "mean_delta": -0.004289124203845859,
+        "ci95": [
+          -0.0053230809860862795,
+          -0.0032362978980488466
+        ],
+        "win_fraction": 0.63,
+        "n_scenarios": 1000
+      },
+      "iid_high_strength_q75": {
+        "mean_delta": -0.002777056055764357,
+        "ci95": [
+          -0.004485425977781415,
+          -0.0010881716660534353
+        ],
+        "win_fraction": 0.576,
+        "n_scenarios": 250
+      }
+    },
+    "cagrad_madam_adam": {
+      "all_validation": {
+        "mean_delta": -0.009081099207202594,
+        "ci95": [
+          -0.01064588492680341,
+          -0.007491142867878079
+        ],
+        "win_fraction": 0.655,
+        "n_scenarios": 1000
+      },
+      "iid_high_strength_q75": {
+        "mean_delta": -0.0025982108563184737,
+        "ci95": [
+          -0.00525484757659336,
+          1.4010582119208707e-06
+        ],
+        "win_fraction": 0.56,
+        "n_scenarios": 250
+      }
+    }
+  }
+}
