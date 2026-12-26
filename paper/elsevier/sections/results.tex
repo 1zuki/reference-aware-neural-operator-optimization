@@ -8,7 +8,7 @@ This check also clarifies the role of the reference solvers. The model is not as
 
 \subsection{Accuracy across the completed training runs}
 
-The completed comparison contains 28 checkpoints: five AdamW runs, five CAGrad--AdamW runs, five PCGrad--AdamW runs, five ConFIG--AdamW runs, five CAGrad--Adam runs, and three CAGrad--MAdam--Adam runs. Every included run reached epoch 256 and has a checkpoint, training history, result record, and completion status. The five CAGrad--AdamW checkpoints are bitwise identical to the corresponding CAGrad--Adam checkpoints. This is a provenance limitation, not evidence that the two optimizer labels independently produce the same result.
+The completed comparison contains 28 checkpoints: five AdamW runs, five CAGrad--AdamW runs, five PCGrad--AdamW runs, five ConFIG--AdamW runs, five CAGrad--Adam runs, and three CAGrad--MAdam--Adam runs. Every included run reached epoch 256. For the two earlier seed-18 runs we reconstructed the selected metrics from their histories. The five CAGrad--AdamW checkpoints are bitwise identical to the corresponding CAGrad--Adam checkpoints. This is a provenance limitation, not evidence that the two optimizer labels independently produce the same result.
 
 \begin{table*}[t]
 \centering
@@ -59,6 +59,21 @@ For ConFIG, none of the five histories recorded a reference below the negative a
 
 Across the four CAGrad--AdamW runs in the original diagnostic set (seeds 36, 67, 101 and 137), the correction assigned mean weights of 0.876, 0.109 and 0.014 to Hydrostatic, MUSCL-HR and Boussinesq, respectively. Hydrostatic had the smallest validation error, yet received the largest correction weight. This is consistent with the distinction in Section~\ref{sec:optimizer-design}: the simplex problem uses local gradient geometry, not the ordering of validation errors. The recorded weights cannot be read as fractions of training time spent on each reference.
 
+\subsection{When does the advantage appear?}
+
+Figure~\ref{fig:convergence} separates two questions. Panels (a) and (b) ask how well the model at the current epoch performs. Panel (c) asks which checkpoint the training rule would have retained if the run had stopped at a particular budget.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{optimizer_convergence.pdf}
+\caption{Worst-reference validation error, lower is better. (a) Unsmoothed epoch means for five seeds per method except CAGrad + MAdam (three). The two CAGrad outer optimizers have identical error histories and share one line. (b) From epoch 40, thin lines show individual seeds, thick lines show means and shading spans one sample standard deviation on either side. (c) From 30,000 backward passes, each step shows the mean error of checkpoints retained by pooled validation error at the last completed epoch. The dotted line marks the 121,856-pass limit. Each panel uses its own vertical scale.}
+\label{fig:convergence}
+\end{figure*}
+
+At epoch 25, the mean worst-reference error favors AdamW (0.2730 versus 0.2746). By epoch 50 the order reverses (0.2658 versus 0.2630). From epoch 128 to 256, the error rises for both AdamW (0.2605 to 0.2638) and ConFIG--AdamW (0.2563 to 0.2584). The final iterate is therefore a poor substitute for the checkpoint selected during training.
+
+The comparison changes when the horizontal axis counts backward passes. At 30,000 passes AdamW has completed 63 epochs, but ConFIG has completed only 21. The retained AdamW checkpoint has lower mean error at this point. ConFIG closes the gap later, before the baseline budget runs out. Selection uses pooled error, so the retained worst-reference error need not decrease at every replacement.
+
 \subsection{Seed pairing and the cost of selection}
 
 \begin{table*}[t]
@@ -83,6 +98,15 @@ CAGrad--MAdam--Adam & $-2.72$ & $-3.64$ & $-4.53$ & $-2.12$ & --- & --- & $-5.68
 Table~\ref{tab:budget} separates the effects of the work budget, checkpoint selection and seed coverage. At equal update counts, ConFIG--AdamW reduced the selected worst-reference error on all five paired seeds. The reduction ranged from 0.00182 to 0.00544 and averaged 0.00391.
 
 Under the pass cap, the mean ConFIG advantage falls to 0.00174. Four pairs still favor ConFIG. At seed 101 the capped score is 0.26120 versus 0.26117 for AdamW, a reversal of only 0.00003. CAGrad--AdamW and PCGrad--AdamW each improve three of five pairs under the cap, but their mean differences are close to zero.
+
+\begin{figure}[pos=htbp]
+\centering
+\includegraphics[width=\columnwidth]{paired_budget.pdf}
+\caption{Change in worst-reference validation error for each seed. Left of zero favors ConFIG. Each segment connects the two budget comparisons against the same AdamW checkpoint. Seed 101 crosses zero by only 0.00003.}
+\label{fig:paired-budget}
+\end{figure}
+
+The smaller advantage under the cap is visible in every pair, not just in the average (Figure~\ref{fig:paired-budget}). Across the five seeds the paired differences have mean $\pm$ sample standard deviation $-0.00391\pm0.00137$ at equal update counts and $-0.00174\pm0.00135$ under the pass cap. The spread describes variation across training seeds on this fixed split, not uncertainty across new datasets.
 
 MAdam has only three pairs. On seeds 18, 101 and 137, the mean selected difference is $-0.00354$ for ConFIG versus $-0.00364$ for MAdam. MAdam has the lower score on seed 101 and ConFIG on seeds 18 and 137. The small difference between means does not establish an ordering.
 

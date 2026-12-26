@@ -152,6 +152,39 @@ p_i\leftarrow p_i-\frac{\min(0,p_i^\top g_j)}{\|g_j\|^2}g_j,
 \end{equation}
 The mean is taken after all projections. A second projection can change the alignment achieved by the first. We therefore count actual projections rather than treating the count as the number of conflicting unordered pairs. There are six directed checks per step.
 
+\paragraph{A two-coordinate example.}
+Consider three illustrative gradients, not measurements from the model:
+\begin{equation}
+g_1=(3,1),\quad g_2=(-1,2),\quad g_3=(1,-2).
+\end{equation}
+The last two cancel in the mean, giving $g=(1,1/3)$. Since $g_2^\top g=-1/3$, a small step along $-g$ increases the second loss to first order even though it reduces the average.
+
+Now let PCGrad check $g_1$ against $g_2$ first. Their dot product is $-1$ and $\|g_2\|^2=5$, so
+\begin{equation}
+p_1=g_1+\tfrac15 g_2=(14/5,7/5).
+\end{equation}
+This vector is perpendicular to both $g_2$ and $g_3$. If each of the opposing pair visits the other first, both project to zero. The resulting direction is $d_{\rm PC}=p_1/3=(14/15,7/15)$. It reduces the first loss to first order and leaves the other two unchanged to that order. Figure~\ref{fig:projection-example} shows why it cannot strictly reduce both opposing losses.
+
+\begin{figure}[pos=htbp]
+\centering
+\begin{tikzpicture}[x=1.32cm,y=1.32cm,>=Stealth,font=\small]
+\draw[black!65,->] (-1.35,0)--(3.45,0) node[right] {$\theta_1$};
+\draw[black!65,->] (0,-2.18)--(0,2.3) node[above] {$\theta_2$};
+\draw[->,thick] (0,0)--(3,1) node[right] {$g_1$};
+\draw[->,thick] (0,0)--(-1,2) node[left] {$g_2$};
+\draw[->,thick] (0,0)--(1,-2) node[right] {$g_3$};
+\draw[->,dashed,thick] (3,1)--(2.8,1.4);
+\draw[->,thick,teal!75!black] (0,0)--(2.8,1.4) node[above] {$p_1$};
+\draw[very thick,blue!55!black,->] (0,0)--(1,1/3) node[below right] {$g$};
+\draw[very thick,teal!75!black,->] (0,0)--(14/15,7/15) node[above left] {$d_{\rm PC}$};
+\draw (0.24,.12)--(.12,.36)--(-.12,.24);
+\end{tikzpicture}
+\caption{One possible PCGrad projection order. The dashed arrow removes the conflicting component of $g_1$. The two short arrows show the mean and projected directions before the outer optimizer acts. A descent step takes the opposite sign.}
+\label{fig:projection-example}
+\end{figure}
+
+\paragraph{Joint weighting.}
+
 CAGrad \citep{liu2021cagrad} instead chooses weights jointly. Write $G$ for the matrix with rows $g_r^\top$, $u=\mathbf{1}/3$, and $K=GG^\top$. In the implementation we divide $K$ by its largest absolute entry when nonzero, giving $H$. This scaling keeps the small optimization problem numerically tractable as gradients shrink. With $c=0.4$, $\epsilon=10^{-12}$ and $\rho=c\sqrt{u^\top H u}$, we solve
 \begin{equation}
 \min_{w\geq 0,\ \mathbf{1}^\top w=1}

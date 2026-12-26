@@ -25,3 +25,16 @@ ConFIG--AdamW reduced frames 41--50 RMSE from 0.001432 to 0.001373. The paired d
 \caption{Frozen-checkpoint diagnostic analysis. Left: relative target disagreement versus the ConFIG--AdamW error difference; positive gains favor ConFIG--AdamW. Middle and right: pairwise reference-gradient cosines and the minimum cosine between each update direction and the reference gradients. H--M, H--B, and M--B denote Hydrostatic--MUSCL-HR, Hydrostatic--Boussinesq, and MUSCL-HR--Boussinesq. These validation-only measurements describe the sampled checkpoints and do not establish causality.}
 \label{fig:phase-a}
 \end{figure*}
+
+\subsection{What does the field error look like?}
+
+For a concrete example, we choose the validation scenario closest to the median source strength, breaking ties by scenario ID. Selection uses neither model's error. We use the Boussinesq reference, which had the largest mean error, and seed 101, also used for the gradient projection below. We replay the selected full-budget checkpoints, not the capped versions.
+
+\begin{figure*}[!tp]
+\centering
+\includegraphics[width=0.75\textwidth]{validation_fields.pdf}
+\caption{Validation scenario \texttt{scenario\_000366}, source strength 0.2190. Each column shows the same $64\times64$ grid at one output frame. The top three rows share a signed elevation scale. The bottom two show absolute differences from the numerical reference on a separate common scale, in the same benchmark units. Brighter error pixels indicate larger discrepancies. Neither model has the smaller error at every frame.}
+\label{fig:validation-fields}
+\end{figure*}
+
+In Figure~\ref{fig:validation-fields}, both predictions reproduce the main wave pattern. At frame 5, the largest AdamW discrepancies follow the curved wave front. ConFIG reduces the spatial RMSE from 0.001745 to 0.001319. At frame 50, AdamW instead has the lower RMSE (0.000719 versus 0.000778). Across all 50 normalized frames the relative $L_2$ error is 0.1530 for AdamW and 0.1342 for ConFIG. The trajectory score summarizes the entire field; it does not guarantee an improvement at any particular location or time.
