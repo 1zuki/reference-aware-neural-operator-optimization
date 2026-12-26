@@ -34,7 +34,7 @@ ConFIG--AdamW has the lowest descriptive mean and worst-reference error. Figure~
 \begin{figure*}[pos=!t]
 \centering
 \includegraphics[width=0.78\textwidth]{optimizer_quality_cost.pdf}
-\caption{Accuracy--cost view of the completed comparison. Each point is a condition mean across its available completed seeds. The displayed axes are restricted to the observed ranges to make the condition differences legible; lower is better on both axes. Wall time includes the measured execution platform and loader behavior.}
+\caption{Accuracy--cost view of the completed comparison. Each point is a condition mean across its available completed seeds. The displayed axes are restricted to the observed ranges to make the condition differences legible; lower is better on both axes. Training time includes the measured execution platform and loader behavior but excludes validation.}
 \label{fig:optimizer-quality-cost}
 \end{figure*}
 
@@ -66,7 +66,7 @@ Figure~\ref{fig:convergence} separates two questions. Panels (a) and (b) ask how
 \begin{figure*}[t]
 \centering
 \includegraphics[width=\textwidth]{optimizer_convergence.pdf}
-\caption{Worst-reference validation error, lower is better. (a) Unsmoothed epoch means for five seeds per method except CAGrad + MAdam (three). The two CAGrad outer optimizers have identical error histories and share one line. (b) From epoch 40, thin lines show individual seeds, thick lines show means and shading spans one sample standard deviation on either side. (c) From 30,000 backward passes, each step shows the mean error of checkpoints retained by pooled validation error at the last completed epoch. The dotted line marks the 121,856-pass limit. Each panel uses its own vertical scale.}
+\caption{Worst-reference validation error, lower is better. (a) Unsmoothed epoch means for five seeds per method except CAGrad + MAdam (three); the inset magnifies late training. The two CAGrad outer optimizers have identical error histories and share one line. (b) From epoch 40, thick lines show means and shading spans one sample standard deviation across seeds. (c) From 30,000 backward passes, each step shows the mean error of checkpoints retained by pooled validation error at the last completed epoch; the inset magnifies the budget end. The dotted line marks the 121,856-pass limit, and the annotation marks the first displayed ConFIG crossover. Each panel uses its own vertical scale.}
 \label{fig:convergence}
 \end{figure*}
 
@@ -115,12 +115,12 @@ Finally, we compare epoch 256 directly for both members of each pair, without ch
 \FloatBarrier
 \subsection{Observed runtime across available platforms}
 
-Figure~\ref{fig:runtime-platforms} groups the 26 runs with audited platform metadata by execution setting. Device logs identify the RTX 4050 Laptop GPU for seed 18 and a single H200 $1g.18gb$ MIG partition for seeds 101 and 137. We retain the recorded desktop designation for seeds 36 and 67. These ten runs lack per-run device logs, so we cannot independently confirm the reported RTX 5070 Ti model from those records. The two earlier seed-18 runs are included in the summary table but not this platform plot because their platform metadata is incomplete.
+Figure~\ref{fig:runtime-platforms} groups all 28 completed runs by timing record. Device logs identify the RTX 4050 Laptop GPU for seed 18 and a single H200 $1g.18gb$ MIG partition for seeds 101 and 137. We retain the recorded desktop designation for seeds 36 and 67. The ten desktop records lack per-run device logs, so we cannot independently confirm the reported RTX 5070 Ti model from those records.
 
 \begin{figure*}[t]
 \centering
 \includegraphics[width=\textwidth]{runtime_platforms.pdf}
-\caption{Training time per epoch for the 26 runs with platform records. Labels identify seeds. Blank rows indicate missing combinations, not zero runtime. Times include loading but exclude validation.}
+\caption{Training time per epoch for all 28 completed runs. Labels identify seeds. Blank rows indicate missing combinations, not zero runtime. Times include loading but exclude validation. Seed 18 contains six timing records, including the two earlier local runs.}
 \label{fig:runtime-platforms}
 \end{figure*}
 

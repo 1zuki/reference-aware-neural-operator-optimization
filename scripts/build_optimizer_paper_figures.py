@@ -26,6 +26,14 @@ LABELS = {
     "cagrad_madam_adam": "CAGrad--MAdam--Adam",
 }
 ORDER = list(LABELS)
+STYLES = {
+    "adamw": ("AdamW", "#0072B2", "o"),
+    "config_adamw": ("ConFIG", "#D55E00", "D"),
+    "cagrad_adamw": ("CAGrad", "#00865F", "s"),
+    "cagrad_adam": ("CAGrad + Adam", "#332288", "P"),
+    "pcgrad_adamw": ("PCGrad", "#984EA3", "^"),
+    "cagrad_madam_adam": ("CAGrad + MAdam", "#B8860B", "v"),
+}
 
 
 def load_rows() -> list[dict]:
@@ -117,21 +125,26 @@ def plot_quality_cost(rows: list[dict]) -> None:
     grouped = defaultdict(list)
     for row in rows:
         grouped[row["optimizer"]].append(row)
-    fig, ax = plt.subplots(figsize=(7.2, 4.4))
-    colors = plt.get_cmap("tab10")(np.linspace(0.05, 0.85, len(ORDER)))
-    for color, condition in zip(colors, ORDER):
+    fig, ax = plt.subplots(figsize=(7.2, 4.4), layout="constrained")
+    for condition in ORDER:
+        _, color, marker = STYLES[condition]
         group = grouped[condition]
         x = np.mean([r["wall_time_h"] for r in group])
         y = np.mean([r["worst_rel_l2"] for r in group])
-        ax.scatter(x, y, s=90, color=color, label=LABELS[condition], edgecolor="white", linewidth=0.8)
+        # The two CAGrad means nearly coincide; outline the second without shifting it.
+        if condition == "cagrad_adam":
+            ax.scatter(x, y, s=180, marker=marker, facecolors="none", edgecolors=color,
+                       label="CAGrad–Adam", linewidth=1.3)
+        else:
+            ax.scatter(x, y, s=70, color=color, marker=marker, label=LABELS[condition].replace("--", "–"),
+                       edgecolor="white", linewidth=0.8)
     ax.set_xlabel("Measured training time for 256 epochs (h)")
     ax.set_ylabel("Mean worst-reference relative $L_2$")
     ax.set_xlim(3.5, 12.5)
     ax.set_ylim(0.255, 0.2605)
     ax.set_yticks(np.arange(0.255, 0.2601, 0.001))
     ax.grid(alpha=0.25)
-    ax.legend(fontsize=8, frameon=False, ncol=2)
-    fig.tight_layout()
+    ax.legend(fontsize=9, frameon=False, ncol=2)
     fig.savefig(OUT / "optimizer_quality_cost.pdf")
     fig.savefig(OUT / "optimizer_quality_cost.png", dpi=220)
     plt.close(fig)
@@ -166,15 +179,17 @@ def plot_runtime_platforms() -> None:
         rows = list(csv.DictReader(stream))
     devices = {
         "Desktop (campaign record)": ("Desktop", [36, 67]),
-        "NVIDIA H200 MIG 1g.18gb": ("H200 MIG", [101, 137]),
-        "NVIDIA GeForce RTX 4050 Laptop GPU": ("RTX 4050", [18]),
+        "NVIDIA H200 MIG 1g.18gb": ("H200 MIG 1g.18gb", [101, 137]),
+        "NVIDIA GeForce RTX 4050 Laptop GPU": ("RTX 4050 Laptop", [18]),
     }
-    assert len(rows) == 26 and {r["device"] for r in rows} == devices.keys()
+    assert len(rows) == 28 and {r["device"] for r in rows} == devices.keys()
     fig, axes = plt.subplots(1, 3, figsize=(7.2, 2.75), sharey=True, layout="constrained")
     for ax, (device, (label, seeds)) in zip(axes, devices.items()):
         for seed, marker, color, dy in zip(seeds, "oD", ["#006a74", "#b74a20"], [-.11, .11]):
             group = [r for r in rows if r["device"] == device and int(r["seed"]) == seed]
-            assert len(group) == {18: 4, 36: 5, 67: 5, 101: 6, 137: 6}[seed]
+            assert len(group) == {18: 6, 36: 5, 67: 5, 101: 6, 137: 6}[seed]
+            if seed == 18:
+                assert {r["optimizer"] for r in group} == set(ORDER)
             ax.scatter([float(r["seconds"]) for r in group],
                        [ORDER.index(r["optimizer"]) + (dy if len(seeds)>1 else 0) for r in group],
                        marker=marker, color=color, s=24, label=str(seed))
@@ -187,7 +202,7 @@ def plot_runtime_platforms() -> None:
         ax.set_axisbelow(True)
         ax.spines[["top", "right", "left"]].set_visible(False)
     axes[0].set_yticks(range(6), [LABELS[c].replace("--", "–") for c in ORDER])
-    fig.supxlabel("Elapsed seconds per epoch", fontsize=9)
+    fig.supxlabel("Training seconds per epoch", fontsize=9)
     fig.savefig(OUT / "runtime_platforms.pdf")
     plt.close(fig)
 
@@ -199,8 +214,7 @@ def plot_transfer() -> None:
     stats = json.loads((root / "bootstrap_summary.json").read_text())["comparisons"]
     # CAGrad-Adam duplicates CAGrad-AdamW on every shared control seed.
     methods = ["config_adamw", "cagrad_adamw", "pcgrad_adamw", "cagrad_madam_adam"]
-    labels = ["ConFIG", "CAGrad", "PCGrad", "CAGrad + MAdam"]
-    colors = ["#006a74", "#5253a4", "#bd4a17", "#803968"]
+    labels, colors, markers = zip(*(STYLES[c] for c in methods))
     fig = plt.figure(figsize=(7.2, 4.7), layout="constrained")
     a, b, t = fig.subplot_mosaic("AB;TT", height_ratios=[1, 1.25]).values()
     for ax, key, title, n in [(a, "all_validation", "(a) All scenarios", 1000),
@@ -211,7 +225,7 @@ def plot_transfer() -> None:
             assert row["n_scenarios"] == n
             lo, hi = np.array(row["ci95"]) * 1000
             ax.hlines(i, lo, hi, color=colors[i], lw=2)
-            ax.scatter(1000*row["mean_delta"], i, color=colors[i], s=32)
+            ax.scatter(1000*row["mean_delta"], i, color=colors[i], marker=markers[i], s=32)
         ax.set(ylim=(3.5, -.5), xlim=(-12, 6), xticks=[-10, -5, 0, 5])
         ax.set_yticks(range(4), labels if ax is a else [""]*4)
         ax.axvline(0, color=".3", lw=.9)
@@ -223,12 +237,13 @@ def plot_transfer() -> None:
 
     control = frames("adamw")
     t.axhline(0, color=".3", lw=.9)
-    for c, label, color, style in zip(methods, labels, colors, ["-", "--", "-.", ":"]):
+    for i, c in enumerate(methods):
         candidate = frames(c)
         common = sorted(control.keys() & candidate.keys())
         assert common == ([101, 137] if c == methods[-1] else [36, 67, 101, 137])
         diff = np.mean([candidate[s]-control[s] for s in common], axis=0)
-        t.plot(range(1, 51), diff*1000, style, color=color, lw=2, label=label)
+        t.plot(range(1, 51), diff*1000, color=colors[i], lw=1.6, label=labels[i],
+               marker=markers[i], markevery=(2*i, 8), ms=4)
     t.set_title("(c) Full validation by output frame", fontsize=10, loc="left", weight="bold")
     t.set(xlim=(1, 50), xticks=[1, 10, 20, 30, 40, 50], ylim=(-17.5, 2))
     t.set_xlabel("Output frame", fontsize=9)

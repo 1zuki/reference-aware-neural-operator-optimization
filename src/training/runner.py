@@ -284,9 +284,7 @@ def run_training(
         num_workers=int(data_cfg.get("num_workers", 0)),
         persistent_workers=persistent_workers,
     )
-    probe_dataset = load_reference_dataset(
-        data_cfg["train_path"], fast_cache_dir=train_cache_dir
-    )
+    probe_dataset = train_dataset
     probe_loader = create_reference_loader(
         probe_dataset,
         int(data_cfg.get("diagnostic_batch_size", data_cfg.get("batch_size", 8))),
@@ -573,7 +571,11 @@ def run_training(
                 "train": train_metrics,
                 "val": val_metrics,
                 "resources": resources,
-                "disagreement": disagreement_metrics(y),
+                "disagreement": (
+                    disagreement_metrics(y)
+                    if y.ndim == 5 and y.shape[1] > 1
+                    else {"reference_count": 1, "status": "not_applicable"}
+                ),
             }
             diagnostics.write(json.dumps(_jsonable(diag), sort_keys=True) + "\n")
             diagnostics.flush()

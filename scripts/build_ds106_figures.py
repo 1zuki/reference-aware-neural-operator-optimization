@@ -53,10 +53,12 @@ def trajectories():
 def convergence(curves, retained):
     fig, (a, b, c) = plt.subplots(1, 3, figsize=(7.1, 2.7), layout="constrained")
     epochs = np.arange(1, 257)
+    means, c_data = {}, {}
     for name, (label, color, style) in STYLES.items():
         seeds = [18, 101, 137] if name == "cagrad_madam_adam" else SEEDS
         runs = np.stack([curves[name, s] for s in seeds])
         mean = runs.mean(0)
+        means[name] = mean
         line = {
             "color": color,
             "ls": style,
@@ -71,19 +73,16 @@ def convergence(curves, retained):
         b.fill_between(
             epochs[39:], mean[39:] - sd, mean[39:] + sd, color=color, alpha=0.13
         )
-        b.plot(epochs[39:], late.T, color=color, lw=0.4, alpha=0.32, ls=style)
         b.plot(epochs[39:], mean[39:], **line)
         passes = 476 if name == "adamw" else 1428
         kept = np.stack([retained[name, s] for s in seeds])[:, : CAP // passes]
         calls = passes * epochs[: kept.shape[1]]
         # Extend the last available checkpoint only to the common pass limit.
         start = np.searchsorted(calls, 30000) - 1
-        c.step(
-            np.r_[calls[start:], CAP] / 1000,
-            np.r_[kept.mean(0)[start:], kept[:, -1].mean()],
-            where="post",
-            **line,
-        )
+        c_x = np.r_[calls[start:], CAP] / 1000
+        c_y = np.r_[kept.mean(0)[start:], kept[:, -1].mean()]
+        c_data[name] = (c_x, c_y)
+        c.step(c_x, c_y, where="post", **line)
         print(label, "mean at epochs 25, 50, 128, 256:", mean[[24, 49, 127, 255]])
     a.set(
         title="(a) All updates",
@@ -91,6 +90,16 @@ def convergence(curves, retained):
         ylabel=r"Worst-reference relative $L_2$",
         xticks=[1, 64, 128, 192, 256],
     )
+    from mpl_toolkits.axes_grid1.inset_locator import inset_axes
+
+    a_zoom = inset_axes(a, width="48%", height="48%", loc="upper right", borderpad=1)
+    for name, (label, color, style) in STYLES.items():
+        a_zoom.plot(epochs, means[name], color=color, ls=style, lw=1.0)
+    a_zoom.set(xlim=(80, 256), ylim=(0.2545, 0.267), xticks=[100, 180, 256],
+               yticks=[0.255, 0.260, 0.265])
+    a_zoom.set_title("late view", fontsize=7, pad=2)
+    a_zoom.tick_params(labelsize=6)
+    a_zoom.grid(axis="y", color="#dfe5e8", lw=0.4)
     b.set(title="(b) Late training", xlabel="Epoch", xticks=[40, 100, 160, 220, 256])
     c.axvline(CAP / 1000, color=".35", lw=0.8, ls=":")
     c.set(
@@ -99,6 +108,27 @@ def convergence(curves, retained):
         xlim=(30, 125),
         xticks=[30, 60, 90, 120],
     )
+    c_zoom = inset_axes(c, width="48%", height="48%", loc="upper right", borderpad=1)
+    for name, (label, color, style) in STYLES.items():
+        if name not in c_data:
+            continue
+        c_zoom.step(*c_data[name], where="post", color=color, ls=style, lw=0.9)
+    c_zoom.set(xlim=(80, 122), ylim=(0.257, 0.263), xticks=[85, 105, 120],
+               yticks=[0.258, 0.260, 0.262])
+    c_zoom.set_title("budget end", fontsize=7, pad=2)
+    c_zoom.tick_params(labelsize=6)
+    c_zoom.grid(axis="y", color="#dfe5e8", lw=0.4)
+    common_x = np.linspace(30, CAP / 1000, 1000)
+    adam, config = np.interp(common_x, *c_data["adamw"]), np.interp(common_x, *c_data["config_adamw"])
+    crossing = np.flatnonzero(config <= adam)
+    if crossing.size:
+        cross = common_x[crossing[0]]
+        c.axvline(cross, color="#D55E00", lw=0.8, ls=":")
+        c.annotate(f"ConFIG ~{cross:.0f}k",
+                   xy=(cross, np.interp(cross, *c_data["config_adamw"])),
+                   xytext=(cross + 7, 0.264), color="#D55E00", fontsize=5.5,
+                   ha="left", va="bottom",
+                   arrowprops={"arrowstyle": "->", "color": "#D55E00", "lw": 0.7})
     c.margins(y=0.1)
     for ax in (a, b, c):
         ax.grid(axis="y", color="#dfe5e8", lw=0.5)
@@ -190,18 +220,14 @@ def spatial_example():
     fields = np.stack(fields) * stats["scale"] + stats["offset"]
     errors = np.abs(fields[1:] - fields[0])
     peak = np.abs(fields).max()
-    fig, axes = plt.subplots(5, 3, figsize=(5.25, 6.45), layout="constrained")
-    labels = [
-        "Boussinesq",
-        "AdamW",
-        "ConFIG",
-        "AdamW\nabs. error",
-        "ConFIG\nabs. error",
-    ]
-    for i, images in enumerate(np.concatenate([fields, errors])):
-        for j, image in enumerate(images):
-            ax = axes[i, j]
-            if i < 3:
+    fig, axes = plt.subplots(3, 5, figsize=(7.2, 4.4), layout="constrained")
+    labels = ["Boussinesq", "AdamW", "ConFIG", "AdamW abs. error", "ConFIG abs. error"]
+    for row, frame in enumerate(frames):
+        images = [fields[0, row], fields[1, row], fields[2, row],
+                  errors[0, row], errors[1, row]]
+        for col, image in enumerate(images):
+            ax = axes[row, col]
+            if col < 3:
                 elevation = ax.imshow(
                     image, cmap="RdBu_r", vmin=-peak, vmax=peak, interpolation="nearest"
                 )
@@ -214,14 +240,14 @@ def spatial_example():
                     interpolation="nearest",
                 )
             ax.set(xticks=[], yticks=[])
-            if i == 0:
-                ax.set_title(f"Frame {frames[j]}")
-            if j == 0:
-                ax.set_ylabel(labels[i], rotation=0, ha="right", va="center")
+            if row == 0:
+                ax.set_title(labels[col], fontsize=8)
+            if col == 0:
+                ax.set_ylabel(f"Frame {frame}", rotation=0, ha="right", va="center")
     fig.colorbar(
-        elevation, ax=axes[:3], shrink=0.8, label="Elevation (benchmark units)"
+        elevation, ax=axes[:, :3], shrink=0.8, label="Elevation (benchmark units)"
     )
-    fig.colorbar(error, ax=axes[3:], shrink=0.9, label="Absolute error")
+    fig.colorbar(error, ax=axes[:, 3:], shrink=0.9, label="Absolute error")
     fig.savefig(OUT / "validation_fields.pdf", dpi=300)
     plt.close(fig)
 

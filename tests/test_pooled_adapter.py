@@ -179,6 +179,16 @@ def test_reference_row_subset_remaps_ids_and_balances_pair(tmp_path: Path):
     }
 
 
+def test_reference_row_subset_supports_one_reference(tmp_path: Path):
+    root = tmp_path / "train"
+    _write_pooled_root(root, scenario_ids=tuple(str(index) for index in range(4)))
+    dataset = PooledReferenceRowSubsetDataset(root, ("boussinesq",))
+
+    assert dataset.reference_names == ("boussinesq",)
+    assert len(dataset) == 4
+    assert {dataset[index]["reference_index"] for index in range(len(dataset))} == {0}
+
+
 def test_conditioned_channel_contract_is_explicit(tmp_path: Path):
     root = tmp_path / "conditioned"
     _write_pooled_root(root, channels=4)

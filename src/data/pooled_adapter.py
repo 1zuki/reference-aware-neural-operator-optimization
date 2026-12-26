@@ -400,9 +400,9 @@ class PooledReferenceDataset(Dataset):
         if len(set(solvers)) != len(solvers) or not solvers:
             raise ValueError("expected_solvers must be non-empty and canonical-unique")
         split = str(manifest.get("split", ""))
-        if split not in {"train", "val"}:
+        if split not in {"train", "val", "test"}:
             raise ValueError(
-                f"PooledReferenceDataset only permits train/val, got {split!r}"
+                f"PooledReferenceDataset only permits train/val/test, got {split!r}"
             )
         if not bool(manifest.get("sharded")):
             raise ValueError(f"Expected a sharded parent dataset: {root}")
@@ -674,8 +674,8 @@ class PooledReferenceRowSubsetDataset(Dataset):
         fast_cache_dir: str | Path | None = None,
     ):
         requested = tuple(_canonical_solver_name(value) for value in reference_names)
-        if len(requested) < 2 or len(set(requested)) != len(requested):
-            raise ValueError("reference_names must contain at least two unique references")
+        if not requested or len(set(requested)) != len(requested):
+            raise ValueError("reference_names must contain at least one unique reference")
         base = PooledReferenceRowDataset(root, fast_cache_dir=fast_cache_dir)
         available = set(base.reference_names)
         unknown = sorted(set(requested) - available)

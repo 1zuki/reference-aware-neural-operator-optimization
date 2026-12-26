@@ -7,12 +7,11 @@ import argparse
 import csv
 import json
 import sys
-from collections import defaultdict
 from pathlib import Path
 
 import numpy as np
 import torch
-from torch.utils.data import DataLoader, Dataset, Subset
+from torch.utils.data import DataLoader, Dataset
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
@@ -72,14 +71,12 @@ def _validation_metadata(root: Path) -> tuple[dict[str, float], dict[int, str], 
 
 
 def _indices(root: Path, dataset: Dataset) -> dict[str, list[int]]:
-    scenario_strength, row_solver, row_strength = _validation_metadata(root)
+    scenario_strength, row_solver, _ = _validation_metadata(root)
     threshold = float(np.quantile(np.asarray(list(scenario_strength.values())), 0.75))
     high = {sid for sid, value in scenario_strength.items() if value >= threshold}
-    if len(scenario_strength) != 1000 or len(high) != 250:
-        raise ValueError(
-            "Expected the frozen validation contract to contain 1,000 scenarios "
-            "and 250 upper-quartile high-strength scenarios"
-        )
+    expected_scenarios = 2500 if "test" in {part.casefold() for part in root.resolve().parts} else 1000
+    if len(scenario_strength) != expected_scenarios or len(high) != expected_scenarios // 4:
+        raise ValueError(f"Unexpected split contract: scenarios={len(scenario_strength)}, high_strength={len(high)}")
     slices = {
         "all_validation": list(range(len(dataset))),
         "reference_hydrostatic": [],
@@ -87,6 +84,9 @@ def _indices(root: Path, dataset: Dataset) -> dict[str, list[int]]:
         "reference_boussinesq": [],
         "iid_high_strength_q75": high,
     }
+    for index in range(len(dataset)):
+        solver = row_solver[index]
+        slices[f"reference_{solver}"].append(index)
     slices["metadata"] = {"high_strength_threshold": threshold, "high_strength_scenarios": len(high)}
     return slices
 
@@ -169,6 +169,37 @@ def _evaluate(model, loader, device: torch.device, reference_count: int, accumul
     return {name: _finalize_accumulator(acc) for name, acc in accumulators.items()}, scenario_scores
 
 
+def _evaluate_forced_reference(model, loader, device: torch.device, forced_reference: int) -> dict:
+    """Score each target reference while forcing one conditioning ID."""
+    error = torch.zeros(3, 50, dtype=torch.float64)
+    target = torch.zeros_like(error)
+    count = torch.zeros_like(error)
+    with torch.no_grad():
+        for batch in loader:
+            x = batch["x"].to(device)
+            y = batch["y"].to(device)
+            target_ref = batch["reference_index"].to(device)
+            forced_ref = torch.full_like(target_ref, int(forced_reference))
+            prediction = model(x, forced_ref)
+            delta = prediction - y
+            for index in range(3):
+                mask = target_ref == index
+                if bool(mask.any()):
+                    error[index] += delta[mask].square().sum(dim=(-1, -2)).sum(dim=0).cpu().double()
+                    target[index] += y[mask].square().sum(dim=(-1, -2)).sum(dim=0).cpu().double()
+                    count[index] += delta[mask].shape[0] * delta.shape[-1] * delta.shape[-2]
+    rel_l2 = error.sqrt() / target.sqrt().clamp_min(1e-12)
+    return {
+        "forced_reference": REFERENCE_NAMES[forced_reference],
+        "reference_rel_l2": [
+            float(error[index].sum().sqrt() / target[index].sum().sqrt().clamp_min(1e-12))
+            for index in range(3)
+        ],
+        "horizon_rel_l2": rel_l2.tolist(),
+        "mean_reference_rel_l2": float(rel_l2.mean(dim=1).mean().item()),
+    }
+
+
 def _update(accumulator: dict, delta: torch.Tensor, target: torch.Tensor, ref: torch.Tensor, reference_count: int) -> None:
     for index in range(reference_count):
         mask = ref == index
@@ -224,9 +255,17 @@ def main() -> None:
     parser.add_argument("--runs-root", type=Path, default=ROOT / "experiments/published_optimizers_256")
     parser.add_argument("--output", type=Path, default=ROOT / "results/frozen_transfer/summary.json")
     parser.add_argument("--device", default="cuda")
+    parser.add_argument("--allow-test", action="store_true")
+    parser.add_argument("--expected-checkpoints", type=int, default=26)
     parser.add_argument("--fast-cache", type=Path)
+    parser.add_argument(
+        "--wrong-id-output",
+        type=Path,
+        help="also evaluate all nine target/conditioning ID mappings",
+    )
     args = parser.parse_args()
-    if args.data_root.resolve().name.casefold() == "test" or "test" in {part.casefold() for part in args.data_root.resolve().parts}:
+    is_test = args.data_root.resolve().name.casefold() == "test" or "test" in {part.casefold() for part in args.data_root.resolve().parts}
+    if is_test and not args.allow_test:
         raise ValueError("Frozen transfer evaluation refuses test paths")
     device = resolve_device(args.device)
     base = PooledReferenceRowDataset(args.data_root, fast_cache_dir=args.fast_cache)
@@ -239,9 +278,10 @@ def main() -> None:
     loader_kwargs = {"batch_size": 63, "shuffle": False, "num_workers": 0, "pin_memory": device.type == "cuda"}
     results = {}
     scenario_results = {}
+    wrong_id_results = {}
     completed = sorted(args.runs_root.glob("*/seed_*/best.pt"))
-    if len(completed) != 26:
-        raise ValueError(f"Expected 26 completed frozen checkpoints, found {len(completed)}")
+    if len(completed) != args.expected_checkpoints:
+        raise ValueError(f"Expected {args.expected_checkpoints} completed frozen checkpoints, found {len(completed)}")
     for checkpoint in completed:
         condition = checkpoint.parent.parent.name
         run_dir = checkpoint.parent
@@ -257,6 +297,13 @@ def main() -> None:
         for name in slices:
             results[condition][name] = results[condition].get(name, [])
             results[condition][name].append({"seed": int(run_dir.name.split("_")[-1]), **evaluated[name]})
+        if args.wrong_id_output is not None:
+            wrong_id_results.setdefault(condition, {})[str(run_dir.name.split("_")[-1])] = {
+                "forced_reference": [
+                    _evaluate_forced_reference(model, loader, device, reference)
+                    for reference in range(3)
+                ],
+            }
         del model
         if device.type == "cuda":
             torch.cuda.empty_cache()
@@ -265,7 +312,8 @@ def main() -> None:
         for splits in results.values()
     ):
         raise ValueError("Frozen transfer result roster is incomplete")
-    aggregate = {"schema_version": "frozen-transfer.v1", "split": "validation", "high_strength_definition": "upper quartile of unique validation scenarios", "high_strength_threshold": metadata["high_strength_threshold"], "high_strength_scenarios": metadata["high_strength_scenarios"], "results": {}}
+    split_name = "test" if is_test else "validation"
+    aggregate = {"schema_version": "frozen-transfer.v1", "split": split_name, "high_strength_definition": "upper quartile of unique scenarios", "high_strength_threshold": metadata["high_strength_threshold"], "high_strength_scenarios": metadata["high_strength_scenarios"], "results": {}}
     for condition, splits in results.items():
         aggregate["results"][condition] = {}
         for name, rows in splits.items():
@@ -286,6 +334,20 @@ def main() -> None:
     args.output.write_text(json.dumps(aggregate, indent=2) + "\n")
     scenario_output = args.output.with_name("scenario_scores.json")
     scenario_output.write_text(json.dumps({"scenario_strength": scenario_strength, "runs": scenario_results}, indent=2) + "\n")
+    if args.wrong_id_output is not None:
+        args.wrong_id_output.parent.mkdir(parents=True, exist_ok=True)
+        args.wrong_id_output.write_text(
+            json.dumps(
+                {
+                    "schema_version": "wrong-conditioning-id.v1",
+                    "split": split_name,
+                    "reference_names": list(REFERENCE_NAMES),
+                    "runs": wrong_id_results,
+                },
+                indent=2,
+            )
+            + "\n"
+        )
     try:
         _plot(aggregate["results"], args.output.parent / "frozen_transfer")
         figure_status = " and figures"
