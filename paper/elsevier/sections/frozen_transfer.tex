@@ -24,7 +24,7 @@ CAGrad--MAdam--Adam & 3 & 0.2503 & 0.2319 & 0.2547 & 0.2642 & 0.2721\\
 \end{tabular}
 \end{table*}
 
-ConFIG--AdamW has the lowest descriptive mean in the held-out test table, with a reference-averaged relative-$L_2$ value of 0.2484 versus 0.2539 for AdamW. Its lower value is also visible in each reference column. The difference is descriptive because the pool is inherited from the parent benchmark, the number of independent training seeds is limited, and the CAGrad--AdamW/CAGrad--Adam pair contains duplicated checkpoints. The test result is held-out evidence relative to the present campaign, not an independent replication or a new optimizer-selection claim.
+In Table~\ref{tab:test-summary}, ConFIG--AdamW has the lowest reference-averaged test error (0.2484 versus 0.2539 for AdamW) and a lower error than AdamW on each reference. The difference is descriptive because the pool is inherited from the parent benchmark, the number of independent training seeds is limited, and the CAGrad--AdamW/CAGrad--Adam pair contains duplicated checkpoints. The test result is held-out evidence relative to the present campaign, not an independent replication or a new optimizer-selection claim.
 
 The relevant replication unit is the training seed, not the checkpoint file or the 2,500 test scenarios. Table~\ref{tab:test-seed-paired} reports the five seed-level reference averages for the primary ConFIG--AdamW versus AdamW comparison. All five seeds are shared. The paired difference is negative for every seed, with a descriptive mean of $-0.00548$. We do not attach a formal optimizer-generalization interval to this small set, and the table does not correct for the six labeled conditions explored in the study.
 
@@ -93,7 +93,7 @@ For each candidate and population we draw 5,000 bootstrap samples with replaceme
 \label{fig:frozen-transfer}
 \end{figure*}
 
-ConFIG improves 678 of 1,000 scenarios and 147 of 250 high-strength scenarios. Its mean differences are $-0.00675$ with interval $[-0.00791,-0.00557]$ and $-0.00516$ with interval $[-0.00719,-0.00312]$, respectively. These are equal-scenario averages, explaining why their magnitudes differ from the changes in Table~\ref{tab:frozen-transfer}. The high-strength sample is nested in the full pool. Comparing the overlap of the intervals would not test an interaction with source strength.
+Table~\ref{tab:bootstrap} reports how often each candidate improves on AdamW, while Figure~\ref{fig:frozen-transfer}(a,b) shows the uncertainty in the mean differences. ConFIG improves 678 of 1,000 scenarios and 147 of 250 high-strength scenarios. Its mean differences are $-0.00675$ with interval $[-0.00791,-0.00557]$ and $-0.00516$ with interval $[-0.00719,-0.00312]$, respectively. These are equal-scenario averages, explaining why their magnitudes differ from the changes in Table~\ref{tab:frozen-transfer}. The high-strength sample is nested in the full pool. Comparing the overlap of the intervals would not test an interaction with source strength.
 
 PCGrad illustrates why the mean and win fraction are complementary. It improves fewer than half of the full-pool scenarios despite a negative average difference. The gains on the improved cases outweigh the losses on the others. In the upper quartile only 84 of 250 cases improve. The mean difference there is $+0.00351$, with interval $[+0.00216,+0.00484]$. Both the sign and the reduced win fraction argue against choosing PCGrad for this subgroup on the basis of its full-pool mean.
 

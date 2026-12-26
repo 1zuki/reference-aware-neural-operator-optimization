@@ -8,7 +8,7 @@ This check also clarifies the role of the reference solvers. The model is not as
 
 \subsection{Accuracy across the completed training runs}
 
-The completed comparison contains 28 checkpoints: five AdamW runs, five CAGrad--AdamW runs, five PCGrad--AdamW runs, five ConFIG--AdamW runs, five CAGrad--Adam runs, and three CAGrad--MAdam--Adam runs. Every included run reached epoch 256. For the two earlier seed-18 runs we reconstructed the selected metrics from their histories. The five CAGrad--AdamW checkpoints are bitwise identical to the corresponding CAGrad--Adam checkpoints. This is a provenance limitation, not evidence that the two optimizer labels independently produce the same result.
+Table~\ref{tab:optimizer-summary} compares validation error and training cost across 28 completed runs. Each condition has five seeds except CAGrad--MAdam--Adam, which has three. Every run reached epoch 256. For the two earlier seed-18 runs we reconstructed the selected metrics from their histories. The five CAGrad--AdamW checkpoints are bitwise identical to the corresponding CAGrad--Adam checkpoints. Their agreement therefore does not constitute independent evidence.
 
 \begin{table*}[t]
 \centering
@@ -29,22 +29,22 @@ CAGrad--MAdam--Adam & 3 & 0.2420 & 0.2568 & 165.7 & 11.78 & 3.0\\
 \end{tabular}
 \end{table*}
 
-ConFIG--AdamW has the lowest descriptive mean and worst-reference error in the completed comparison. Its mean worst-reference error is 0.0039 lower than AdamW, about 1.5\% relative to the AdamW summary. This is an observed validation signal, not a definitive optimizer ranking: the CAGrad--AdamW/CAGrad--Adam checkpoint files are duplicated across shared seeds, and the difference is small compared with the observed run-to-run spread.
+ConFIG--AdamW has the lowest descriptive mean and worst-reference error. Figure~\ref{fig:optimizer-quality-cost} shows the trade-off: compared with AdamW, its mean worst-reference error is 0.0039 lower (about 1.5\%), but its mean training time rises from 4.20 to 10.65 hours. These times span different execution platforms, so the difference is not an isolated measure of optimizer overhead.
 
-\begin{figure*}[t]
+\begin{figure*}[pos=!t]
 \centering
-\includegraphics[width=0.88\textwidth]{optimizer_quality_cost.pdf}
+\includegraphics[width=0.78\textwidth]{optimizer_quality_cost.pdf}
 \caption{Accuracy--cost view of the completed comparison. Each point is a condition mean across its available completed seeds. The displayed axes are restricted to the observed ranges to make the condition differences legible; lower is better on both axes. Wall time includes the measured execution platform and loader behavior.}
 \label{fig:optimizer-quality-cost}
 \end{figure*}
 
 \subsection{The three references remain visible}
 
-The Hydrostatic component is the smallest and the Boussinesq component is the largest for every condition. This ordering is not hidden by the pooled metric. The optimizer comparison therefore asks whether one update can improve all three components together, not whether it can optimize a single anonymous average.
+Figure~\ref{fig:reference-specific} separates the three errors for each optimizer. Hydrostatic has the smallest error and Boussinesq the largest in every condition. A lower worst-reference score therefore reflects better Boussinesq prediction, not a change in which reference limits performance.
 
-\begin{figure*}[t]
+\begin{figure*}[pos=!t]
 \centering
-\includegraphics[width=0.88\textwidth]{reference_specific_metrics.pdf}
+\includegraphics[width=0.78\textwidth]{reference_specific_metrics.pdf}
 \caption{Reference-specific validation errors averaged across completed seeds. The y-axis is restricted to $[0.20,0.275]$ to make the differences between conditions visible; the bars therefore do not start at zero. The Boussinesq target is the limiting component for all six optimizer conditions.}
 \label{fig:reference-specific}
 \end{figure*}
@@ -112,6 +112,7 @@ MAdam has only three pairs. On seeds 18, 101 and 137, the mean selected differen
 
 Finally, we compare epoch 256 directly for both members of each pair, without checkpoint selection. In every one of the 28 runs the final worst-reference score exceeds the retained score by at least 0.0022. ConFIG's larger final-epoch advantage therefore reflects a relative difference between two deteriorating endpoints. It is not evidence that the final ConFIG model should replace the retained one.
 
+\FloatBarrier
 \subsection{Observed runtime across available platforms}
 
 Figure~\ref{fig:runtime-platforms} groups the 26 runs with audited platform metadata by execution setting. Device logs identify the RTX 4050 Laptop GPU for seed 18 and a single H200 $1g.18gb$ MIG partition for seeds 101 and 137. We retain the recorded desktop designation for seeds 36 and 67. These ten runs lack per-run device logs, so we cannot independently confirm the reported RTX 5070 Ti model from those records. The two earlier seed-18 runs are included in the summary table but not this platform plot because their platform metadata is incomplete.
@@ -150,7 +151,7 @@ CAGrad--MAdam--Adam & 0.2420 & 0.3117 & +0.0697 \\
 \end{tabular}
 \end{table*}
 
-The diagonal values reproduce the ordinary reference-specific results. The penalty remains close to 0.069 for every optimizer condition. For AdamW, the mean target-error matrix across its four seeds is
+Table~\ref{tab:wrong-id} shows that even the better of the two incorrect IDs raises the error by about 0.069 in every condition. The diagonal of the following AdamW matrix gives the errors with the correct IDs, averaged over four seeds:
 \[
 \begin{pmatrix}
 0.2278 & 0.2920 & 0.4081\\
