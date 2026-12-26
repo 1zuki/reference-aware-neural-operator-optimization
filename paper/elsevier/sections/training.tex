@@ -1,23 +1,33 @@
 \section{Matched training protocol}
 \label{sec:training-protocol}
 
+\subsection{Turning paired targets into one learning problem}
+
+The processed training set contains three rows for each scenario: the same $[b,q,h_0]$ fields, one of the three reference codes, and the corresponding common-time trajectory. A batch therefore contains examples from all three target lanes, while the model parameters remain shared. For reference $r\in\{H,M,B\}$, let $\ell_r$ denote the horizon-weighted loss of the rows carrying that reference code. The baseline objective is the equal-reference mean
+\begin{equation}
+\mathcal{L}_{\mathrm{mean}}(\theta)=\frac{1}{3}\left(\ell_H(\theta)+\ell_M(\theta)+\ell_B(\theta)\right).
+\end{equation}
+This is the point where numerical disagreement becomes an optimization problem. The same parameters must reduce errors against three related, but non-identical, trajectories. AdamW differentiates this scalar mean once. The candidate methods preserve the same three losses but combine their gradients before the Adam-style parameter update.
+
+The reference-conditioned model was trained from scratch for every seed and optimizer condition. We did not pretrain one model on a preferred solver, copy a solver-specific checkpoint, or fine-tune the references in sequence. Every paired run starts from the same initial parameter digest for its seed, uses the same shuffled manifests and normalization, and differs only in the update rule and its required optimizer state. This design makes the reference-specific validation errors and the gradient diagnostics interpretable at a common model contract.
+
 \subsection{Balanced batches and paired runs}
 
 Every condition uses the same reference-conditioned FNO, train and validation manifests, normalization, batch protocol, learning-rate schedule and maximum epoch budget. Each epoch independently permutes the 10,000 rows within each reference. Each update draws 21 rows per reference and shuffles the resulting batch of 63. We use 476 complete batches, or 9,996 rows per reference per epoch. The remaining four rows per stream do not enter that epoch. Over 256 epochs this gives 121,856 optimizer steps per completed run.
 
 Balance here refers to counts. A batch does not generally contain three versions of each of 21 scenarios. For example, a Hydrostatic row and a Boussinesq row can have different source strengths as well as different solver labels. Consequently, training gradients can disagree because of the sampled inputs, even before any effect of the numerical reference. We recover exact scenario pairing during validation, where all three rows are available for each case.
 
-We use seed identifiers 18, 36, 67, 101 and 137. Neither AdamW nor CAGrad--AdamW has a completed seed-18 run. CAGrad--MAdam--Adam lacks seeds 36 and 67. The other three conditions cover all five seeds. Within each seed, the recorded initial parameter digests agree across the available conditions. This controls the starting weights in paired comparisons without assuming identical subsequent trajectories.
+We use seed identifiers 18, 36, 67, 101 and 137. AdamW and CAGrad--AdamW include seed 18 from an earlier completed set of runs; CAGrad--MAdam--Adam includes only seeds 18, 101 and 137. All conditions except CAGrad--MAdam--Adam cover all five seeds. Within each seed, the recorded initial parameter digests agree across the available conditions. This controls the starting weights in paired comparisons without assuming identical subsequent trajectories. A provenance audit found that the selected CAGrad--AdamW and CAGrad--Adam checkpoints are bitwise identical for all five shared seeds, despite different stored configuration fields. We report both labels because both sets of files exist, but do not treat them as independent optimizer evidence.
 
 \subsection{Loss and checkpoint rule}
 
-The objective is a horizon-weighted mean-squared error:
+The per-reference objective is a horizon-weighted mean-squared error:
 \begin{equation}
 \mathcal{L}=\frac{\sum_{t=1}^{50}w_t\operatorname{MSE}_t}{\sum_{t=1}^{50}w_t},\qquad
 w_t=0.8+1.2\left(\frac{t-1}{49}\right)^{1.7}.
 \end{equation}
 Later frames receive greater weight because long-horizon propagation is the central surrogate task. AdamW uses learning rate $5\times10^{-4}$, weight decay $10^{-6}$, gradient clipping at 1.0, and cosine decay to $5\times10^{-5}$.
 
-Each update uses one forward pass. Equal-reference AdamW differentiates the loss once. The other conditions differentiate the three masked losses separately on that forward graph and combine the results before clipping. Their backward-pass count is 365,568 per run, compared with 121,856 for AdamW. These counts measure differentiation calls, not floating-point operations.
+Each update uses one forward pass. Equal-reference AdamW differentiates the loss once. The other conditions differentiate the three masked losses separately on that forward graph, combine the resulting parameter gradients, and clip the combined direction before the outer optimizer step. Their backward-pass count is 365,568 per run, compared with 121,856 for AdamW. These counts measure differentiation calls, not floating-point operations. Across 256 epochs, both protocols process 7,676,928 conditioned training rows and make 121,856 optimizer steps; the multi-gradient methods therefore spend their additional budget on backward calls rather than on more examples or parameter updates.
 
-After each epoch we compute the pooled validation relative $L_2$ error. The first epoch sets the incumbent. An epoch replaces it only if its score is more than $10^{-4}$ below the incumbent score. This rule matters when several epochs give nearly identical errors. For example, AdamW seed 67 retains epoch 110 even though epoch 139 has the smallest unthresholded value. We replayed this rule on the 256 recorded epochs of each run and recovered all 26 saved selections. We did not select on the worst reference, the high-strength subset or the test pool.
+After each epoch we compute the pooled validation relative $L_2$ error. The first epoch sets the current best checkpoint. An epoch replaces it only if its score is more than $10^{-4}$ below the current best score. This rule matters when several epochs give nearly identical errors. For example, AdamW seed 67 retains epoch 110 even though epoch 139 has the smallest unthresholded value. We applied this rule to all 256 epochs and recovered all 28 selected checkpoints. We did not select on the worst reference, the high-strength subset, or the test set.

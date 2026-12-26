@@ -1,15 +1,62 @@
-\section{Frozen-checkpoint transfer and high-strength behavior}
+\section{Frozen-checkpoint evaluation and high-strength behavior}
 \label{sec:frozen-transfer}
+
+\subsection{Held-out evaluation relative to the optimizer campaign}
+
+After the validation analyses and checkpoint choices were fixed, we evaluated the inherited parent test pool without updating any weights. This pool contains 2,500 scenarios, three conditioned rows per scenario, 7,500 rows in total, 59 shards, and 50 output frames of size $64\times64$. It was not freshly generated or independently reserved for this optimizer study. The repository protocol identifies it as an existing parent test pool. We found no evidence that it was accessed during the present optimizer campaign, but the available protocol does not support the stronger claim that it was unused throughout the parent research program. Every checkpoint was evaluated with the reference ID stored in its test row. No checkpoint was reselected, and the test values did not change the optimizer comparison. The evaluation covers 28 completed checkpoints. Because the CAGrad--AdamW and CAGrad--Adam checkpoints are identical for all five shared seeds, their equal test values must be interpreted as duplicated evidence from the stored checkpoints rather than independent replication.
+
+\begin{table*}[t]
+\centering
+\caption{Evaluation on the inherited parent test pool without further training. Values are means across the available completed checkpoints for each labeled condition. We average the three reference errors equally within each run, not by target energy as in checkpoint selection. The pool was evaluated once after the validation analysis and checkpoint choices were fixed.}
+\label{tab:test-summary}
+\small
+\begin{tabular}{lrrrrrr}
+\toprule
+Condition & checkpoints & $E_{\rm mean}$ & Hydrostatic & MUSCL-HR & Boussinesq & strongest quartile\\
+\midrule
+AdamW & 5 & 0.2539 & 0.2364 & 0.2586 & 0.2667 & 0.2711\\
+CAGrad--AdamW & 5 & 0.2505 & 0.2315 & 0.2551 & 0.2649 & 0.2700\\
+PCGrad--AdamW & 5 & 0.2532 & 0.2360 & 0.2577 & 0.2658 & 0.2732\\
+ConFIG--AdamW & 5 & \textbf{0.2484} & \textbf{0.2301} & \textbf{0.2528} & \textbf{0.2624} & \textbf{0.2673}\\
+CAGrad--Adam & 5 & 0.2505 & 0.2315 & 0.2551 & 0.2649 & 0.2700\\
+CAGrad--MAdam--Adam & 3 & 0.2503 & 0.2319 & 0.2547 & 0.2642 & 0.2721\\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+ConFIG--AdamW has the lowest descriptive mean in the held-out test table, with a reference-averaged relative-$L_2$ value of 0.2484 versus 0.2539 for AdamW. Its lower value is also visible in each reference column. The difference is descriptive because the pool is inherited from the parent benchmark, the number of independent training seeds is limited, and the CAGrad--AdamW/CAGrad--Adam pair contains duplicated checkpoints. The test result is held-out evidence relative to the present campaign, not an independent replication or a new optimizer-selection claim.
+
+The relevant replication unit is the training seed, not the checkpoint file or the 2,500 test scenarios. Table~\ref{tab:test-seed-paired} reports the five seed-level reference averages for the primary ConFIG--AdamW versus AdamW comparison. All five seeds are shared. The paired difference is negative for every seed, with a descriptive mean of $-0.00548$. We do not attach a formal optimizer-generalization interval to this small set, and the table does not correct for the six labeled conditions explored in the study.
+
+\begin{table}[t]
+\centering
+\caption{Seed-level reference-averaged relative-$L_2$ scores on the inherited parent test pool. The paired difference is ConFIG--AdamW minus AdamW; negative values favor ConFIG--AdamW. These five seeds are the independent training units for this primary comparison.}
+\label{tab:test-seed-paired}
+\small
+\begin{tabular}{rrrr}
+\toprule
+Seed & AdamW & ConFIG--AdamW & Difference \\
+\midrule
+18 & 0.254230 & 0.246159 & $-0.008071$ \\
+36 & 0.251751 & 0.246140 & $-0.005611$ \\
+67 & 0.252517 & 0.246459 & $-0.006058$ \\
+101 & 0.254489 & 0.253557 & $-0.000932$ \\
+137 & 0.256468 & 0.249748 & $-0.006720$ \\
+\midrule
+Mean & 0.253891 & 0.248413 & $-0.005478$ \\
+\bottomrule
+\end{tabular}
+\end{table}
 
 \subsection{Does the ordering persist for stronger sources?}
 
-We evaluated the 26 retained checkpoints without further optimization. Each of the 1,000 validation scenarios contributes one row for each reference, giving 3,000 predictions per checkpoint. We use ``transfer'' to mean applying the same checkpoint and scoring rule to a subgroup without adapting the model. The subgroup already contributed to validation during training.
+The frozen validation analyses use the original 26 checkpoints. They exclude the two earlier seed-18 runs for AdamW and CAGrad--AdamW, which are included in the full history and test comparisons. This explains why the AdamW worst-reference validation error here is 0.2601 rather than 0.2598. Each of the 1,000 validation scenarios contributes one row for each reference, giving 3,000 predictions per checkpoint. We apply the same scoring rule to a source-strength subgroup without adapting the model. The subgroup already contributed to validation during training.
 
 We rank unique scenarios by the source coefficient $s$ from Section~\ref{sec:data-generation}. The upper quartile starts at approximately 0.25438 and contains 250 scenarios, or 750 conditioned rows. All three rows enter or leave the subgroup together. Strength describes the multiplier of the initial source template. It does not measure the maximum wave height attained during propagation, which also depends on the template and bathymetry.
 
 \begin{table*}[t]
 \centering
-\caption{Frozen-checkpoint validation transfer. Values are means across the available completed seeds. Lower relative $L_2$ is better. The high-strength slice is the upper quartile of unique validation scenarios by source strength.}
+\caption{Frozen validation subset: four seeds for AdamW and CAGrad--AdamW, three for CAGrad--MAdam--Adam and five otherwise. Lower relative $L_2$ is better. The high-strength subset is the upper quartile of unique validation scenarios by source strength.}
 \label{tab:frozen-transfer}
 \small
 \begin{tabular}{lrrrrr}
@@ -37,12 +84,12 @@ D_{ic}=\frac{1}{3|J_c|}\sum_{j\in J_c}\sum_{r=1}^3
 \end{equation}
 Each scenario contributes one value regardless of the number of seeds. Negative values favor the candidate. The win fraction counts the proportion with $D_{ic}<0$; it does not require every seed or every reference to improve. The four common seeds are 36, 67, 101 and 137, except for the MAdam comparison, which uses only 101 and 137.
 
-For each candidate and population we draw 5,000 bootstrap samples with replacement, each as large as the original scenario set. We report the 2.5th and 97.5th percentiles of the sample means. We keep the checkpoint roster and subgroup membership fixed. Resampling the 3,000 rows separately would break the dependence between predictions of the same wave. Resampling the 50 frames would similarly mistake repeated measurements for independent cases.
+For each candidate and population we draw 5,000 bootstrap samples with replacement, each as large as the original scenario set. We report the 2.5th and 97.5th percentiles of the sample means. We keep the checkpoint set and subgroup membership fixed. Resampling the 3,000 rows separately would break the dependence between predictions of the same wave. Resampling the 50 frames would similarly mistake repeated measurements for independent cases.
 
 \begin{figure*}[t]
 \centering
 \includegraphics[width=\textwidth]{frozen_transfer.pdf}
-\caption{Paired relative $L_2$ differences from AdamW, in thousandths. Negative values favor the candidate. Panels (a) and (b) show mean scenario differences and 95\% bootstrap intervals for 1,000 and 250 cases. Panel (c) shows frame-specific differences of reference means, without intervals. ConFIG, CAGrad and PCGrad use AdamW and four paired seeds. CAGrad + MAdam uses Adam and two pairs. The coincident CAGrad--Adam control is omitted.}
+\caption{Paired relative $L_2$ differences from AdamW, in thousandths. Negative values favor the candidate. Panels (a) and (b) show mean scenario differences and 95\% bootstrap intervals for 1,000 and 250 cases. Panel (c) shows frame-specific differences of reference means, without intervals. ConFIG, CAGrad, and PCGrad use AdamW and four paired seeds. CAGrad + MAdam uses Adam and two paired seeds. The coincident CAGrad--Adam control is omitted.}
 \label{fig:frozen-transfer}
 \end{figure*}
 

@@ -13,6 +13,7 @@ import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
 RUNS = ROOT / "experiments/published_optimizers_256"
+PARENT_RUNS = ROOT / "experiments/cagrad_parent_256"
 OUT = ROOT / "paper/elsevier/figures"
 TABLES = ROOT / "paper/elsevier/tables"
 
@@ -29,8 +30,31 @@ ORDER = list(LABELS)
 
 def load_rows() -> list[dict]:
     rows = []
-    for path in sorted(RUNS.glob("*/*/result.json")):
-        data = json.loads(path.read_text())
+    paths = sorted(RUNS.glob("*/*/result.json"))
+    for condition in ("adamw", "cagrad_adamw"):
+        parent = PARENT_RUNS / condition / "seed_18" / "history.json"
+        if parent.is_file() and not (RUNS / condition / "seed_18" / "result.json").is_file():
+            paths.append(parent)
+    for path in paths:
+        if path.name == "result.json":
+            data = json.loads(path.read_text())
+        else:
+            history = json.loads(path.read_text())
+            if [row["epoch"] for row in history] != list(range(1, 257)):
+                raise ValueError(f"Incomplete 256-epoch history: {path}")
+            best = history[0]
+            for row in history[1:]:
+                if row["val"]["rel_l2"] < best["val"]["rel_l2"] - 1e-4:
+                    best = row
+            data = {
+                "best_epoch": best["epoch"],
+                "best_val": best["val"],
+                "resources": {
+                    "optimizer_steps": sum(row["train"]["optimizer_steps"] for row in history),
+                    "backward_passes": sum(row["train"]["backward_passes"] for row in history),
+                    "wall_time_s": sum(row["train"]["wall_time_s"] for row in history),
+                },
+            }
         val = data["best_val"]
         resources = data["resources"]
         condition = path.parts[-3]
@@ -62,7 +86,7 @@ def write_tables(rows: list[dict]) -> None:
         "optimizer_steps", "backward_passes", "wall_time_h",
     ]
     with (TABLES / "published_optimizer_results.csv").open("w", newline="") as f:
-        writer = csv.DictWriter(f, fieldnames=fields)
+        writer = csv.DictWriter(f, fieldnames=fields, lineterminator="\n")
         writer.writeheader()
         writer.writerows({k: row[k] for k in fields} for row in rows)
 
@@ -74,7 +98,7 @@ def write_tables(rows: list[dict]) -> None:
         "mean_wall_time_h", "backward_per_step", "mean_seconds_per_epoch",
     ]
     with (TABLES / "published_optimizer_summary.csv").open("w", newline="") as f:
-        writer = csv.DictWriter(f, fieldnames=summary_fields)
+        writer = csv.DictWriter(f, fieldnames=summary_fields, lineterminator="\n")
         writer.writeheader()
         for condition in ORDER:
             group = grouped[condition]
@@ -102,6 +126,9 @@ def plot_quality_cost(rows: list[dict]) -> None:
         ax.scatter(x, y, s=90, color=color, label=LABELS[condition], edgecolor="white", linewidth=0.8)
     ax.set_xlabel("Measured training time for 256 epochs (h)")
     ax.set_ylabel("Mean worst-reference relative $L_2$")
+    ax.set_xlim(3.5, 12.5)
+    ax.set_ylim(0.255, 0.2605)
+    ax.set_yticks(np.arange(0.255, 0.2601, 0.001))
     ax.grid(alpha=0.25)
     ax.legend(fontsize=8, frameon=False, ncol=2)
     fig.tight_layout()
@@ -124,6 +151,8 @@ def plot_reference_metrics(rows: list[dict]) -> None:
         ax.bar(x + (i - 1) * width, values[:, i], width, label=label)
     ax.set_xticks(x, [LABELS[c] for c in ORDER], rotation=28, ha="right")
     ax.set_ylabel("Mean reference-specific relative $L_2$")
+    ax.set_ylim(0.20, 0.275)
+    ax.set_yticks(np.arange(0.20, 0.276, 0.01))
     ax.grid(axis="y", alpha=0.25)
     ax.legend(frameon=False, ncol=3, fontsize=8)
     fig.tight_layout()
@@ -218,7 +247,7 @@ def plot_transfer() -> None:
 def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     rows = load_rows()
-    assert len(rows) == 26, f"expected 26 completed campaign runs, found {len(rows)}"
+    assert len(rows) == 28, f"expected 28 completed checkpoint artifacts, found {len(rows)}"
     write_tables(rows)
     plot_quality_cost(rows)
     plot_reference_metrics(rows)

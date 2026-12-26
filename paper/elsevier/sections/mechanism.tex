@@ -1,0 +1,27 @@
+\section{Mechanism and physical-diagnostic analysis}
+\label{sec:mechanism}
+
+The main comparison establishes a validation difference between update rules, but it does not identify why the difference occurs. We therefore performed additional diagnostic analyses with the same fixed checkpoints and validation population. The 26 checkpoints in the frozen validation subset predicted 1,000 scenarios for three references and 50 output frames. Archived normalized relative-$L_2$ scores were reproduced to within $10^{-6}$. No training or checkpoint reselection occurred. The inherited parent test pool was evaluated separately after these diagnostic analyses.
+
+\subsection{Disagreement did not predict the gain}
+
+For each scenario, we averaged normalized pairwise target disagreement over the three reference pairs. The ConFIG-minus-AdamW gain was reversed in sign for interpretation, so positive values favor ConFIG. The mean gain was 0.00675. Pearson correlation between disagreement and gain was $-0.025$ with a 95\% interval of $[-0.088,0.036]$; Spearman correlation was $-0.022$ with interval $[-0.085,0.040]$. After adjustment for target scale, source strength and terrain family, the slope was $-0.00018$ per disagreement standard deviation with interval $[-0.00210,0.00167]$. The highest-disagreement quartile did not differ clearly from the lowest quartile. These results do not support a monotonic disagreement-to-benefit mechanism.
+
+\subsection{Sampled raw gradients were positively aligned}
+
+At eight selected checkpoints, we differentiated the three reference losses on the same 50 batches of 20 scenarios. No negative pairwise cosine occurred in 600 AdamW-batch measurements or 600 ConFIG--AdamW-batch measurements. Mean pair cosines for AdamW were 0.950, 0.846 and 0.915 for Hydrostatic--MUSCL-HR, Hydrostatic--Boussinesq and MUSCL-HR--Boussinesq. The corresponding ConFIG--AdamW values were 0.951, 0.843 and 0.914.
+
+ConFIG increased the mean minimum cosine between its proposed direction and the three gradients from 0.9484 to 0.9587 on AdamW checkpoints. Its mean cosine across references decreased from 0.9658 to 0.9587. This is an update-geometry trade-off, not evidence that raw gradients were conflicting or that conflict resolution caused the final validation gain.
+
+\subsection{Late field error improved, but crest error did not clearly change}
+
+For seeds 36, 67, 101 and 137, we undo normalization and measure elevation in the original benchmark units. We average the late-frame RMSE over trajectories. The crest is the maximum signed elevation over all cells and frames; its timing is the first frame attaining that maximum. These quantities do not measure arrival at a particular gauge.
+
+ConFIG--AdamW reduced frames 41--50 RMSE from 0.001432 to 0.001373. The paired difference was $-0.000059$ with a 95\% scenario-bootstrap interval of $[-0.000065,-0.000053]$. Absolute global crest error changed from 0.010638 to 0.010651, with difference $+0.000014$ and interval $[-0.000106,+0.000131]$. Crest timing also showed no clear difference. The optimizer signal therefore concerns late field reconstruction under the reported loss, not a demonstrated improvement in peak prediction.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.92\textwidth]{phase_a_diagnostics.png}
+\caption{Frozen-checkpoint diagnostic analysis. Left: relative target disagreement versus the ConFIG--AdamW error difference; positive gains favor ConFIG--AdamW. Middle and right: pairwise reference-gradient cosines and the minimum cosine between each update direction and the reference gradients. H--M, H--B, and M--B denote Hydrostatic--MUSCL-HR, Hydrostatic--Boussinesq, and MUSCL-HR--Boussinesq. These validation-only measurements describe the sampled checkpoints and do not establish causality.}
+\label{fig:phase-a}
+\end{figure*}

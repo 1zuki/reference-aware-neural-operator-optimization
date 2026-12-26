@@ -1,17 +1,17 @@
-\section{From synthetic scenarios to common-time targets}
+\section{Constructing the paired numerical-reference dataset}
 \label{sec:data-generation}
 
-The benchmark begins with a simple promise: each numerical reference sees the same scenario. A scenario contains one bathymetry field, one source template, and metadata. The scenario is then advanced separately by Hydrostatic, MUSCL-HR, and a study-defined Boussinesq-type solver. Any difference between the resulting targets is therefore a difference between numerical references, not a change in the random input.
+The benchmark begins with a simple promise: each numerical reference sees the same scenario. A scenario contains one bathymetry field, one source template, one source-strength coefficient, and metadata. The same scenario is then advanced separately by three numerical references. This paired construction is the foundation of the study: any difference between the resulting trajectories is a reference difference, not a change in the random input. The references are not ranked against an absolute ground truth. They are alternative numerical approximations whose differences are part of the learning problem.
 
 \subsection{Bathymetry and source construction}
 
-Each master scenario is generated on a $384\times384$ grid, block-mean reduced to a $128\times128$ solver grid, padded by 32 cells on each side, and reduced after rollout to the $64\times64$ learning fields. Bathymetry is synthetic and fully wet. A low-frequency base field is combined with a smoothly warped coordinate field, a selected terrain morphology, Gaussian relief, ridge structures, and smoothed roughness. The final bed elevation $b(x,y)$ is rescaled to $[-10,-0.75]$. Terrain families are trench, continental, seamount, canyon, and island.
+Each master scenario is generated on a $384\times384$ grid. The master bathymetry and source are block-mean reduced in float64 to a $128\times128$ interior solver grid. The computational domain adds 32 cells on each side, so the numerical solver operates on a $192\times192$ buffered grid. After the rollout, the central $128\times128$ output region is reduced to the $64\times64$ learning field. Bathymetry is synthetic and fully wet. A low-frequency sloping base is combined with smoothly warped coordinates, Gaussian relief, ridge structures, and smoothed roughness. The final bed elevation $b(x,y)$ is rescaled to $[-10,-0.75]$. Terrain families are trench, continental, seamount, canyon, and island.
 
-The source template $q(x,y)$ is drawn from Gaussian, multi-Gaussian, dipole, fault, rough, and Okada-like families. The Okada-like family is a synthetic deformation pattern inspired by elastic half-space source models; it is not a rupture inversion. The recorded strength $s$ ranges from 0.10029 to 0.29974 in validation. It sets the initial elevation and depth:
+The source template $q(x,y)$ is drawn from Gaussian, multi-Gaussian, dipole, fault, rough, and Okada-like families. The Okada-like family is a synthetic deformation pattern inspired by elastic half-space source models; it is not a rupture inversion. A 16-cell master-grid taper reduces source discontinuities near the computational boundary. Rough sources are constrained to zero mean after tapering, and a spectral acceptance check rejects unresolved high-frequency candidates. The stored source retains its within-family amplitude variation; it is not independently normalized per sample. The recorded strength $s$ is sampled from $[0.15,0.30]$ in the generation configuration and sets the initial surface displacement and depth:
 \begin{equation}
 \eta_0=sq,\qquad h_0=\max\{-b+\eta_0,0\}.
 \end{equation}
-Initial horizontal momentum is zero. These fields are a reproducible benchmark device, not surveyed geography or an operational hazard forecast.
+Initial horizontal momentum is zero. The source template is normalized by the dataset generator before the strength coefficient is applied. These fields are a reproducible benchmark device, not surveyed geography or an operational hazard forecast.
 
 \begin{figure}[pos=!htbp]
 \centering
@@ -20,18 +20,41 @@ Initial horizontal momentum is zero. These fields are a reproducible benchmark d
 \label{fig:scenario-gallery}
 \end{figure}
 
-\subsection{Three references and common output times}
+\subsection{The three reference solvers}
 
-Hydrostatic and MUSCL-HR use adaptive shallow-water steps. The Boussinesq reference uses its own CFL-selected step. None of the solvers is declared physically correct by construction. Instead, the three trajectories form the target family that the surrogate must represent.
+The first reference is the study's hydrostatic shallow-water solver with radiation boundaries and reference CFL 0.1125. The second is the MUSCL-HR shallow-water reference, also with radiation boundaries and reference CFL 0.225. The third is the Boussinesq reference, with open boundaries, reference CFL 0.35, sparse-LU preconditioning, strict linear-solver failure handling, and no time filter. The first two references use a hydrostatic shallow-water governing-equation family; the Boussinesq lane includes dispersive effects absent from a hydrostatic formulation. The lanes also differ in their numerical discretization and solver-specific implementation details. All three use elapsed-time-consistent sponge settings. These are the exact solver lanes used to construct the learning targets. None is declared physically correct by construction; together they define the target family that the surrogate must represent.
+
+The solvers advance with their own natural time steps and stability limits. Quality gates reject non-finite states, negative depth beyond tolerance, excessive elevation or velocity, post-step CFL violations, sanitization, projection, velocity clipping, and failed Boussinesq linear solves. A rejected rollout does not become a training example. This keeps numerical failure separate from model error.
+
+\subsection{Natural-time rollouts and common-time extraction}
 
 The solvers retain their natural internal time steps. We request 50 outputs at
 \begin{equation}
 t_k=8.4k,\qquad k=1,\ldots,50,
 \end{equation}
-ending at benchmark time 420. If a requested time lies between two solver states, we linearly interpolate the surface elevation between those states. This interpolation occurs only during output extraction. It is not fed back into the solver and does not impose a shared internal step.
+ending at benchmark time 420. Let $(\tau_j,\eta_j)$ and $(\tau_{j+1},\eta_{j+1})$ be the two native solver states surrounding $t_k$. The stored target is
+\begin{equation}
+Y(t_k)=(1-\alpha)\eta_j+\alpha\eta_{j+1},\qquad
+\alpha=\frac{t_k-\tau_j}{\tau_{j+1}-\tau_j}.
+\end{equation}
+This interpolation occurs only during output extraction. It is not fed back into the solver and does not impose a shared internal step. The common-time contract therefore aligns the comparison times without erasing differences in the natural solver trajectories.
 
-The processed benchmark contains 10,000 training scenarios, 1,000 validation scenarios, and 2,500 prior-test scenarios per reference. The train and validation pools are used in this paper. The held-out test pool remains closed. Generation rejects non-finite states, positivity violations, excessive amplitudes or velocities, sanitization, clipping, post-step CFL failures, and Boussinesq linear-solver failures.
+The processed benchmark contains 10,000 training scenarios, 1,000 validation scenarios, and 2,500 scenarios in the inherited parent test pool per reference. The train and validation pools support model fitting and checkpoint selection. The test pool is an existing parent-benchmark pool, not a fresh test set generated independently for this optimizer study. It was not used to select an optimizer or checkpoint in the present campaign; we therefore report it as held-out evaluation relative to this campaign, not as an independent replication of the full research program. Generation rejects non-finite states, positivity violations, excessive amplitudes or velocities, sanitization, clipping, post-step CFL failures, and Boussinesq linear-solver failures.
 
 \subsection{Learning representation and lineage}
 
-The learning input is the three-channel tensor $[b,q,h_0]$ together with the reference identity and two normalized spatial coordinates. The target is the 50-frame elevation trajectory. Normalization statistics are fit on training data only and reused for validation. Scenario identifiers, reference names, source and bathymetry families, normalization statistics, and source-lineage hashes are retained with the processed shards.
+The learning input is the three-channel tensor $[b,q,h_0]$ together with the reference identity and two normalized spatial coordinates. The target is the 50-frame elevation trajectory on the $64\times64$ crop. The three reference rollouts are first stored as matched rows for each scenario; the conditioned preprocessing then repeats the same scenario fields with the corresponding reference identity. For each input or target channel $x$, training-only standardization uses
+\begin{equation}
+\widetilde{x}=\frac{x-\mu_x}{\sqrt{\sigma_x^2+\epsilon}},\qquad \epsilon=10^{-6}.
+\end{equation}
+The fitted statistics are reused unchanged for validation. The target statistics are shared across the three reference lanes in the conditioned contract. Scenario identifiers, reference names, source and bathymetry families, normalization statistics, and source-lineage hashes are retained with the processed shards.
+
+The conditioned contract has 30,000 training rows and 3,000 validation rows: three reference rows per scenario. The target tensor has shape $50\times64\times64$. The physical input order is bathymetry, source, and initial depth; the fourth input channel is the scalar reference ID, with values 0, 1, and 2 for Hydrostatic, MUSCL-HR, and Boussinesq. Coordinate channels are appended inside the FNO and are not part of the stored physical-input contract.
+
+\subsection{How reference disagreement enters the study}
+
+For a scenario $i$, the three extracted targets are $Y_{i,H}$, $Y_{i,M}$, and $Y_{i,B}$. We measure their disagreement before training by comparing each pair over all 50 frames and all target cells. A relative pair discrepancy has the form
+\begin{equation}
+D_{i,rs}=\frac{\lVert Y_{i,r}-Y_{i,s}\rVert_2}{\tfrac12(\lVert Y_{i,r}\rVert_2+\lVert Y_{i,s}\rVert_2)},
+\end{equation}
+and the scenario-level disagreement is the mean of the three pair values. This quantity describes the target family. It is not a model error and it does not identify a preferred solver. The later diagnostic analysis asks whether this pre-existing disagreement predicts the gain from one optimizer over another.
