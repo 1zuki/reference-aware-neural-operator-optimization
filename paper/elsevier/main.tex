@@ -11,6 +11,22 @@
 \graphicspath{{figures/}}
 \usetikzlibrary{arrows.meta, positioning, calc, fit}
 
+\ExplSyntaxOn
+% CAS places the keyword column in a zero-width box beside the abstract.
+\AddToHook{env/keywords/after}{\box_gset_wd:Nn \g_stm_key_box {0pt}}
+\cs_set:Npn \__first_footerline: { \small\sffamily DS106~---~Optimization~and~Applications~|~Final~Report }
+\bool_gset_true:N \g_stm_nologo_bool
+\NewCommandCopy{\BenchmarkCASParseName}{\parsename}
+\RenewDocumentCommand \parsename { m }
+  {
+    \str_case:nnF { #1 }
+      {
+        { Nguyen~Tho~Binh~An } { \invparsename { #1 } }
+      }
+      { \BenchmarkCASParseName { #1 } }
+  }
+\ExplSyntaxOff
+
 \begin{document}
 \let\WriteBookmarks\relax
 \def\floatpagepagefraction{1}
@@ -18,24 +34,31 @@
 \emergencystretch=2em
 \Urlmuskip=0mu plus 2mu
 
-\shorttitle{Reference-aware optimization for tsunami surrogates}
+\shorttitle{DS106: Reference-aware optimization}
 \shortauthors{Nguyen Tho Binh An}
 
 \title[mode=title]{When Numerical References Disagree: Reference-Aware Optimization for Tsunami Neural Operators}
 
-\author[1]{Nguyen Tho Binh An}[orcid=0009-0001-1635-225X]
+\author[1,2]{Nguyen Tho Binh An}
+[style=chinese,orcid=0009-0001-1635-225X]
+\fnmark[1]
 \ead{25520020@gm.uit.edu.vn}
-\affiliation[1]{organization={Faculty of Computer Science, University of Information Technology}, city={Ho Chi Minh City}, country={Viet Nam}}
+\fntext[1]{DS106 Final Report. Student ID: 25520020. Lecturer: Dr. Nguyen Tat Bao Thien.}
+
+\affiliation[1]{
+  organization={University of Information Technology},
+  addressline={VNUHCM Urban Area, Quarter 9, Linh Xuan Ward},
+  city={Ho Chi Minh City},
+  country={Viet Nam}
+}
+
+\affiliation[2]{
+  organization={Vietnam National University},
+  city={Ho Chi Minh City},
+  country={Viet Nam}
+}
 
 \input{sections/abstract}
-
-\begin{highlights}
-\item A common-time dataset pairs each scenario with three numerical tsunami references.
-\item A reference-conditioned Fourier neural operator keeps the numerical target identity visible.
-\item Six update rules are compared under a matched 256-epoch train/validation protocol.
-\item ConFIG--AdamW has the lowest descriptive worst-reference error in the completed campaign.
-\item A backward-pass cap more than halves the paired ConFIG advantage over AdamW.
-\end{highlights}
 
 \begin{keywords}
 neural operators \sep tsunami surrogates \sep multi-objective optimization \sep numerical references \sep Fourier neural operator \sep scientific machine learning
@@ -52,6 +75,8 @@ neural operators \sep tsunami surrogates \sep multi-objective optimization \sep 
 \input{sections/evaluation}
 \input{sections/results}
 \input{sections/frozen_transfer}
+\input{sections/mechanism}
+\input{sections/gradient_direction}
 \input{sections/discussion}
 \input{sections/limitations}
 \input{sections/conclusion}

@@ -1,13 +1,14 @@
-\section{The original reference-conditioned surrogate}
+\section{The reference-conditioned surrogate}
 \label{sec:model}
 
-The optimizer study does not change the surrogate architecture. The model maps static scenario fields and a solver identity to the full 50-frame trajectory in one forward pass. This keeps the scientific question focused on parameter updates.
+Figure~\ref{fig:fno-arch} traces how the surrogate maps static scenario fields and a requested numerical reference to all 50 frames in one forward pass. The reference ID enters at the input; the Fourier blocks and output projection are shared. We keep this architecture fixed and change only the parameter-update rule. The model emulates the requested numerical reference; it does not infer an absolute physical solution or correct the solver.
 
-The input is lifted to width 48 after adding the reference identity and two coordinate channels. Six Fourier blocks retain the lowest $14\times14$ modes, apply learned complex spectral weights, add a learned pointwise path, and use GELU activation. Six cells of padding are added before the spectral blocks and removed afterward. A pointwise projection head emits the 50 elevation frames:
+The three physical channels are the bathymetry $b$, source template $q$, and initial water depth $h_0$. We append one scalar reference-ID channel, constant over the spatial grid for each example, then append two normalized coordinate channels inside the FNO backbone. The ID values are 0, 1, and 2 for Hydrostatic, MUSCL-HR, and Boussinesq. This is an ordinal scalar encoding, not a permutation-invariant categorical embedding: the network can access the numerical spacing between the codes. We retain this implementation because it is the model contract used by every reported run, and treat the encoding as a limitation rather than as a claim about categorical representation. The resulting tensor is lifted to width 48. Six Fourier blocks retain the lowest $14\times14$ modes, apply learned complex spectral weights, add a learned pointwise path, and use GELU activation. Six cells of right and bottom padding are added before the spectral blocks and removed afterward. A pointwise projection head emits the 50 elevation frames:
 \begin{equation}
-z_{\ell+1}=\operatorname{GELU}\!\left(\mathcal{F}^{-1}\!\left(R_\ell\mathcal{F}(z_\ell)\right)+W_\ell z_\ell\right).
+z_{\ell+1}=\operatorname{GELU}\!\left(\mathcal{F}^{-1}\!\left(R_\ell\mathcal{F}(z_\ell)\right)+W_\ell z_\ell\right),
+\quad 0\leq\ell<6.
 \end{equation}
-All Fourier weights are shared across references. The reference identity tells the shared operator which numerical target it must reproduce.
+Here $z_0$ is the lifted input, $R_\ell$ denotes the learned complex spectral multipliers for the retained modes, and $W_\ell$ is a learned $1\times1$ convolution. Each block has its own $R_\ell$ and $W_\ell$. The projection head applies a $1\times1$ convolution from width 48 to width 96, GELU, and a final $1\times1$ convolution to 50 output channels. All Fourier weights are shared across references. The reference identity tells the shared operator which numerical target it must reproduce. Thus the model does not train three unrelated networks: it learns one spatial-temporal map with a scalar target selector. This makes it possible to compare the three reference losses at the same parameters and to study their update geometry. A one-hot or learned embedding control would be needed to establish invariance to an arbitrary relabeling of the references; that control is outside the present study.
 
 \begin{figure}[pos=htbp]
 \centering

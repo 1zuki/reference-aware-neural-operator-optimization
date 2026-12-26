@@ -1,7 +1,137 @@
+\section{Numerical reference formulation}
+\label{sec:numerical-reference-formulation}
+
+The targets in this study are numerical trajectories. They are not observations, and
+none of the three solvers is treated as an absolute physical ground truth. The
+references differ at several levels: the governing-equation family, spatial
+discretization, reconstruction, time integration, boundary treatment, and numerical
+stabilization. Therefore, a difference between two targets is interpreted as
+reference disagreement. It is not automatically a solver error, and it does not
+identify which trajectory is physically closer to an unobserved real event.
+
+\subsection{Shallow-water references}
+
+The Hydrostatic and MUSCL-HR lanes evolve the depth and depth-integrated momentum,
+$U=[h,hu,hv]^\top$, with free-surface elevation $\eta=h+b$:
+\begin{equation}
+\partial_tU+\partial_xF(U)+\partial_yG(U)=S(U,b),
+\end{equation}
+where
+\begin{equation}
+\begin{aligned}
+F(U)=&\begin{bmatrix}
+hu\\
+(hu)^2/h+\frac{1}{2}gh^2\\
+(hu)(hv)/h
+\end{bmatrix},\\[6pt]
+G(U)=&\begin{bmatrix}
+hv\\
+(hu)(hv)/h\\
+(hv)^2/h+\frac{1}{2}gh^2
+\end{bmatrix},\qquad
+\end{aligned}
+\end{equation}
+The bed-slope source is
+\begin{equation}
+S(U,b)=\begin{bmatrix}0\\-gh\,\partial_xb\\-gh\,\partial_yb\end{bmatrix}.
+\end{equation}
+The benchmark uses $g=9.81$ and a dry-depth tolerance of $10^{-6}$ in its
+numerical units. The domain is fully wet by construction, but the tolerance and
+zero-momentum safeguards remain active.
+
+Both schemes use finite-volume Rusanov fluxes. In the $x$ direction,
+\begin{align}
+\mathcal{F}(U_L,U_R)&=\frac{F(U_L)+F(U_R)}{2}
+ -\frac{\alpha_x}{2}(U_R-U_L),\\
+\alpha_x&=\max\{|u_L|+\sqrt{gh_L},|u_R|+\sqrt{gh_R}\}.
+\end{align}
+with the analogous expression in the $y$ direction. The conservative update is
+\begin{equation}
+\begin{aligned}
+U_{i,j}^{n+1}=U_{i,j}^{n}
+&-\frac{\Delta t}{\Delta x}(\mathcal{F}_{i+1/2,j}-\mathcal{F}_{i-1/2,j})\\
+&-\frac{\Delta t}{\Delta y}(\mathcal{G}_{i,j+1/2}-\mathcal{G}_{i,j-1/2})
+ +\Delta t\,S_{i,j}.
+\end{aligned}
+\end{equation}
+
+The Hydrostatic lane uses cell-centred states, hydrostatic reconstruction, and a
+first-order explicit update. At an interface,
+\begin{equation}
+z^*=\max\{b_L,b_R\}.
+\end{equation}
+\begin{equation}
+\begin{aligned}
+h_L^*&=\max\{0,h_L+b_L-z^*\},\\
+h_R^*&=\max\{0,h_R+b_R-z^*\}.
+\end{aligned}
+\end{equation}
+This couples the bed correction to the pressure flux and preserves the lake-at-rest
+balance for the tested stationary states \citep{audusse2004hydrostatic}.
+
+MUSCL-HR applies limited piecewise-linear reconstruction before the same hydrostatic
+interface treatment. For a scalar field $q$, the minmod slope is
+\begin{equation}
+s_i=\operatorname{minmod}(q_i-q_{i-1},q_{i+1}-q_i),\qquad
+q_i^\pm=q_i\pm s_i/2.
+\end{equation}
+The scheme reconstructs $h$, $\eta$, $u$, and $v$, enforces non-negative face depth,
+and uses a two-stage Heun update. Its target CFL is $0.225$, compared with $0.1125$
+for Hydrostatic. Thus, MUSCL-HR is not only a different CFL setting: its spatial
+reconstruction and time integrator also differ \citep{clain2016secondorder,hou2015muscl}.
+
+\subsection{Weakly dispersive reference}
+
+The Boussinesq lane is a study-specific linear, elevation-only dispersive benchmark.
+It evolves $[\eta,\eta_t]^\top$ rather than the shallow-water state. With
+$H=\max\{-b,10^{-4}\}$ and $\alpha_B=1/3$, the acceleration satisfies
+\begin{equation}
+\left(I-\alpha_B\nabla\!\cdot(H^2\nabla)\right)a_\eta
+ =g\nabla\!\cdot(H\nabla\eta).
+\end{equation}
+Centered second-order differences and face-averaged depth coefficients are used.
+The acceleration is inserted into a velocity-Verlet step:
+\begin{align}
+\eta^{n+1}&=\eta^n+\Delta t\,\eta_t^n+\tfrac12\Delta t^2a_\eta^n,\\
+\eta_t^{n+1}&=\eta_t^n+\tfrac{\Delta t}{2}(a_\eta^n+a_\eta^{n+1}).
+\end{align}
+The sparse operator is cached for each bathymetry. Conjugate-gradient solves use a
+cached sparse-LU preconditioner, relative tolerance $10^{-10}$, and at most 750
+iterations. The target CFL is $0.35$; the optional smoothing filter is disabled.
+This lane supplies an equation-family contrast. It is not a complete nonlinear
+coastal Boussinesq model and is not declared more physically accurate than either
+shallow-water lane.
+
+\subsection{Boundaries, damping, and reference-specific numerical differences}
+
+Hydrostatic and MUSCL-HR use bathymetry-aware linearized radiation states at all
+four edges. Boussinesq uses open zero-gradient scalar boundaries. All lanes use a
+32-cell cosine sponge. Its damping is scaled as $D^{\Delta t/8.4}$ so equal elapsed
+times receive the same nominal attenuation, although the state-dependent update
+still differs between solvers. The shallow-water sponge damps momentum and surface
+displacement about rest depth; the Boussinesq sponge damps $\eta$ and $\eta_t$.
+The benchmark omits Coriolis acceleration, bottom friction, moving bathymetry, and
+post-initialization forcing. These choices are part of the declared numerical
+reference contract, not evidence that one reference is the physical truth.
+
 \section{Optimizer question and update rules}
 \label{sec:optimizer-design}
 
-The three references create three losses at the same model parameters. Let $g_1,g_2,g_3$ be their flattened real gradients. Equal-reference AdamW uses the mean $g=(g_1+g_2+g_3)/3$ and then applies the usual adaptive update with decoupled weight decay \citep{loshchilov2019adamw}. Candidate methods alter the shared direction before the optimizer update.
+The three references create three losses at the same model parameters. Let $g_1,g_2,g_3$ be their flattened real gradients. Equal-reference AdamW uses the mean $g=(g_1+g_2+g_3)/3$ and then applies the usual adaptive update with decoupled weight decay \citep{loshchilov2019adamw}. Candidate methods alter the shared direction before the optimizer update. The proposed direction is not itself the final parameter displacement: the outer Adam or AdamW moments, bias correction, learning rate, gradient clipping, and weight decay still act afterward.
+
+For the outer Adam-style update, let $d_k$ be the direction supplied by the selected method at step $k$. With elementwise products, $\beta_1=0.9$, $\beta_2=0.999$, and numerical constant $\epsilon_A$, the moment update is
+\begin{align}
+m_k&=\beta_1m_{k-1}+(1-\beta_1)d_k,\\
+v_k&=\beta_2v_{k-1}+(1-\beta_2)d_k\odot d_k,\\
+\widehat m_k&=m_k/(1-\beta_1^k),\qquad
+\widehat v_k=v_k/(1-\beta_2^k).
+\end{align}
+AdamW applies decoupled shrinkage to the current parameters before the adaptive step:
+\begin{equation}
+\theta_{k+1}=(1-\alpha_k\lambda)\theta_k-
+\alpha_k\frac{\widehat m_k}{\sqrt{\widehat v_k}+\epsilon_A}.
+\end{equation}
+We use $\lambda=10^{-6}$ for AdamW and $\lambda=0$ for the Adam controls. We clip the combined direction to norm 1 before the outer optimizer step.
 
 \subsection{What constitutes a conflict?}
 
@@ -21,6 +151,39 @@ p_i\leftarrow p_i-\frac{\min(0,p_i^\top g_j)}{\|g_j\|^2}g_j,
 \qquad d_{\rm PC}=\tfrac13\sum_i p_i .
 \end{equation}
 The mean is taken after all projections. A second projection can change the alignment achieved by the first. We therefore count actual projections rather than treating the count as the number of conflicting unordered pairs. There are six directed checks per step.
+
+\paragraph{A two-coordinate example.}
+Consider three illustrative gradients, not measurements from the model:
+\begin{equation}
+g_1=(3,1),\quad g_2=(-1,2),\quad g_3=(1,-2).
+\end{equation}
+The last two cancel in the mean, giving $g=(1,1/3)$. Since $g_2^\top g=-1/3$, a small step along $-g$ increases the second loss to first order even though it reduces the average.
+
+Now let PCGrad check $g_1$ against $g_2$ first. Their dot product is $-1$ and $\|g_2\|^2=5$, so
+\begin{equation}
+p_1=g_1+\tfrac15 g_2=(14/5,7/5).
+\end{equation}
+This vector is perpendicular to both $g_2$ and $g_3$. If each of the opposing pair visits the other first, both project to zero. The resulting direction is $d_{\rm PC}=p_1/3=(14/15,7/15)$. It reduces the first loss to first order and leaves the other two unchanged to that order. Figure~\ref{fig:projection-example} shows why it cannot strictly reduce both opposing losses.
+
+\begin{figure}[pos=htbp]
+\centering
+\begin{tikzpicture}[x=1.32cm,y=1.32cm,>=Stealth,font=\small]
+\draw[black!65,->] (-1.35,0)--(3.45,0) node[right] {$\theta_1$};
+\draw[black!65,->] (0,-2.18)--(0,2.3) node[above] {$\theta_2$};
+\draw[->,thick] (0,0)--(3,1) node[right] {$g_1$};
+\draw[->,thick] (0,0)--(-1,2) node[left] {$g_2$};
+\draw[->,thick] (0,0)--(1,-2) node[right] {$g_3$};
+\draw[->,dashed,thick] (3,1)--(2.8,1.4);
+\draw[->,thick,teal!75!black] (0,0)--(2.8,1.4) node[above] {$p_1$};
+\draw[very thick,blue!55!black,->] (0,0)--(1,1/3) node[below right] {$g$};
+\draw[very thick,teal!75!black,->] (0,0)--(14/15,7/15) node[above left] {$d_{\rm PC}$};
+\draw (0.24,.12)--(.12,.36)--(-.12,.24);
+\end{tikzpicture}
+\caption{One possible PCGrad projection order. The dashed arrow removes the conflicting component of $g_1$. The two short arrows show the mean and projected directions before the outer optimizer acts. A descent step takes the opposite sign.}
+\label{fig:projection-example}
+\end{figure}
+
+\paragraph{Joint weighting.}
 
 CAGrad \citep{liu2021cagrad} instead chooses weights jointly. Write $G$ for the matrix with rows $g_r^\top$, $u=\mathbf{1}/3$, and $K=GG^\top$. In the implementation we divide $K$ by its largest absolute entry when nonzero, giving $H$. This scaling keeps the small optimization problem numerically tractable as gradients shrink. With $c=0.4$, $\epsilon=10^{-12}$ and $\rho=c\sqrt{u^\top H u}$, we solve
 \begin{equation}

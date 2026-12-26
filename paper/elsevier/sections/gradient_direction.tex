@@ -1,0 +1,13 @@
+\section{Local gradient-direction projection}
+\label{sec:gradient-direction}
+
+To make the update comparison visible, we computed a low-dimensional projection of the local directions on eight matched validation batches. We used the selected seed-101 checkpoint for each condition and differentiated the three reference losses with respect to all trainable parameters. Complex Fourier parameters were represented by their real and imaginary coordinates, and each resulting vector was normalized before projection. The projection uses the first two principal components of the normalized vectors. It is therefore a geometric view of one local update calculation, not a trajectory through the full training parameter space.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.82\textwidth]{gradient_direction_projection.pdf}
+\caption{Two-dimensional principal-component projection of local gradient directions on eight matched validation batches at the selected seed-101 checkpoints. Gray points show the mean directions of the three reference losses; colored arrows show the direction supplied by each optimizer rule. The projection is computed from flattened real-coordinate gradients after unit normalization. It illustrates local direction geometry only; it does not show parameter-space distance, training trajectories, or statistical uncertainty.}
+\label{fig:gradient-direction}
+\end{figure*}
+
+In Figure~\ref{fig:gradient-direction}, the arrows point in different directions even after projection onto two components. AdamW follows the arithmetic mean of the three reference gradients. PCGrad, CAGrad, ConFIG, and CAGrad--MAdam combine gradients at their respective checkpoints. The arrows precede the outer optimizer step, so separation can reflect both checkpoint location and the combination rule. It does not establish that one direction is globally optimal or explain the final validation differences on its own.
