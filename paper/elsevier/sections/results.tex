@@ -97,7 +97,7 @@ CAGrad--MAdam--Adam & $-2.72$ & $-3.64$ & $-4.53$ & $-2.12$ & --- & --- & $-5.68
 
 Table~\ref{tab:budget} separates the effects of the work budget, checkpoint selection and seed coverage. At equal update counts, ConFIG--AdamW reduced the selected worst-reference error on all five paired seeds. The reduction ranged from 0.00182 to 0.00544 and averaged 0.00391.
 
-Under the pass cap, the mean ConFIG advantage falls to 0.00174. Four pairs still favor ConFIG. At seed 101 the capped score is 0.26120 versus 0.26117 for AdamW, a reversal of only 0.00003. CAGrad--AdamW and PCGrad--AdamW each improve three of five pairs under the cap, but their mean differences are close to zero.
+Under the pass cap, the mean ConFIG advantage falls to 0.00174, or 44.5\% of the reduction at equal update counts. Four pairs still favor ConFIG. At seed 101 the capped score is 0.26120 versus 0.26117 for AdamW, a reversal of only 0.00003. CAGrad--AdamW and PCGrad--AdamW each improve three of five pairs under the cap, but their mean differences are close to zero.
 
 \begin{figure}[pos=htbp]
 \centering
@@ -114,6 +114,8 @@ Finally, we compare epoch 256 directly for both members of each pair, without ch
 
 \FloatBarrier
 \subsection{Observed runtime across available platforms}
+
+The 28 completed runs of 256 epochs each required 3,411,968 optimizer updates and 9,017,344 backward passes. Training times summed to 239.17 hours, including batch loading but excluding validation. This sum counts all runs, including those with identical selected checkpoints. It does not measure elapsed project time or GPU-hours normalized to a common device.
 
 Figure~\ref{fig:runtime-platforms} groups all 28 completed runs by timing record. Device logs identify the RTX 4050 Laptop GPU for seed 18 and a single H200 $1g.18gb$ MIG partition for seeds 101 and 137. We retain the recorded desktop designation for seeds 36 and 67. The ten desktop records lack per-run device logs, so we cannot independently confirm the reported RTX 5070 Ti model from those records.
 

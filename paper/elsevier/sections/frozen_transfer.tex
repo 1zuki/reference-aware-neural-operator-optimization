@@ -3,11 +3,13 @@
 
 \subsection{Held-out evaluation relative to the optimizer campaign}
 
-After the validation analyses and checkpoint choices were fixed, we evaluated the inherited parent test pool without updating any weights. This pool contains 2,500 scenarios, three conditioned rows per scenario, 7,500 rows in total, 59 shards, and 50 output frames of size $64\times64$. It was not freshly generated or independently reserved for this optimizer study. The repository protocol identifies it as an existing parent test pool. We found no evidence that it was accessed during the present optimizer campaign, but the available protocol does not support the stronger claim that it was unused throughout the parent research program. Every checkpoint was evaluated with the reference ID stored in its test row. No checkpoint was reselected, and the test values did not change the optimizer comparison. The evaluation covers 28 completed checkpoints. Because the CAGrad--AdamW and CAGrad--Adam checkpoints are identical for all five shared seeds, their equal test values must be interpreted as duplicated evidence from the stored checkpoints rather than independent replication.
+We evaluated the 28 frozen optimizer checkpoints on the original 2,500 benchmark test scenarios after fixing the validation analyses and checkpoint choices. Each scenario contributes three conditioned rows, for a total of 7,500 rows in 59 shards. Each target contains 50 frames of size $64\times64$. We used the reference ID stored in each row for the scores reported here. We did not use test results to select an optimizer, change weights or reselect checkpoints.
+
+The benchmark's original test results had previously been examined. The parent study therefore evaluated its own frozen checkpoints on 500 independently generated scenarios for its transfer analysis. Its subsequent minimax and reference-subset analyses are exploratory. The 500 scenarios do not enter this optimizer comparison. Our test results are descriptive: the original split was held out for optimizer training and selection, but does not provide independent confirmation.
 
 \begin{table*}[t]
 \centering
-\caption{Evaluation on the inherited parent test pool without further training. Values are means across the available completed checkpoints for each labeled condition. We average the three reference errors equally within each run, not by target energy as in checkpoint selection. The pool was evaluated once after the validation analysis and checkpoint choices were fixed.}
+\caption{Correct-ID errors on the original 2,500 test scenarios, averaged across the available checkpoints for each condition. Within each run, $E_{\rm mean}$ weights the three references equally. The strongest quartile contains the 625 scenarios with the largest recorded strengths. The five CAGrad--AdamW checkpoints are identical to their CAGrad--Adam counterparts and do not provide independent replication.}
 \label{tab:test-summary}
 \small
 \begin{tabular}{lrrrrrr}
@@ -24,29 +26,31 @@ CAGrad--MAdam--Adam & 3 & 0.2503 & 0.2319 & 0.2547 & 0.2642 & 0.2721\\
 \end{tabular}
 \end{table*}
 
-In Table~\ref{tab:test-summary}, ConFIG--AdamW has the lowest reference-averaged test error (0.2484 versus 0.2539 for AdamW) and a lower error than AdamW on each reference. The difference is descriptive because the pool is inherited from the parent benchmark, the number of independent training seeds is limited, and the CAGrad--AdamW/CAGrad--Adam pair contains duplicated checkpoints. The test result is held-out evidence relative to the present campaign, not an independent replication or a new optimizer-selection claim.
+Table~\ref{tab:test-summary} shows lower test error for ConFIG--AdamW than for AdamW on each reference. Boussinesq had the largest error for both methods on every shared seed. Using the same worst-reference metric as in the validation comparison, the mean test error fell from 0.266722 to 0.262372 (1.63\%). The corresponding validation reduction was 1.50\%.
 
-The relevant replication unit is the training seed, not the checkpoint file or the 2,500 test scenarios. Table~\ref{tab:test-seed-paired} reports the five seed-level reference averages for the primary ConFIG--AdamW versus AdamW comparison. All five seeds are shared. The paired difference is negative for every seed, with a descriptive mean of $-0.00548$. We do not attach a formal optimizer-generalization interval to this small set, and the table does not correct for the six labeled conditions explored in the study.
+Both the worst-reference and reference-averaged test errors fell on all five shared seeds (Table~\ref{tab:test-seed-paired}). The mean paired differences were $-0.004350$ and $-0.005478$, respectively. The smallest worst-reference reduction was only 0.000126, at seed 101. The five training seeds are the replication units for the optimizer comparison. The 2,500 scenarios do not add independent training runs.
 
-\begin{table}[t]
+\begin{table*}[t]
 \centering
-\caption{Seed-level reference-averaged relative-$L_2$ scores on the inherited parent test pool. The paired difference is ConFIG--AdamW minus AdamW; negative values favor ConFIG--AdamW. These five seeds are the independent training units for this primary comparison.}
+\caption{Paired relative $L_2$ errors on the original benchmark test split. Differences are ConFIG--AdamW minus AdamW, computed before rounding. Negative values favor ConFIG--AdamW.}
 \label{tab:test-seed-paired}
 \small
-\begin{tabular}{rrrr}
+\begin{tabular}{rrrrrrr}
 \toprule
-Seed & AdamW & ConFIG--AdamW & Difference \\
+& \multicolumn{3}{c}{Worst reference, $E_{\rm worst}$} & \multicolumn{3}{c}{Reference average, $E_{\rm mean}$} \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}
+Seed & AdamW & ConFIG--AdamW & Difference & AdamW & ConFIG--AdamW & Difference \\
 \midrule
-18 & 0.254230 & 0.246159 & $-0.008071$ \\
-36 & 0.251751 & 0.246140 & $-0.005611$ \\
-67 & 0.252517 & 0.246459 & $-0.006058$ \\
-101 & 0.254489 & 0.253557 & $-0.000932$ \\
-137 & 0.256468 & 0.249748 & $-0.006720$ \\
+18 & 0.266631 & 0.259973 & $-0.006658$ & 0.254230 & 0.246159 & $-0.008071$ \\
+36 & 0.265412 & 0.260079 & $-0.005334$ & 0.251751 & 0.246140 & $-0.005611$ \\
+67 & 0.265209 & 0.260478 & $-0.004731$ & 0.252517 & 0.246459 & $-0.006058$ \\
+101 & 0.267449 & 0.267323 & $-0.000126$ & 0.254489 & 0.253557 & $-0.000932$ \\
+137 & 0.268909 & 0.264008 & $-0.004902$ & 0.256468 & 0.249748 & $-0.006720$ \\
 \midrule
-Mean & 0.253891 & 0.248413 & $-0.005478$ \\
+Mean & 0.266722 & 0.262372 & $-0.004350$ & 0.253891 & 0.248413 & $-0.005478$ \\
 \bottomrule
 \end{tabular}
-\end{table}
+\end{table*}
 
 \subsection{Does the ordering persist for stronger sources?}
 
